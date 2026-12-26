@@ -5,6 +5,7 @@ const express = require('express');
 const helmet = require('helmet');
 const mongoose = require('mongoose');
 const { env } = require('./config/env');
+const { PROXY_HOPS } = require('./config/constants');
 const errorHandler = require('./middleware/errorHandler');
 const { notFound } = require('./services/errors');
 
@@ -12,8 +13,7 @@ const clientFolder = path.join(__dirname, '../../client/dist/client/browser');
 
 function createApp() {
   const app = express();
-  // Render adds one proxy, and the login limits need the visitor's real address.
-  if (env.isProduction) app.set('trust proxy', 1);
+  if (env.isProduction) app.set('trust proxy', PROXY_HOPS);
 
   app.use(helmet());
   app.use('/api', cors({ origin: env.appUrl }));

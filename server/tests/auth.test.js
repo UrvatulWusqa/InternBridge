@@ -1,6 +1,9 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
+const request = require('supertest');
 const h = require('./helpers');
+const createApp = require('../src/app');
+const { PROXY_HOPS } = require('../src/config/constants');
 const User = require('../src/models/User');
 const Company = require('../src/models/Company');
 const EligibleStudent = require('../src/models/EligibleStudent');
@@ -191,6 +194,23 @@ describe('login', () => {
       const attempt = () => api.post('/api/auth/login').send({ email: 'limit@test.example', password: 'nope' });
       for (let i = 0; i < 10; i += 1) await attempt().expect(401);
       await attempt().expect(429);
+    } finally {
+      testSwitch.enabled = false;
+    }
+  });
+
+  test('on Render, limits follow the visitor and not a proxy or a made-up address', async () => {
+    testSwitch.enabled = true;
+    const app = createApp();
+    app.set('trust proxy', PROXY_HOPS);
+    const attempt = (visitor, i) =>
+      request(app).post('/api/auth/login')
+        .set('X-Forwarded-For', `203.0.113.${i}, ${visitor}, 172.70.0.${i}, 10.28.0.${i}`)
+        .send({ email: 'proxy@test.example', password: 'nope' });
+    try {
+      for (let i = 0; i < 10; i += 1) await attempt('198.51.100.7', i).expect(401);
+      await attempt('198.51.100.7', 11).expect(429);
+      await attempt('198.51.100.8', 12).expect(401);
     } finally {
       testSwitch.enabled = false;
     }
