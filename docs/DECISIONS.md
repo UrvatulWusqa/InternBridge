@@ -1,0 +1,38 @@
+# Decisions
+
+Answers given after the development guide was written. Where this file and the guide differ, follow this file.
+
+## Gaps settled on 26 December 2026
+
+| # | Topic | Decision |
+| --- | --- | --- |
+| 1 | Second recruiter from the same company | Rejected. One account per company registration number |
+| 2 | CSV contains a student already in the system | Update their details, but never the email of a claimed account |
+| 3 | Recruiter uses a free email address (Gmail etc.) | Accepted, with a warning shown to the officer |
+| 4 | Company suspended | Hide its vacancies and block new offers; current internships can finish, and the recruiter can still sign in |
+| 5 | Dates, weekly hours and site supervisor for platform placements | The recruiter enters them in the offer |
+| 6 | SECP/NTN number of a self-arranged host company | Optional for the student; the officer must add it before approval |
+| 7 | Officer rejects or cancels a platform placement | The seat is freed and the vacancy reopens if its deadline has not passed. Withdrawn applications stay withdrawn |
+| 8 | Technical vacancies only | A fixed list of technical categories, plus a recruiter declaration |
+| 9 | Summer internships | The officer marks the internship as summer at approval, which needs the student's declaration |
+| 10 | Agreement finished after the start date | The internship becomes Active at once, with its original dates |
+| 11 | Documents that start Under evaluation | Final report and reflective summary |
+| 12 | Company never submits an evaluation | The internship stays open and the company can submit late. The officer sees which company evaluations are overdue |
+
+## Additions
+
+- **Render build:** the root build command installs client and server packages including dev dependencies, because `NODE_ENV=production` makes npm skip them.
+- **Time zone:** all dates use Asia/Karachi in code and tests, never the time zone of the computer.
+- **Company rejection is permanent:** the officer must confirm it, and the screen suggests "More info needed" for mistakes that can be fixed.
+
+## Smaller choices
+
+- Six weeks means 42 days, counting both the start and the end date. A 6-week internship has 6 weekly logs and 2 progress reports.
+- Late documents and logs carry a "counts / does not count" field set by the officer. It informs the markers and never changes marks.
+- A rejected company cannot reapply.
+- The complaints form in the Student Guide is not part of the system.
+
+## Versions
+
+- Node.js 24.12.0 with Angular 21, because Angular 22 needs Node.js 24.15 or later.
+- Development uses the Atlas database `internbridge_dev`; the live site uses `internbridge`. Tests use a temporary local replica set, because transactions need one.

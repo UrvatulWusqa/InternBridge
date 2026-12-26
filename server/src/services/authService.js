@@ -1,0 +1,164 @@
+const bcrypt = require('bcrypt');
+const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
+const { env } = require('../config/env');
+const { eligibility } = require('../config/constants');
+const User = require('../models/User');
+const EligibleStudent = require('../models/EligibleStudent');
+const StudentProfile = require('../models/StudentProfile');
+const FacultyProfile = require('../models/FacultyProfile');
+const RecruiterProfile = require('../models/RecruiterProfile');
+const Company = require('../models/Company');
+const VerificationToken = require('../models/VerificationToken');
+const { createToken, useToken } = require('./tokenService');
+const { sendVerification } = require('./emailService');
+const { saveFile, deleteFile } = require('./fileService');
+const companyService = require('./companyService');
+const { badRequest, unauthorized, forbidden, conflict } = require('./errors');
+
+const hashPassword = (password) => bcrypt.hash(password, env.isTest ? 4 : 12);
+// Compared when the email is unknown, so the reply takes the same time either way.
+const dummyHash = hashPassword('no such account');
+
+const emailTaken = () => conflict('EMAIL_EXISTS', 'This email already has an account', { email: 'Already registered' });
+
+async function sendVerificationLink(user) {
+  return sendVerification(user.email, await createToken(user._id, 'verify-email'));
+}
+
+async function registerStudent({ registrationNo, email, password }) {
+  const listed = await EligibleStudent.findOne({ registrationNo, email });
+  if (!listed) {
+    throw badRequest('NOT_ON_LIST',
+      'This registration number and email do not match the student list. Contact the Internship Office if this is wrong');
+  }
+  if (listed.claimedBy) throw conflict('ALREADY_REGISTERED', 'This student already has an account');
+  if (listed.completedSemesters < eligibility.minSemesters || listed.cgpa < eligibility.minCgpa) {
+    throw badRequest('NOT_ELIGIBLE',
+      `You need at least ${eligibility.minSemesters} completed semesters and a CGPA of ${eligibility.minCgpa.toFixed(1)}`);
+  }
+  if (await User.exists({ email })) throw emailTaken();
+
+  const passwordHash = await hashPassword(password);
+  const user = await mongoose.connection.transaction(async (session) => {
+    const [created] = await User.create([{ email, passwordHash, role: 'student' }], { session });
+    const claimed = await EligibleStudent.updateOne(
+      { _id: listed._id, claimedBy: null }, { claimedBy: created._id }, { session });
+    if (!claimed.modifiedCount) throw conflict('ALREADY_REGISTERED', 'This student already has an account');
+    await StudentProfile.create([{ user: created._id, registrationNo }], { session });
+    return created;
+  });
+  return { email, emailSent: await sendVerificationLink(user) };
+}
+
+// A sign-up with a mistyped email can never be verified. Once its link has expired,
+// remove it so that the company number and email can be used again.
+async function removeExpiredRecruiterSignups(email, company) {
+  const cutoff = new Date(Date.now() - env.emailTokenHours * 60 * 60 * 1000);
+  const oldUser = await User.findOne({ email, role: 'recruiter', emailVerified: false });
+  const oldCompany = await Company.findOne({ ...company, status: 'Email unverified' });
+  const profiles = await RecruiterProfile.find({ $or: [{ user: oldUser?._id ?? null }, { company: oldCompany?._id ?? null }] })
+    .populate('user').populate('company');
+
+  for (const { _id, user, company: unverified } of profiles) {
+    if (!user || user.emailVerified || unverified?.status !== 'Email unverified' || user.createdAt > cutoff) continue;
+    // A link that was sent again may still be valid.
+    if (await VerificationToken.exists({ user: user._id, usedAt: null, expiresAt: { $gt: new Date() } })) continue;
+    await mongoose.connection.transaction(async (session) => {
+      await RecruiterProfile.deleteOne({ _id }, { session });
+      await Company.deleteOne({ _id: unverified._id }, { session });
+      await User.deleteOne({ _id: user._id }, { session });
+      await VerificationToken.deleteMany({ user: user._id }, { session });
+    });
+    await deleteFile(unverified.documentFile);
+  }
+}
+
+async function registerRecruiter(data, file) {
+  const { email, password, name, designation, phone, companyName, registrationType, website } = data;
+  const registration = { registrationType, registrationNo: companyService.normaliseRegistrationNo(data.registrationNo) };
+
+  await removeExpiredRecruiterSignups(email, registration);
+  if (await User.exists({ email })) throw emailTaken();
+  if (await Company.exists(registration)) throw companyService.duplicateCompany();
+
+  const passwordHash = await hashPassword(password);
+  const documentFile = await saveFile(file, { kind: 'company-document' });
+  let user;
+  try {
+    user = await mongoose.connection.transaction(async (session) => {
+      const [created] = await User.create([{ email, passwordHash, role: 'recruiter' }], { session });
+      const [company] = await Company.create([{ name: companyName, ...registration, website, documentFile }], { session });
+      await RecruiterProfile.create([{ user: created._id, company: company._id, name, designation, phone }], { session });
+      return created;
+    });
+  } catch (err) {
+    await deleteFile(documentFile);
+    throw err;
+  }
+  return { email, emailSent: await sendVerificationLink(user) };
+}
+
+async function verifyEmail(token) {
+  return mongoose.connection.transaction(async (session) => {
+    const userId = await useToken(token, 'verify-email', session);
+    const user = await User.findByIdAndUpdate(userId, { emailVerified: true }, { session, returnDocument: 'after' });
+    if (user.role === 'recruiter') {
+      const profile = await RecruiterProfile.findOne({ user: userId }).session(session);
+      const company = await Company.findById(profile.company).session(session);
+      if (company.status === 'Email unverified') {
+        await companyService.changeStatus(company, 'Pending review', { actor: 'system', by: userId, session });
+      }
+    }
+    return { email: user.email, role: user.role };
+  });
+}
+
+// Says nothing about whether the email exists.
+async function resendVerification(email) {
+  const user = await User.findOne({ email, emailVerified: false, active: true }).select('+passwordHash');
+  // An invited person has no password yet and needs a new invitation instead.
+  if (user?.passwordHash) await sendVerificationLink(user);
+}
+
+async function acceptInvite({ token, password, designation, expertise, maxInterns }) {
+  const passwordHash = await hashPassword(password);
+  return mongoose.connection.transaction(async (session) => {
+    const userId = await useToken(token, 'invitation', session);
+    // The link reached this inbox, so the email is verified too.
+    const user = await User.findByIdAndUpdate(userId, { passwordHash, emailVerified: true },
+      { session, returnDocument: 'after' });
+    await FacultyProfile.updateOne({ user: userId }, { designation, expertise, maxInterns }, { session, runValidators: true });
+    return { email: user.email };
+  });
+}
+
+async function login({ email, password }) {
+  const user = await User.findOne({ email }).select('+passwordHash');
+  const matches = await bcrypt.compare(password, user?.passwordHash || (await dummyHash));
+  if (!user?.passwordHash || !matches) throw unauthorized('The email or password is wrong', 'WRONG_LOGIN');
+  if (!user.emailVerified) throw forbidden('Please confirm your email first', 'EMAIL_NOT_VERIFIED');
+  if (!user.active) throw forbidden('This account is not active', 'ACCOUNT_INACTIVE');
+  const token = jwt.sign({ role: user.role }, env.jwtSecret, { subject: String(user._id), expiresIn: env.jwtExpiresIn });
+  return { token, user: await describeUser(user) };
+}
+
+async function describeUser(user) {
+  const view = { id: user._id, email: user.email, role: user.role, name: 'Internship Office' };
+  if (user.role === 'student') {
+    const listed = await EligibleStudent.findOne({ claimedBy: user._id });
+    view.name = listed?.name || user.email;
+    view.registrationNo = listed?.registrationNo;
+  } else if (user.role === 'faculty') {
+    view.name = (await FacultyProfile.findOne({ user: user._id }))?.name || user.email;
+  } else if (user.role === 'recruiter') {
+    const profile = await RecruiterProfile.findOne({ user: user._id }).populate('company', 'name status');
+    view.name = profile?.name || user.email;
+    view.company = profile?.company && { id: profile.company._id, name: profile.company.name, status: profile.company.status };
+  }
+  return view;
+}
+
+module.exports = {
+  hashPassword, registerStudent, registerRecruiter, verifyEmail, resendVerification, acceptInvite, login, describeUser
+};

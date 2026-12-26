@@ -1,0 +1,14 @@
+{
+  "name": "internbridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "COMSATS internship management, from company approval to Pass/Fail result",
+  "engines": { "node": ">=24.12.0 <25" },
+  "scripts": {
+    "build": "npm ci --prefix client --include=dev && npm run build --prefix client && npm ci --prefix server --include=dev",
+    "start": "npm start --prefix server",
+    "test": "npm test --prefix server",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm start --prefix client"
+  }
+}

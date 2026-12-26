@@ -1,0 +1,57 @@
+const { body } = require('express-validator');
+const { REGISTRATION_TYPES } = require('../config/constants');
+
+const text = (field, label, max = 100) =>
+  body(field).isString().withMessage(`${label} is required`).bail().trim()
+    .isLength({ min: 1, max }).withMessage(`${label} is required (at most ${max} characters)`);
+
+const email = () =>
+  body('email').isString().withMessage('Email is required').bail().trim().toLowerCase()
+    .isEmail().withMessage('Enter a valid email');
+
+const password = () =>
+  body('password').isString().withMessage('Password is required').bail()
+    .isLength({ min: 8 }).withMessage('Use at least 8 characters').bail()
+    // bcrypt ignores everything after 72 bytes
+    .custom((value) => Buffer.byteLength(value) <= 72).withMessage('The password is too long');
+
+const token = () => body('token').isString().isLength({ min: 64, max: 64 }).withMessage('This link is not valid');
+
+const website = () =>
+  body('website').optional({ values: 'falsy' }).isString().bail().trim()
+    .isURL({ protocols: ['http', 'https'], require_protocol: true }).withMessage('Enter a full address, such as https://example.com');
+
+const companyRegistration = () => [
+  body('registrationType').isIn(REGISTRATION_TYPES).withMessage('Choose SECP or NTN'),
+  body('registrationNo').isString().withMessage('Registration number is required').bail().trim()
+    .matches(/^[A-Za-z0-9 -]{5,20}$/).withMessage('Use 5 to 20 letters, digits or dashes').bail()
+    .custom((value) => value.replace(/[^A-Za-z0-9]/g, '').length >= 5).withMessage('Enter the full number')
+];
+
+module.exports = {
+  text, website, companyRegistration, email,
+  registerStudent: [
+    body('registrationNo').isString().withMessage('Registration number is required').bail()
+      .customSanitizer((value) => value.toUpperCase().replace(/\s+/g, ''))
+      .matches(/^[A-Z0-9/-]{5,30}$/).withMessage('Enter a valid registration number'),
+    email(), password()
+  ],
+  registerRecruiter: [
+    email(), password(), text('name', 'Your name'), text('designation', 'Designation'),
+    body('phone').isString().withMessage('Phone is required').bail().trim()
+      .matches(/^\+?[0-9 ()-]{7,20}$/).withMessage('Enter a valid phone number'),
+    text('companyName', 'Company name', 150), ...companyRegistration(), website()
+  ],
+  verifyEmail: [token()],
+  resend: [email()],
+  acceptInvite: [
+    token(), password(), text('designation', 'Designation'),
+    body('expertise').isArray({ min: 1, max: 20 }).withMessage('Add at least one area of expertise'),
+    body('expertise.*').isString().bail().trim().isLength({ min: 1, max: 50 }).withMessage('Each area needs 1 to 50 characters'),
+    body('maxInterns').isInt({ min: 1, max: 50 }).withMessage('Enter a number from 1 to 50').toInt()
+  ],
+  login: [
+    email(),
+    body('password').isString().isLength({ min: 1, max: 200 }).withMessage('Password is required')
+  ]
+};

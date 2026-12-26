@@ -1,0 +1,71 @@
+const { env } = require('../config/env');
+
+const outbox = []; // Read by the tests instead of sending real email.
+
+const escapeHtml = (text) =>
+  String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+// Returns true when the email was handed over. A failure must not undo a sign-up,
+// because the person can ask for the email again.
+async function sendEmail({ to, subject, text, link, linkLabel }) {
+  if (env.isTest) {
+    outbox.push({ to, subject, text, link });
+    return true;
+  }
+  if (!env.brevoApiKey) {
+    console.log(`[email not sent: no BREVO_API_KEY]\n  To: ${to}\n  ${subject}\n  ${text}\n  ${link || ''}`);
+    return true;
+  }
+
+  const button = link ? `<p><a href="${escapeHtml(link)}">${escapeHtml(linkLabel)}</a></p>` : '';
+  try {
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': env.brevoApiKey, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({
+        sender: { name: 'InternBridge', email: env.emailFrom },
+        to: [{ email: to }],
+        subject,
+        htmlContent: `<p>${escapeHtml(text)}</p>${button}`
+      }),
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!response.ok) {
+      console.error('Brevo refused the email:', response.status, await response.text());
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error('Email failed:', err.message);
+    return false;
+  }
+}
+
+const sendVerification = (to, token) =>
+  sendEmail({
+    to,
+    subject: 'Confirm your InternBridge email',
+    text: `Confirm your email address to finish signing up. The link works once and expires in ${env.emailTokenHours} hours.`,
+    link: `${env.appUrl}/verify-email?token=${token}`,
+    linkLabel: 'Confirm my email'
+  });
+
+const sendInvitation = (to, name, token) =>
+  sendEmail({
+    to,
+    subject: 'You are invited to InternBridge',
+    text: `Hello ${name}, the Internship Office invites you to InternBridge as a faculty supervisor. The link works once and expires in ${env.emailTokenHours} hours.`,
+    link: `${env.appUrl}/accept-invite?token=${token}`,
+    linkLabel: 'Accept the invitation'
+  });
+
+const sendCompanyDecision = (to, companyName, status, comment) =>
+  sendEmail({
+    to,
+    subject: `${companyName}: ${status}`,
+    text: `The Internship Office changed the status of ${companyName} to "${status}".${comment ? ` Comment: ${comment}` : ''}`,
+    link: `${env.appUrl}/login`,
+    linkLabel: 'Open InternBridge'
+  });
+
+module.exports = { sendVerification, sendInvitation, sendCompanyDecision, outbox };

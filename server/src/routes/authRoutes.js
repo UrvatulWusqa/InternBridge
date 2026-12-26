@@ -1,0 +1,20 @@
+const { Router } = require('express');
+const controller = require('../controllers/authController');
+const rules = require('../validators/authValidators');
+const validate = require('../middleware/validate');
+const { authenticate } = require('../middleware/auth');
+const { uploadOne } = require('../middleware/upload');
+const { loginLimiter, loginIpLimiter, publicFormLimiter, emailLimiter } = require('../middleware/rateLimits');
+
+const router = Router();
+
+router.post('/register/student', publicFormLimiter, validate(rules.registerStudent), controller.registerStudent);
+router.post('/register/recruiter', publicFormLimiter, uploadOne('document', 'pdf'),
+  validate(rules.registerRecruiter), controller.registerRecruiter);
+router.post('/verify-email', publicFormLimiter, validate(rules.verifyEmail), controller.verifyEmail);
+router.post('/resend-verification', emailLimiter, validate(rules.resend), controller.resendVerification);
+router.post('/accept-invite', publicFormLimiter, validate(rules.acceptInvite), controller.acceptInvite);
+router.post('/login', loginIpLimiter, loginLimiter, validate(rules.login), controller.login);
+router.get('/me', authenticate, controller.me);
+
+module.exports = router;
