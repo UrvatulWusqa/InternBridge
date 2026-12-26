@@ -36,3 +36,10 @@ Answers given after the development guide was written. Where this file and the g
 
 - Node.js 24.12.0 with Angular 21, because Angular 22 needs Node.js 24.15 or later.
 - Development uses the Atlas database `internbridge_dev`; the live site uses `internbridge`. Tests use a temporary local replica set, because transactions need one.
+
+## Phase 1 details
+
+- `GET /api/invitations` was added, so that the officer can see who has accepted. Only officers can use it.
+- After approval a recruiter can change only the website, because the officer checked the other details.
+- A recruiter sign-up that was never verified is removed when someone signs up again with the same email or company number, once its email link has expired. Otherwise a mistyped email would block the company forever.
+- The login is kept in the browser tab's session storage. Closing the tab signs the person out, and four roles can be open in four tabs.

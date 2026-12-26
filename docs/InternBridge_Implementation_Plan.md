@@ -8,7 +8,7 @@ Build InternBridge in six phases, and finish each phase’s tests before startin
 
 Prepare the accounts first, because an email or database problem can block Phase 1.
 
-- [ ] Install Node.js, Git and the Angular CLI
+- [x] Install Node.js, Git and the Angular CLI
 - [ ] Create a private GitHub repository
 - [ ] Create a MongoDB Atlas cluster and a database user
 - [ ] In Atlas, allow connections from your laptop and from Render
@@ -156,28 +156,28 @@ At the end of this phase, all four roles can sign in on the live site.
 
 **Backend**
 
-- [ ] Create the Express app with database connection, error handler and health check
-- [ ] Add models: users, eligibleStudents, studentProfiles, facultyProfiles, companies, recruiterProfiles, verificationTokens
-- [ ] Add login, JWT, role and ownership middleware
-- [ ] Write the script that creates the first officer
-- [ ] Import the student CSV and report invalid or duplicate rows
-- [ ] Add student sign-up: match registration number and email, then check semesters and CGPA
-- [ ] Add recruiter sign-up with company details, SECP or NTN number and a PDF document
-- [ ] Add email verification, resend and faculty invitations through Brevo
-- [ ] Add company review: approve, reject, ask for more information, suspend
-- [ ] Store uploads in GridFS with permission checks on download
+- [x] Create the Express app with database connection, error handler and health check
+- [x] Add models: users, eligibleStudents, studentProfiles, facultyProfiles, companies, recruiterProfiles, verificationTokens
+- [x] Add login, JWT, role and ownership middleware
+- [x] Write the script that creates the first officer
+- [x] Import the student CSV and report invalid or duplicate rows
+- [x] Add student sign-up: match registration number and email, then check semesters and CGPA
+- [x] Add recruiter sign-up with company details, SECP or NTN number and a PDF document
+- [x] Add email verification, resend and faculty invitations through Brevo
+- [x] Add company review: approve, reject, ask for more information, suspend
+- [x] Store uploads in GridFS with permission checks on download
 
 **Frontend**
 
-- [ ] Create the layout, role menus, route guards and token interceptor
-- [ ] Build the public screens
-- [ ] Build the officer’s student import, company review and invitation screens
+- [x] Create the layout, role menus, route guards and token interceptor
+- [x] Build the public screens
+- [x] Build the officer’s student import, company review and invitation screens
 
 **Tests**
 
-- [ ] A student who is not on the list cannot sign up
-- [ ] A used or expired email link is rejected
-- [ ] A recruiter cannot open an officer endpoint
+- [x] A student who is not on the list cannot sign up
+- [x] A used or expired email link is rejected
+- [x] A recruiter cannot open an officer endpoint
 
 **Deploy**
 
