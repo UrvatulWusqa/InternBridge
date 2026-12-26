@@ -34,6 +34,11 @@ function createApp() {
   app.use('/api/eligible-students', require('./routes/eligibleStudentRoutes'));
   app.use('/api/invitations', require('./routes/invitationRoutes'));
   app.use('/api/companies', require('./routes/companyRoutes'));
+  app.use('/api/profile', require('./routes/profileRoutes'));
+  app.use('/api/faculty', require('./routes/facultyRoutes'));
+  app.use('/api/vacancies', require('./routes/vacancyRoutes'));
+  app.use('/api/applications', require('./routes/applicationRoutes'));
+  app.use('/api/internships', require('./routes/internshipRoutes'));
   app.use('/api/files', require('./routes/fileRoutes'));
   app.use('/api', () => { throw notFound('This address does not exist'); });
 

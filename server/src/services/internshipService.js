@@ -1,0 +1,245 @@
+const mongoose = require('mongoose');
+const Internship = require('../models/Internship');
+const Vacancy = require('../models/Vacancy');
+const Company = require('../models/Company');
+const FacultyProfile = require('../models/FacultyProfile');
+const { IN_PROGRESS } = require('../config/transitions');
+const { MIN_INTERNSHIP_DAYS, eligibility, FREE_EMAIL_DOMAINS } = require('../config/constants');
+const { checkTransition } = require('./statusService');
+const { findStudents, withoutCgpa, findFaculty, companyOf } = require('./peopleService');
+const { requireNoInternship, withdrawOthers, internshipInProgress } = require('./applicationService');
+const { approveHost } = require('./hostService');
+const { createToken } = require('./tokenService');
+const { sendInvitation, sendUpdate } = require('./emailService');
+const { checkPeriod, lengthInDays } = require('./dateService');
+const { badRequest, conflict, notFound } = require('./errors');
+
+// The only place that changes the status of an internship.
+async function changeStatus(internship, to, { actor, by, comment, set = {}, session = null }) {
+  const from = internship.status;
+  checkTransition('internship', from, to, actor);
+  const updated = await Internship.findOneAndUpdate(
+    { _id: internship._id, status: from },
+    { $set: { ...set, status: to }, $push: { statusHistory: { from, to, by, comment, at: new Date() } } },
+    { returnDocument: 'after', session, runValidators: true }
+  );
+  if (!updated) throw conflict('INVALID_STATUS', 'This placement was just changed. Please reload the page');
+  return updated;
+}
+
+async function ownFilter(user) {
+  switch (user.role) {
+    case 'officer': return {};
+    case 'student': return { student: user._id };
+    case 'faculty': return { facultySupervisor: user._id };
+    default: return { company: await companyOf(user) };
+  }
+}
+
+async function toViews(user, internships) {
+  const [students, faculty, companies] = await Promise.all([
+    findStudents(internships.map((i) => i.student)),
+    findFaculty(internships.map((i) => i.facultySupervisor).filter(Boolean)),
+    Company.find({ _id: { $in: internships.map((i) => i.company).filter(Boolean) } }, 'name status')
+  ]);
+  const companyById = new Map(companies.map((c) => [String(c._id), c]));
+  return internships.map((i) => {
+    const { __v, _id, company, host, ...fields } = i.toObject();
+    const student = students.get(String(i.student));
+    const found = companyById.get(String(company));
+    return {
+      ...fields,
+      id: _id,
+      student: ['officer', 'student'].includes(user.role) ? student : withoutCgpa(student),
+      facultySupervisor: faculty.get(String(i.facultySupervisor)),
+      companyName: found?.name ?? host?.companyName,
+      days: lengthInDays(i.startDate, i.endDate),
+      // Only the student who wrote the request and the officer who checks it need the host's details.
+      ...(['officer', 'student'].includes(user.role) && i.source === 'Self-arranged' && {
+        host: { ...host, freeEmail: FREE_EMAIL_DOMAINS.includes(host.contactEmail.split('@')[1]) }
+      }),
+      ...(user.role === 'officer' && { checks: approvalChecks(i, student, found) })
+    };
+  });
+}
+
+/** What the officer has to see as correct before approving. */
+function approvalChecks(internship, student, company) {
+  return {
+    semesters: student.completedSemesters >= eligibility.minSemesters,
+    cgpa: student.cgpa >= eligibility.minCgpa,
+    length: lengthInDays(internship.startDate, internship.endDate) >= MIN_INTERNSHIP_DAYS,
+    // A self-arranged host is checked during the approval itself.
+    company: company ? company.status === 'Approved' : null
+  };
+}
+
+async function listInternships(user, { status }) {
+  const filter = await ownFilter(user);
+  if (status) filter.status = status;
+  return toViews(user, await Internship.find(filter).sort({ createdAt: -1 }));
+}
+
+async function findForUser(user, id) {
+  const internship = mongoose.isValidObjectId(id) ? await Internship.findOne({ _id: id, ...(await ownFilter(user)) }) : null;
+  if (!internship) throw notFound('Internship not found');
+  return internship;
+}
+
+const viewOne = async (user, internship) => (await toViews(user, [internship]))[0];
+const getInternship = async (user, id) => viewOne(user, await findForUser(user, id));
+
+async function requestSelfArranged(user, data) {
+  const errors = checkPeriod(data);
+  if (errors) throw badRequest('INVALID_INPUT', 'Check the dates', errors);
+  if (data.contactEmail === user.email) {
+    throw badRequest('INVALID_INPUT', 'Check the contact', { contactEmail: 'Enter the email of the company contact, not your own' });
+  }
+  await requireNoInternship(user._id);
+  const { companyName, website, registrationType, registrationNo, contactName, contactEmail, supervisorName, ...details } = data;
+  try {
+    const internship = await Internship.create({
+      ...details, student: user._id, source: 'Self-arranged',
+      siteSupervisor: { name: supervisorName, email: contactEmail },
+      host: {
+        companyName, website, contactName, contactEmail,
+        ...(registrationNo && { registrationType, registrationNo })
+      },
+      statusHistory: [{ to: 'Pending approval', by: user._id }]
+    });
+    return viewOne(user, internship);
+  } catch (err) {
+    if (err.code === 11000) throw internshipInProgress();
+    throw err;
+  }
+}
+
+/** Faculty supervisors with their expertise and how many interns they have now. */
+async function listSupervisors() {
+  const profiles = await FacultyProfile.find().populate('user', 'emailVerified active').sort({ name: 1 });
+  const counts = await Internship.aggregate([
+    { $match: { status: { $in: IN_PROGRESS }, facultySupervisor: { $ne: null } } },
+    { $group: { _id: '$facultySupervisor', count: { $sum: 1 } } }
+  ]);
+  const byUser = new Map(counts.map((c) => [String(c._id), c.count]));
+  return profiles.filter((p) => p.user.emailVerified && p.user.active).map((p) => ({
+    id: p.user._id, name: p.name, designation: p.designation, expertise: p.expertise, maxInterns: p.maxInterns,
+    interns: byUser.get(String(p.user._id)) ?? 0
+  }));
+}
+
+async function requireFreeSupervisor(id) {
+  const supervisor = (await listSupervisors()).find((s) => String(s.id) === String(id));
+  if (!supervisor) throw badRequest('INVALID_INPUT', 'Choose a supervisor', { facultySupervisor: 'Choose a faculty supervisor from the list' });
+  if (supervisor.interns >= supervisor.maxInterns) {
+    throw conflict('SUPERVISOR_FULL', `${supervisor.name} already has ${supervisor.maxInterns} interns`);
+  }
+}
+
+/** The seat of a platform placement becomes free again. */
+const freeSeat = (internship, session) =>
+  internship.vacancy && Vacancy.updateOne({ _id: internship.vacancy, filledSeats: { $gt: 0 } }, { $inc: { filledSeats: -1 } }, { session });
+
+async function approve(officer, internship, data) {
+  const { isSummer = false, facultySupervisor } = data;
+  checkTransition('internship', internship.status, 'Awaiting supervisor', 'officer');
+  const { checks } = await viewOne(officer, internship);
+  if (Object.values(checks).includes(false)) {
+    throw conflict('CHECKS_FAILED', 'This placement does not pass every check, so it cannot be approved');
+  }
+  if (facultySupervisor) await requireFreeSupervisor(facultySupervisor);
+
+  let invited;
+  const updated = await mongoose.connection.transaction(async (session) => {
+    const set = { isSummer };
+    if (internship.source === 'Self-arranged') {
+      const result = await approveHost(officer, internship.host, data, session);
+      set.company = result.company._id;
+      invited = result.invited;
+      await withdrawOthers(internship.student, officer._id, 'A self-arranged internship was approved', session);
+    }
+    const approved = await changeStatus(internship, 'Awaiting supervisor', { actor: 'officer', by: officer._id, set, session });
+    if (!facultySupervisor) return approved;
+    return changeStatus(approved, 'Awaiting agreement', { actor: 'officer', by: officer._id, set: { facultySupervisor }, session });
+  });
+  // The email goes out only after everything is saved.
+  let emailSent;
+  if (invited) {
+    const token = await createToken(invited._id, 'invitation');
+    emailSent = await sendInvitation(invited.email, internship.host.contactName, token, internship.host.companyName);
+  }
+  return { updated, emailSent };
+}
+
+/** Ends a placement early, with a reason, and gives its seat back. */
+const end = (officer, internship, status, comment) => {
+  checkTransition('internship', internship.status, status, 'officer');
+  if (!comment) throw badRequest('INVALID_INPUT', 'Please give a reason', { comment: 'Tell the student why' });
+  return mongoose.connection.transaction(async (session) => {
+    const updated = await changeStatus(internship, status, { actor: 'officer', by: officer._id, comment, session });
+    await freeSeat(internship, session);
+    return updated;
+  });
+};
+
+async function notifyStudent(view, subject, text) {
+  await sendUpdate(view.student.email, subject, text);
+}
+
+async function reviewPlacement(officer, id, { decision, comment, ...data }) {
+  const internship = await findForUser(officer, id);
+  if (decision === 'Reject') {
+    const view = await viewOne(officer, await end(officer, internship, 'Rejected', comment));
+    await notifyStudent(view, 'Your placement was not approved',
+      `The Internship Office did not approve your placement at ${view.companyName}. Reason: ${comment}`);
+    return view;
+  }
+  const { updated, emailSent } = await approve(officer, internship, data);
+  const view = await viewOne(officer, updated);
+  await notifyStudent(view, 'Your placement is approved', `The Internship Office approved your placement at ${view.companyName}.`);
+  return { ...view, emailSent };
+}
+
+async function assignSupervisor(officer, id, facultySupervisor) {
+  const internship = await findForUser(officer, id);
+  if (String(internship.facultySupervisor) === String(facultySupervisor)) return viewOne(officer, internship);
+  if (internship.status === 'Awaiting supervisor') {
+    await requireFreeSupervisor(facultySupervisor);
+    return viewOne(officer, await changeStatus(internship, 'Awaiting agreement',
+      { actor: 'officer', by: officer._id, set: { facultySupervisor } }));
+  }
+  // A supervisor can be replaced until the marking starts.
+  if (!['Awaiting agreement', 'Active', 'Documents due'].includes(internship.status)) {
+    throw conflict('INVALID_STATUS', `A supervisor cannot be assigned while the placement is "${internship.status}"`);
+  }
+  await requireFreeSupervisor(facultySupervisor);
+  const updated = await Internship.findOneAndUpdate({ _id: internship._id, status: internship.status },
+    { $set: { facultySupervisor } }, { returnDocument: 'after' });
+  if (!updated) throw conflict('INVALID_STATUS', 'This placement was just changed. Please reload the page');
+  return viewOne(officer, updated);
+}
+
+async function updateOfficeChecks(officer, id, data) {
+  const internship = await findForUser(officer, id);
+  if (!['Pending approval', 'Awaiting supervisor', 'Awaiting agreement'].includes(internship.status)) {
+    throw conflict('LOCKED', 'The paper forms cannot change after the internship has started');
+  }
+  const updated = await Internship.findOneAndUpdate({ _id: internship._id }, { $set: data }, { returnDocument: 'after' });
+  return viewOne(officer, updated);
+}
+
+async function updateStatus(officer, id, { status, comment }) {
+  const internship = await findForUser(officer, id);
+  if (status !== 'Cancelled') {
+    checkTransition('internship', internship.status, status, 'officer');
+    throw conflict('INVALID_STATUS', 'Use the placement review for this change');
+  }
+  const view = await viewOne(officer, await end(officer, internship, status, comment));
+  await notifyStudent(view, 'Your internship was cancelled',
+    `The Internship Office cancelled your internship at ${view.companyName}. Reason: ${comment}`);
+  return view;
+}
+
+module.exports = {
+  listInternships, getInternship, requestSelfArranged, listSupervisors, reviewPlacement, assignSupervisor, updateOfficeChecks, updateStatus
+};

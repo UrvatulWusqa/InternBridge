@@ -1,6 +1,8 @@
 const mongoose = require('mongoose');
 const Company = require('../models/Company');
 const RecruiterProfile = require('../models/RecruiterProfile');
+const StudentProfile = require('../models/StudentProfile');
+const Application = require('../models/Application');
 const { notFound } = require('./errors');
 
 const bucket = () => new mongoose.mongo.GridFSBucket(mongoose.connection.db, { bucketName: 'files' });
@@ -31,8 +33,25 @@ const accessRules = {
     if (user.role !== 'recruiter') return false;
     const profile = await RecruiterProfile.findOne({ user: user._id });
     return Boolean(profile && (await Company.exists({ _id: profile.company, documentFile: fileId })));
+  },
+  // The student, the officer, and companies that the student has applied to.
+  async cv(user, fileId) {
+    const profile = await StudentProfile.findOne({ cvFile: fileId });
+    if (!profile) return false;
+    if (user.role === 'officer' || profile.user.equals(user._id)) return true;
+    if (user.role !== 'recruiter') return false;
+    const recruiter = await RecruiterProfile.findOne({ user: user._id });
+    return Boolean(await Application.exists({
+      student: profile.user, company: recruiter?.company ?? null, status: { $ne: 'Withdrawn' }
+    }));
   }
 };
+
+async function fileName(id) {
+  if (!id) return undefined;
+  const [file] = await bucket().find({ _id: id }).toArray();
+  return file?.filename;
+}
 
 async function openFile(user, id) {
   if (!mongoose.isValidObjectId(id)) throw notFound('File not found');
@@ -43,4 +62,4 @@ async function openFile(user, id) {
   return { file, stream: bucket().openDownloadStream(fileId) };
 }
 
-module.exports = { saveFile, deleteFile, openFile };
+module.exports = { saveFile, deleteFile, openFile, fileName };

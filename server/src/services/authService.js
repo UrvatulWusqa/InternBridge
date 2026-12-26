@@ -121,14 +121,24 @@ async function resendVerification(email) {
   if (user?.passwordHash) await sendVerificationLink(user);
 }
 
-async function acceptInvite({ token, password, designation, expertise, maxInterns }) {
+async function acceptInvite({ token, password, designation, expertise, maxInterns, phone }) {
   const passwordHash = await hashPassword(password);
   return mongoose.connection.transaction(async (session) => {
     const userId = await useToken(token, 'invitation', session);
     // The link reached this inbox, so the email is verified too.
     const user = await User.findByIdAndUpdate(userId, { passwordHash, emailVerified: true },
       { session, returnDocument: 'after' });
-    await FacultyProfile.updateOne({ user: userId }, { designation, expertise, maxInterns }, { session, runValidators: true });
+    // The two kinds of invited people fill in different fields. An error here also gives the link back.
+    const required = user.role === 'faculty'
+      ? { expertise: [expertise, 'Add at least one area of expertise'], maxInterns: [maxInterns, 'Enter a number from 1 to 50'] }
+      : { phone: [phone, 'Enter your phone number'] };
+    const missing = Object.entries(required).filter(([, [value]]) => !value).map(([field, [, message]]) => [field, message]);
+    if (missing.length) throw badRequest('INVALID_INPUT', 'Please check the highlighted fields', Object.fromEntries(missing));
+    if (user.role === 'faculty') {
+      await FacultyProfile.updateOne({ user: userId }, { designation, expertise, maxInterns }, { session, runValidators: true });
+    } else {
+      await RecruiterProfile.updateOne({ user: userId }, { designation, phone }, { session });
+    }
     return { email: user.email };
   });
 }

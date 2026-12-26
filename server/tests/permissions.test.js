@@ -24,7 +24,27 @@ test('each protected endpoint refuses visitors and the wrong roles', async () =>
     ['post', `/api/companies/${ANY_ID}/review`, ['officer']],
     ['put', `/api/companies/${ANY_ID}`, ['recruiter']],
     ['get', '/api/companies', ['officer', 'recruiter']],
-    ['get', `/api/companies/${ANY_ID}`, ['officer', 'recruiter']]
+    ['get', `/api/companies/${ANY_ID}`, ['officer', 'recruiter']],
+    ['get', '/api/profile', ['student', 'recruiter']],
+    ['put', '/api/profile', ['student', 'recruiter']],
+    ['post', '/api/profile/cv', ['student']],
+    ['get', '/api/faculty', ['officer']],
+    ['get', '/api/vacancies', ['student', 'recruiter']],
+    ['post', '/api/vacancies', ['recruiter']],
+    ['get', `/api/vacancies/${ANY_ID}`, ['student', 'recruiter']],
+    ['put', `/api/vacancies/${ANY_ID}`, ['recruiter']],
+    ['delete', `/api/vacancies/${ANY_ID}`, ['recruiter']],
+    ['get', '/api/applications', ['student', 'recruiter']],
+    ['post', '/api/applications', ['student']],
+    ['get', `/api/applications/${ANY_ID}`, ['student', 'recruiter']],
+    ['patch', `/api/applications/${ANY_ID}/status`, ['student', 'recruiter']],
+    ['get', '/api/internships', ['student', 'recruiter', 'faculty', 'officer']],
+    ['post', '/api/internships/self-arranged', ['student']],
+    ['get', `/api/internships/${ANY_ID}`, ['student', 'recruiter', 'faculty', 'officer']],
+    ['post', `/api/internships/${ANY_ID}/review`, ['officer']],
+    ['patch', `/api/internships/${ANY_ID}/supervisor`, ['officer']],
+    ['patch', `/api/internships/${ANY_ID}/office-checks`, ['officer']],
+    ['patch', `/api/internships/${ANY_ID}/status`, ['officer']]
   ];
   for (const [method, url, allowed] of endpoints) {
     await api[method](url).expect(401);

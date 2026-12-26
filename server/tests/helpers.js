@@ -20,6 +20,7 @@ if (!process.env.MONGOMS_SYSTEM_BINARY && fs.existsSync(installed)) {
 const { MongoMemoryReplSet } = require('mongodb-memory-server');
 
 const createApp = require('../src/app');
+const { today, addDays } = require('../src/services/dateService');
 const { connectDatabase } = require('../src/config/database');
 const { hashPassword } = require('../src/services/authService');
 const { outbox } = require('../src/services/emailService');
@@ -106,7 +107,49 @@ async function recruiter(overrides) {
   return { token, company: res.body.data[0] };
 }
 
+// A recruiter whose company the officer has approved.
+async function approvedRecruiter(officerToken, overrides) {
+  const { token, company } = await recruiter(overrides);
+  await api.post(`/api/companies/${company._id}/review`).set(as(officerToken)).send({ status: 'Approved' }).expect(200);
+  return { token, company };
+}
+
+const vacancyFields = (overrides = {}) => ({
+  title: 'Web Intern', category: 'Web development', description: 'Build screens', requiredSkills: ['Angular', 'Git'],
+  mode: 'On-site', seats: 1, deadline: addDays(today(), 20), technicalWork: true, status: 'Open', ...overrides
+});
+const vacancy = async (token, overrides) =>
+  (await api.post('/api/vacancies').set(as(token)).send(vacancyFields(overrides)).expect(201)).body.data;
+
+// Students 1, 2, 3... with a finished profile.
+async function readyStudent(n = 1) {
+  const token = await student({ registrationNo: `FA23-BCS-00${n}`, name: `Student ${n}`, email: `student${n}@uni.example` });
+  await api.put('/api/profile').set(as(token))
+    .send({ contact: '0300 0000000', preferredField: 'Web development', skills: ['Angular'] }).expect(200);
+  await api.post('/api/profile/cv').set(as(token)).attach('cv', PDF, 'cv.pdf').expect(200);
+  return token;
+}
+
+const offerFields = (overrides = {}) => ({
+  startDate: addDays(today(), 7), endDate: addDays(today(), 7 + 41), mode: 'On-site', hoursPerWeek: 40,
+  siteSupervisor: { name: 'Site Boss', designation: 'Lead', email: 'lead@company.example' }, ...overrides
+});
+
+const apply = async (token, vacancyId) =>
+  (await api.post('/api/applications').set(as(token)).send({ vacancy: vacancyId }).expect(201)).body.data;
+const setStatus = (token, id, status, extra = {}) =>
+  api.patch(`/api/applications/${id}/status`).set(as(token)).send({ status, ...extra });
+
+// Applies, is shortlisted and gets an offer.
+async function offered(studentToken, recruiterToken, vacancyId, offer) {
+  const { id } = await apply(studentToken, vacancyId);
+  await setStatus(recruiterToken, id, 'Shortlisted').expect(200);
+  await setStatus(recruiterToken, id, 'Offered', { offer: offerFields(offer), confirmExtraOffer: true }).expect(200);
+  return id;
+}
+
 module.exports = {
+  approvedRecruiter, vacancyFields, vacancy, readyStudent, offerFields, apply, setStatus, offered,
   api, as, useDatabase, login, officer, listStudent, student, faculty, recruiter, registerRecruiter,
   recruiterFields, lastToken, outbox, PASSWORD, PDF
 };

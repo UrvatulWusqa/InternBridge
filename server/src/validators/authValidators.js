@@ -15,6 +15,10 @@ const password = () =>
     // bcrypt ignores everything after 72 bytes
     .custom((value) => Buffer.byteLength(value) <= 72).withMessage('The password is too long');
 
+const phone = (field = 'phone') =>
+  body(field).isString().withMessage('Phone is required').bail().trim()
+    .matches(/^\+?[0-9 ()-]{7,20}$/).withMessage('Enter a valid phone number');
+
 const token = () => body('token').isString().isLength({ min: 64, max: 64 }).withMessage('This link is not valid');
 
 const website = () =>
@@ -29,7 +33,7 @@ const companyRegistration = () => [
 ];
 
 module.exports = {
-  text, website, companyRegistration, email,
+  text, website, companyRegistration, email, phone,
   registerStudent: [
     body('registrationNo').isString().withMessage('Registration number is required').bail()
       .customSanitizer((value) => value.toUpperCase().replace(/\s+/g, ''))
@@ -38,17 +42,18 @@ module.exports = {
   ],
   registerRecruiter: [
     email(), password(), text('name', 'Your name'), text('designation', 'Designation'),
-    body('phone').isString().withMessage('Phone is required').bail().trim()
-      .matches(/^\+?[0-9 ()-]{7,20}$/).withMessage('Enter a valid phone number'),
+    phone(),
     text('companyName', 'Company name', 150), ...companyRegistration(), website()
   ],
   verifyEmail: [token()],
   resend: [email()],
   acceptInvite: [
     token(), password(), text('designation', 'Designation'),
-    body('expertise').isArray({ min: 1, max: 20 }).withMessage('Add at least one area of expertise'),
-    body('expertise.*').isString().bail().trim().isLength({ min: 1, max: 50 }).withMessage('Each area needs 1 to 50 characters'),
-    body('maxInterns').isInt({ min: 1, max: 50 }).withMessage('Enter a number from 1 to 50').toInt()
+    // Faculty supervisors send these two; an invited company contact sends a phone number.
+    body('expertise').optional().isArray({ min: 1, max: 20 }).withMessage('Add at least one area of expertise'),
+    body('expertise.*').optional().isString().bail().trim().isLength({ min: 1, max: 50 }).withMessage('Each area needs 1 to 50 characters'),
+    body('maxInterns').optional().isInt({ min: 1, max: 50 }).withMessage('Enter a number from 1 to 50').toInt(),
+    phone().optional()
   ],
   login: [
     email(),

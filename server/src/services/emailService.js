@@ -53,12 +53,12 @@ const sendVerification = (to, token) =>
     linkLabel: 'Confirm my email'
   });
 
-const sendInvitation = (to, name, token) =>
+const sendInvitation = (to, name, token, companyName) =>
   sendEmail({
     to,
     subject: 'You are invited to InternBridge',
-    text: `Hello ${name}, the Internship Office invites you to InternBridge as a faculty supervisor. The link works once and expires in ${env.emailTokenHours} hours.`,
-    link: `${env.appUrl}/accept-invite?token=${token}`,
+    text: `Hello ${name}, the Internship Office invites you to InternBridge ${companyName ? `as the contact of ${companyName}, to review and evaluate your intern` : 'as a faculty supervisor'}. The link works once and expires in ${env.emailTokenHours} hours.`,
+    link: `${env.appUrl}/accept-invite?token=${token}${companyName ? '&for=company' : ''}`,
     linkLabel: 'Accept the invitation'
   });
 
@@ -71,4 +71,8 @@ const sendCompanyDecision = (to, companyName, status, comment) =>
     linkLabel: 'Open InternBridge'
   });
 
-module.exports = { sendVerification, sendInvitation, sendCompanyDecision, outbox };
+// A short notice about an application or a placement.
+const sendUpdate = (to, subject, text) =>
+  sendEmail({ to, subject, text, link: `${env.appUrl}/login`, linkLabel: 'Open InternBridge' });
+
+module.exports = { sendVerification, sendInvitation, sendCompanyDecision, sendUpdate, outbox };
