@@ -73,3 +73,8 @@ Answers given after the development guide was written. Where this file and the g
 - The host company of a self-arranged request is created only when the officer approves the placement, so refused requests leave nothing behind.
 - The officer can mark the paper forms as received from the placement screen.
 - Match scores, interviews and supervisor suggestions belong to Phase 5. Until then, a shortlisted student can get an offer directly.
+
+## Phase 3 details
+
+- **Agreement:** the student, the faculty supervisor and the officer accept in any order. The name, date and time are recorded as the signature. If the supervisor is replaced before the start, the new one has to accept again.
+- **Status changes that depend on a date** happen when an internship is loaded. An internship becomes Active on its start date when everything is complete, and Documents due on the day after its end date.

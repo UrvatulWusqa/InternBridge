@@ -4,6 +4,9 @@ const transitions = require('../config/transitions');
 const statusHistory = require('./statusHistory');
 const placementFields = require('./placementFields');
 
+// Who accepted the agreement, and when. This replaces a signature.
+const acceptance = new Schema({ by: { type: Schema.Types.ObjectId, ref: 'User' }, name: String, at: Date }, { _id: false });
+
 const internshipSchema = new Schema(
   {
     student: { type: Schema.Types.ObjectId, ref: 'User', required: true },
@@ -26,6 +29,13 @@ const internshipSchema = new Schema(
     ...placementFields,
     facultySupervisor: { type: Schema.Types.ObjectId, ref: 'User', index: true },
     isSummer: { type: Boolean, default: false },
+    agreement: {
+      student: acceptance,
+      faculty: acceptance,
+      officer: acceptance,
+      // The student's declaration for a summer internship.
+      notEnrolled: Boolean
+    },
     consentReceived: { type: Boolean, default: false },
     registrationReceived: { type: Boolean, default: false },
     status: { type: String, enum: Object.keys(transitions.internship), default: 'Pending approval' },

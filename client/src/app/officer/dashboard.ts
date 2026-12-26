@@ -49,7 +49,8 @@ export class OfficerDashboard implements OnInit {
     return [
       { count: count('Review company'), text: 'companies to review', link: '/officer/companies', action: 'Review' },
       { count: count('Approve placement'), text: 'placements to approve', link: '/officer/placements', action: 'Approve' },
-      { count: count('Assign supervisor'), text: 'supervisors to assign', link: '/officer/placements', action: 'Assign' }
+      { count: count('Assign supervisor'), text: 'supervisors to assign', link: '/officer/placements', action: 'Assign' },
+      { count: count('Accept agreement'), text: 'agreements to accept', link: '/officer/placements', action: 'Accept' }
     ];
   });
   protected readonly loading = signal(true);
@@ -63,7 +64,7 @@ export class OfficerDashboard implements OnInit {
     forkJoin([this.companies.list('Pending review'), this.placements.internships()]).subscribe({
       next: ([companies, internships]) => {
         this.loading.set(false);
-        const tasks = [...companies.map(companyTask), ...internships.filter((i) => i.status in placementTasks).map(placementTask)];
+        const tasks = [...companies.map(companyTask), ...internships.filter((i) => i.status in placementTasks && !i.agreement.officer).map(placementTask)];
         this.tasks.set(tasks.sort((a, b) => a.since.localeCompare(b.since)));
       },
       error: (error: ApiError) => { this.loading.set(false); this.error.set(error.message); }
@@ -80,7 +81,8 @@ function companyTask(company: Company): Task {
 }
 
 const placementTasks: Partial<Record<InternshipStatus, string>> = {
-  'Pending approval': 'Approve placement', 'Awaiting supervisor': 'Assign supervisor'
+  'Pending approval': 'Approve placement', 'Awaiting supervisor': 'Assign supervisor',
+  'Awaiting agreement': 'Accept agreement'
 };
 
 function placementTask(internship: Internship): Task {

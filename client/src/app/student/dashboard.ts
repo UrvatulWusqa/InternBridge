@@ -48,6 +48,9 @@ export class StudentDashboard implements OnInit {
   /** The one thing to do next. */
   protected readonly task = computed(() => {
     const { profile, applications } = this.data.value()!;
+    if (this.internship()?.status === 'Awaiting agreement' && !this.internship()!.agreement.student) {
+      return { heading: 'Accept the internship agreement', text: 'Your internship cannot start without it.', link: '/student/internship', action: 'Read and accept' };
+    }
     if (this.internship()) {
       return { heading: 'Follow your placement', text: this.text(), link: '/student/internship', action: 'View internship' };
     }

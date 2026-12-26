@@ -44,6 +44,7 @@ test('each protected endpoint refuses visitors and the wrong roles', async () =>
     ['post', `/api/internships/${ANY_ID}/review`, ['officer']],
     ['patch', `/api/internships/${ANY_ID}/supervisor`, ['officer']],
     ['patch', `/api/internships/${ANY_ID}/office-checks`, ['officer']],
+    ['post', `/api/internships/${ANY_ID}/agreement/accept`, ['student', 'faculty', 'officer']],
     ['patch', `/api/internships/${ANY_ID}/status`, ['officer']]
   ];
   for (const [method, url, allowed] of endpoints) {

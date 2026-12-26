@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { ApiError } from '../core/api.service';
 import { Internship } from '../core/models';
 import { PlacementService } from '../core/placement.service';
+import { Agreement } from '../shared/agreement';
 import { ConfirmService } from '../shared/confirm-dialog';
 import { DayPipe, lengthText } from '../shared/day';
 import { Field, InputDirective } from '../shared/field';
@@ -18,7 +19,7 @@ import { StatusBadge } from '../shared/status-badge';
 const BEFORE_START = ['Pending approval', 'Awaiting supervisor', 'Awaiting agreement'];
 
 @Component({
-  imports: [ReactiveFormsModule, DayPipe, Field, InputDirective, ListState, PageHeader, Panel, ReviewHistory, StatusBadge],
+  imports: [Agreement, ReactiveFormsModule, DayPipe, Field, InputDirective, ListState, PageHeader, Panel, ReviewHistory, StatusBadge],
   template: `
     <app-page-header [heading]="'Placement: ' + (placement()?.student?.name ?? '')" backLink="/officer/placements" backText="Placements"
       [intro]="placement() ? placement()!.student.registrationNo + ' · ' + placement()!.student.program : ''">
@@ -63,6 +64,7 @@ const BEFORE_START = ['Pending approval', 'Awaiting supervisor', 'Awaiting agree
               </div>
             </app-panel>
           }
+          @if (p.status === 'Awaiting agreement') { <app-agreement [internship]="p" [stacked]="true" (accepted)="placement.set($event)" /> }
           @if (canAssign()) {
             <app-panel heading="Faculty supervisor">
               <div class="stack">

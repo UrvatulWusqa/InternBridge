@@ -88,6 +88,7 @@ export interface Supervisor { id: string; name: string; designation?: string; ex
 export interface Internship extends Offer {
   id: string; status: InternshipStatus; source: 'Platform' | 'Self-arranged'; role: string; description?: string; companyName: string;
   days: number; student: StudentDetails; facultySupervisor?: { id: string; name: string; designation?: string; email: string };
+  agreement: Partial<Record<'student' | 'faculty' | 'officer', { name: string; at: string }>>;
   isSummer: boolean; consentReceived: boolean; registrationReceived: boolean; statusHistory: ReviewEntry[]; createdAt: string;
   host?: {
     companyName: string; website?: string; registrationType?: 'SECP' | 'NTN'; registrationNo?: string;

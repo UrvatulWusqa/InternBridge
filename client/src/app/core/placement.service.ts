@@ -39,6 +39,9 @@ export class PlacementService {
     return this.api.patch(`/internships/${id}/supervisor`, { facultySupervisor });
   }
   saveOfficeChecks(id: string, body: unknown): Observable<Internship> { return this.api.patch(`/internships/${id}/office-checks`, body); }
+  acceptAgreement(id: string, notEnrolled: boolean): Observable<Internship> {
+    return this.api.post(`/internships/${id}/agreement/accept`, { notEnrolled });
+  }
   setInternshipStatus(id: string, status: string, comment: string): Observable<Internship> {
     return this.api.patch(`/internships/${id}/status`, { status, comment });
   }

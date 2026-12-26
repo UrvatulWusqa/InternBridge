@@ -44,6 +44,7 @@ module.exports = {
   reviewPlacement: reply((req) => internshipService.reviewPlacement(req.user, req.params.id, req.body)),
   assignSupervisor: reply((req) => internshipService.assignSupervisor(req.user, req.params.id, req.body.facultySupervisor)),
   updateOfficeChecks: reply((req) => internshipService.updateOfficeChecks(req.user, req.params.id, req.body)),
+  acceptAgreement: reply((req) => internshipService.acceptAgreement(req.user, req.params.id, req.body?.notEnrolled)),
   updateInternshipStatus: reply((req) => internshipService.updateStatus(req.user, req.params.id, req.body)),
   listSupervisors: reply(() => internshipService.listSupervisors())
 };

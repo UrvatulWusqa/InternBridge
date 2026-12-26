@@ -11,20 +11,46 @@ const { requireNoInternship, withdrawOthers, internshipInProgress } = require('.
 const { approveHost } = require('./hostService');
 const { createToken } = require('./tokenService');
 const { sendInvitation, sendUpdate } = require('./emailService');
-const { checkPeriod, lengthInDays } = require('./dateService');
+const { checkPeriod, lengthInDays, today } = require('./dateService');
 const { badRequest, conflict, notFound } = require('./errors');
 
 // The only place that changes the status of an internship.
-async function changeStatus(internship, to, { actor, by, comment, set = {}, session = null }) {
+async function changeStatus(internship, to, { actor, by, comment, set = {}, where = {}, session = null }) {
   const from = internship.status;
   checkTransition('internship', from, to, actor);
   const updated = await Internship.findOneAndUpdate(
-    { _id: internship._id, status: from },
+    { ...where, _id: internship._id, status: from },
     { $set: { ...set, status: to }, $push: { statusHistory: { from, to, by, comment, at: new Date() } } },
     { returnDocument: 'after', session, runValidators: true }
   );
   if (!updated) throw conflict('INVALID_STATUS', 'This placement was just changed. Please reload the page');
   return updated;
+}
+
+// Everything that must be complete before an internship can start.
+const READY = {
+  'agreement.student': { $exists: true }, 'agreement.faculty': { $exists: true }, 'agreement.officer': { $exists: true },
+  consentReceived: true, registrationReceived: true
+};
+const isReady = ({ agreement, consentReceived, registrationReceived }) =>
+  !!(agreement?.student && agreement.faculty && agreement.officer && consentReceived && registrationReceived);
+
+/** Makes the changes that depend on the date. There is no background timer, so this runs whenever an internship is loaded. */
+async function updateByDate(internship) {
+  try {
+    if (internship.status === 'Awaiting agreement' && internship.startDate <= today() && isReady(internship)) {
+      // READY is checked again by the database, because someone may have changed the record just now.
+      internship = await changeStatus(internship, 'Active', { actor: 'system', where: READY });
+    }
+    if (internship.status === 'Active' && internship.endDate < today()) {
+      internship = await changeStatus(internship, 'Documents due', { actor: 'system' });
+    }
+    return internship;
+  } catch (err) {
+    // Another request made the same change first, so its result is used.
+    if (err.code === 'INVALID_STATUS') return Internship.findById(internship._id);
+    throw err;
+  }
 }
 
 async function ownFilter(user) {
@@ -44,7 +70,7 @@ async function toViews(user, internships) {
   ]);
   const companyById = new Map(companies.map((c) => [String(c._id), c]));
   return internships.map((i) => {
-    const { __v, _id, company, host, ...fields } = i.toObject();
+    const { __v, _id, company, host, agreement, ...fields } = i.toObject();
     const student = students.get(String(i.student));
     const found = companyById.get(String(company));
     return {
@@ -53,6 +79,8 @@ async function toViews(user, internships) {
       student: ['officer', 'student'].includes(user.role) ? student : withoutCgpa(student),
       facultySupervisor: faculty.get(String(i.facultySupervisor)),
       companyName: found?.name ?? host?.companyName,
+      agreement: Object.fromEntries(['student', 'faculty', 'officer'].filter((party) => agreement?.[party])
+        .map((party) => [party, { name: agreement[party].name, at: agreement[party].at }])),
       days: lengthInDays(i.startDate, i.endDate),
       // Only the student who wrote the request and the officer who checks it need the host's details.
       ...(['officer', 'student'].includes(user.role) && i.source === 'Self-arranged' && {
@@ -75,15 +103,15 @@ function approvalChecks(internship, student, company) {
 }
 
 async function listInternships(user, { status }) {
-  const filter = await ownFilter(user);
-  if (status) filter.status = status;
-  return toViews(user, await Internship.find(filter).sort({ createdAt: -1 }));
+  const found = await Internship.find(await ownFilter(user)).sort({ createdAt: -1 });
+  const internships = await Promise.all(found.map(updateByDate));
+  return toViews(user, internships.filter((i) => !status || i.status === status));
 }
 
 async function findForUser(user, id) {
   const internship = mongoose.isValidObjectId(id) ? await Internship.findOne({ _id: id, ...(await ownFilter(user)) }) : null;
   if (!internship) throw notFound('Internship not found');
-  return internship;
+  return updateByDate(internship);
 }
 
 const viewOne = async (user, internship) => (await toViews(user, [internship]))[0];
@@ -214,7 +242,9 @@ async function assignSupervisor(officer, id, facultySupervisor) {
   }
   await requireFreeSupervisor(facultySupervisor);
   const updated = await Internship.findOneAndUpdate({ _id: internship._id, status: internship.status },
-    { $set: { facultySupervisor } }, { returnDocument: 'after' });
+    // The new supervisor has to accept the agreement too, if it is still open.
+    { $set: { facultySupervisor }, ...(internship.status === 'Awaiting agreement' && { $unset: { 'agreement.faculty': 1 } }) },
+    { returnDocument: 'after' });
   if (!updated) throw conflict('INVALID_STATUS', 'This placement was just changed. Please reload the page');
   return viewOne(officer, updated);
 }
@@ -224,8 +254,30 @@ async function updateOfficeChecks(officer, id, data) {
   if (!['Pending approval', 'Awaiting supervisor', 'Awaiting agreement'].includes(internship.status)) {
     throw conflict('LOCKED', 'The paper forms cannot change after the internship has started');
   }
-  const updated = await Internship.findOneAndUpdate({ _id: internship._id }, { $set: data }, { returnDocument: 'after' });
-  return viewOne(officer, updated);
+  const updated = await Internship.findOneAndUpdate({ _id: internship._id, status: internship.status }, { $set: data }, { returnDocument: 'after' });
+  if (!updated) throw conflict('INVALID_STATUS', 'This placement was just changed. Please reload the page');
+  return viewOne(officer, await updateByDate(updated)); // The last form may start the internship.
+}
+
+/** The student, the faculty supervisor and the officer each accept once, in any order. */
+async function acceptAgreement(user, id, notEnrolled) {
+  const internship = await findForUser(user, id);
+  if (internship.status !== 'Awaiting agreement') throw conflict('INVALID_STATUS', 'This agreement is not open for acceptance');
+  if (internship.agreement?.[user.role]) throw conflict('ALREADY_ACCEPTED', 'You already accepted this agreement');
+  const declares = user.role === 'student' && internship.isSummer;
+  if (declares && notEnrolled !== true) {
+    throw badRequest('INVALID_INPUT', 'Confirm the summer declaration', { notEnrolled: 'Confirm that you are not enrolled in other courses' });
+  }
+  const view = await viewOne(user, internship);
+  const names = { student: view.student.name, faculty: view.facultySupervisor?.name, officer: 'Internship Office' };
+  const field = `agreement.${user.role}`;
+  const updated = await Internship.findOneAndUpdate(
+    // The supervisor may have been replaced a moment ago, so ownership is part of the update.
+    { _id: internship._id, status: 'Awaiting agreement', [field]: { $exists: false }, ...(await ownFilter(user)) },
+    { $set: { [field]: { by: user._id, name: names[user.role], at: new Date() }, ...(declares && { 'agreement.notEnrolled': true }) } },
+    { returnDocument: 'after' });
+  if (!updated) throw conflict('INVALID_STATUS', 'This placement was just changed. Please reload the page');
+  return viewOne(user, await updateByDate(updated));
 }
 
 async function updateStatus(officer, id, { status, comment }) {
@@ -241,5 +293,6 @@ async function updateStatus(officer, id, { status, comment }) {
 }
 
 module.exports = {
-  listInternships, getInternship, requestSelfArranged, listSupervisors, reviewPlacement, assignSupervisor, updateOfficeChecks, updateStatus
+  listInternships, getInternship, requestSelfArranged, listSupervisors, reviewPlacement, assignSupervisor, updateOfficeChecks,
+  updateStatus, acceptAgreement
 };

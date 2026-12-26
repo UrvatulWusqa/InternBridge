@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PlacementService } from '../core/placement.service';
+import { Agreement } from '../shared/agreement';
 import { DayPipe } from '../shared/day';
 import { ListState } from '../shared/list-state';
 import { Loader } from '../shared/loader';
@@ -11,7 +12,7 @@ import { StatusBadge } from '../shared/status-badge';
 import { internshipText } from './internship-text';
 
 @Component({
-  imports: [RouterLink, DayPipe, ListState, PageHeader, Panel, Progress, StatusBadge],
+  imports: [Agreement, RouterLink, DayPipe, ListState, PageHeader, Panel, Progress, StatusBadge],
   template: `
     <app-page-header heading="My internship" [intro]="internship() ? internship()!.role + ' at ' + internship()!.companyName : ''">
       @if (internship(); as i) { <app-status-badge [status]="i.status" /> }
@@ -23,6 +24,7 @@ import { internshipText } from './internship-text';
         @if (ended() && i.statusHistory.at(-1)?.comment; as comment) { <div class="text">Reason: {{ comment }}</div> }
       </div>
       @if (!ended()) { <app-panel heading="Progress"><app-progress [status]="i.status" /></app-panel> }
+      @if (i.status === 'Awaiting agreement') { <app-agreement [internship]="i" (accepted)="list.load()" /> }
       <app-panel heading="Details">
         <dl class="facts wide">
           <div><dt>Start</dt><dd>{{ i.startDate | day: 'd MMMM y' }}</dd></div>

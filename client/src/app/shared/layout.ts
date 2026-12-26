@@ -26,7 +26,7 @@ const areas: Record<Role, Area> = {
       { label: 'Company profile', path: '/recruiter/company' }
     ]
   },
-  faculty: { name: 'Faculty supervisor', menu: [{ label: 'My interns', path: '/faculty' }] },
+  faculty: { name: 'Faculty supervisor', menu: [{ label: 'My interns', path: '/faculty/interns' }] },
   officer: {
     name: 'Internship Office',
     menu: [

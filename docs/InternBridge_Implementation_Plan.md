@@ -227,9 +227,9 @@ At the end of this phase, an intern can submit every document and supervisors ca
 **Backend**
 
 - [ ] Add models: documents, weeklyLogs
-- [ ] Add the agreement with acceptance by student, faculty supervisor and officer
-- [ ] Add the officer’s received checks for the paper consent and registration forms
-- [ ] Add the date service and work out statuses when an internship is loaded
+- [x] Add the agreement with acceptance by student, faculty supervisor and officer
+- [x] Add the officer’s received checks for the paper consent and registration forms
+- [x] Add the date service and work out statuses when an internship is loaded
 - [ ] Add the design proposal, with acceptance by the site supervisor
 - [ ] Add weekly logs with separate site and faculty reviews
 - [ ] Add progress reports and the reflective summary
@@ -246,8 +246,8 @@ At the end of this phase, an intern can submit every document and supervisors ca
 
 **Tests**
 
-- [ ] An internship does not start until the agreement and paper form checks are complete
-- [ ] A supervisor cannot open an intern who is not assigned to them
+- [x] An internship does not start until the agreement and paper form checks are complete
+- [x] A supervisor cannot open an intern who is not assigned to them
 - [ ] A second log for the same week is rejected
 - [ ] Due dates are correct for 6-week and 8-week internships
 
