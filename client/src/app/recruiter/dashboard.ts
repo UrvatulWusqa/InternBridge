@@ -1,29 +1,72 @@
 import { Component, OnInit, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { AuthService } from '../core/auth.service';
+import { ApplicationStatus } from '../core/models';
+import { PlacementService } from '../core/placement.service';
 import { firstName, greeting } from '../shared/greeting';
+import { ListState } from '../shared/list-state';
+import { Loader } from '../shared/loader';
 import { NextTask } from '../shared/next-task';
 import { PageHeader } from '../shared/page-header';
+import { Panel } from '../shared/panel';
 import { companyStatusText } from './company-status-text';
 
 @Component({
-  imports: [NextTask, PageHeader],
+  imports: [RouterLink, ListState, NextTask, PageHeader, Panel],
   template: `
-    <app-page-header [heading]="heading()" [intro]="auth.user()?.company?.name ?? ''" />
-    @if (status(); as s) {
-      <app-next-task [heading]="s.title.slice(0, -1)" [text]="s.text" link="/recruiter/company" [action]="s.action" />
+    <app-page-header [heading]="heading()" [intro]="company()?.name ?? ''" />
+    <app-list-state [loading]="data.loading()" [error]="data.error()" (retry)="data.load()" />
+    @if (task(); as t) { <app-next-task [heading]="t.heading" [text]="t.text" [link]="t.link" [action]="t.action" /> }
+    @if (company()?.status === 'Approved' && data.value()) {
+      <div class="cards">
+        @for (card of cards(); track card.text) {
+          <app-panel>
+            <div class="stack" style="gap: 6px"><div class="count">{{ card.count }}</div><p>{{ card.text }}</p><a class="link" [routerLink]="card.link">{{ card.action }}</a></div>
+          </app-panel>
+        }
+      </div>
     }
   `
 })
 export class RecruiterDashboard implements OnInit {
-  protected readonly auth = inject(AuthService);
+  private readonly auth = inject(AuthService);
+  private readonly placements = inject(PlacementService);
+  protected readonly data = new Loader(() => forkJoin({ vacancies: this.placements.vacancies(), applications: this.placements.applications() }));
+  protected readonly company = computed(() => this.auth.user()?.company);
   protected readonly heading = computed(() => `${greeting()}, ${firstName(this.auth.user()?.name)}`);
-  protected readonly status = computed(() => {
-    const company = this.auth.user()?.company;
-    return company ? companyStatusText[company.status] : null;
+
+  protected readonly task = computed(() => {
+    const company = this.company();
+    const data = this.data.value();
+    if (!company) return null;
+    if (company.status !== 'Approved') {
+      const status = companyStatusText[company.status];
+      return { heading: status.title.slice(0, -1), text: status.text, link: '/recruiter/company', action: status.action };
+    }
+    if (!data) return null;
+    if (!data.vacancies.length) {
+      return { heading: 'Post your first vacancy', text: 'Your company is approved. Students see a vacancy as soon as you post it.', link: '/recruiter/vacancies/new', action: 'Post a vacancy' };
+    }
+    const waiting = this.count('Applied');
+    return waiting
+      ? { heading: `Review ${waiting} new ${waiting === 1 ? 'applicant' : 'applicants'}`, text: 'Shortlist the students you want to know better.', link: '/recruiter/applicants', action: 'Review applicants' }
+      : null;
   });
+  protected readonly cards = computed(() => [
+    { count: this.count('Applied'), text: 'new applicants', link: '/recruiter/applicants', action: 'Review applicants' },
+    { count: this.count('Shortlisted'), text: 'shortlisted', link: '/recruiter/applicants', action: 'Make offers' },
+    { count: this.count('Offered'), text: 'offers waiting', link: '/recruiter/applicants', action: 'View offers' },
+    { count: this.data.value()?.vacancies.filter((v) => v.shownStatus === 'Open').length ?? 0, text: 'open vacancies', link: '/recruiter/vacancies', action: 'View vacancies' }
+  ]);
+
+  private count(status: ApplicationStatus): number {
+    return this.data.value()?.applications.filter((a) => a.status === status).length ?? 0;
+  }
 
   /** The officer may have changed the status since this person signed in. */
   ngOnInit(): void {
     this.auth.refresh().subscribe({ error: () => {} });
+    this.data.load();
   }
 }

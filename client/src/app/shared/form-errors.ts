@@ -23,9 +23,9 @@ export function errorText(control: AbstractControl | null, messages: Record<stri
 }
 
 /** Puts the API's field messages under the matching fields. They clear when the person types. */
-export function showServerErrors(form: FormGroup, error: ApiError): void {
+export function showServerErrors(form: FormGroup, error: ApiError, prefix = ''): void {
   for (const [field, message] of Object.entries(error.fields)) {
-    form.get(field)?.setErrors({ server: message });
+    form.get(field.replace(prefix, ''))?.setErrors({ server: message });
   }
   form.markAllAsTouched();
 }
@@ -36,6 +36,13 @@ export function fixFieldsText(form: FormGroup): string {
   if (!count) return '';
   return count === 1 ? 'Fix the field marked in red.' : `Fix the ${count} fields marked in red.`;
 }
+
+/** Turns "Angular, Git" into a list. */
+export const splitList = (text: string): string[] => text.split(',').map((part) => part.trim()).filter(Boolean);
+
+/** For a field with a comma-separated list. */
+export const listRequired = (control: AbstractControl): ValidationErrors | null =>
+  splitList(control.value ?? '').length ? null : { required: true };
 
 /** Copies form values into FormData, which is needed when a file is sent too. */
 export function toFormData(values: Record<string, unknown>): FormData {

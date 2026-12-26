@@ -5,6 +5,7 @@ import { ApiError } from '../core/api.service';
 import { CompanyService } from '../core/company.service';
 import { FileService } from '../core/file.service';
 import { Company } from '../core/models';
+import { PlacementService } from '../core/placement.service';
 import { Field, InputDirective } from '../shared/field';
 import { FileUpload } from '../shared/file-upload';
 import { fullAddress, showServerErrors, toFormData } from '../shared/form-errors';
@@ -87,12 +88,16 @@ import { companyStatusText } from './company-status-text';
       }
 
       <app-panel heading="Your details">
-        <dl class="facts">
-          <div><dt>Full name</dt><dd>{{ c.contact?.name }}</dd></div>
-          <div><dt>Job title</dt><dd>{{ c.contact?.designation }}</dd></div>
-          <div><dt>Phone number</dt><dd>{{ c.contact?.phone }}</dd></div>
-          <div><dt>Work email</dt><dd>{{ c.contact?.email }}</dd></div>
-        </dl>
+        <form class="stack" style="gap: 18px" [formGroup]="details" (ngSubmit)="saveDetails()" novalidate>
+          @if (detailsError()) { <div class="notice bad" role="alert">{{ detailsError() }}</div> }
+          @if (detailsSaved()) { <div class="notice good" role="status">Your details were saved.</div> }
+          <div class="two">
+            <app-field label="Full name" [messages]="{ required: 'Enter your name.' }"><input appInput formControlName="name" autocomplete="name" /></app-field>
+            <app-field label="Job title" [messages]="{ required: 'Enter your job title.' }"><input appInput formControlName="designation" /></app-field>
+            <app-field label="Phone number" [messages]="{ required: 'Enter your phone number.' }"><input appInput type="tel" formControlName="phone" autocomplete="tel" /></app-field>
+          </div>
+          <div class="row"><button class="btn btn-outline" type="submit" [disabled]="savingDetails()">{{ savingDetails() ? 'Saving…' : 'Save your details' }}</button></div>
+        </form>
       </app-panel>
     }
   `,
@@ -101,6 +106,7 @@ import { companyStatusText } from './company-status-text';
 export class CompanyProfile implements OnInit {
   private readonly companies = inject(CompanyService);
   private readonly files = inject(FileService);
+  private readonly placements = inject(PlacementService);
   private readonly datePipe = inject(DatePipe);
   protected readonly company = signal<Company | null>(null);
   protected readonly loading = signal(false);
@@ -126,13 +132,25 @@ export class CompanyProfile implements OnInit {
     document: new FormControl<File | null>(null)
   });
 
+  protected readonly savingDetails = signal(false);
+  protected readonly detailsSaved = signal(false);
+  protected readonly detailsError = signal('');
+  protected readonly details = inject(NonNullableFormBuilder).group({
+    name: ['', Validators.required], designation: ['', Validators.required], phone: ['', Validators.required]
+  });
+
   ngOnInit(): void { this.load(); }
 
   protected load(): void {
     this.loading.set(true);
     this.loadError.set('');
     this.companies.list().subscribe({
-      next: ([company]) => { this.loading.set(false); this.show(company); },
+      next: ([company]) => {
+        this.loading.set(false);
+        this.show(company);
+        const { name = '', designation = '', phone = '' } = company.contact ?? {};
+        this.details.reset({ name, designation, phone });
+      },
       error: (error: ApiError) => { this.loading.set(false); this.loadError.set(error.message); }
     });
   }
@@ -161,6 +179,22 @@ export class CompanyProfile implements OnInit {
         this.saving.set(false);
         this.error.set(error.message);
         showServerErrors(this.form, error);
+      }
+    });
+  }
+
+  protected saveDetails(): void {
+    this.details.markAllAsTouched();
+    if (this.details.invalid || this.savingDetails()) return;
+    this.savingDetails.set(true);
+    this.detailsSaved.set(false);
+    this.detailsError.set('');
+    this.placements.saveRecruiter(this.details.getRawValue()).subscribe({
+      next: () => { this.savingDetails.set(false); this.detailsSaved.set(true); },
+      error: (error: ApiError) => {
+        this.savingDetails.set(false);
+        this.detailsError.set(error.message);
+        showServerErrors(this.details, error);
       }
     });
   }

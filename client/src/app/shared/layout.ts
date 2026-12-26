@@ -7,10 +7,24 @@ interface Area { name: string; menu: { label: string; path: string }[] }
 
 /** The side menu of each role. Later phases add their screens here, so that no link leads nowhere. */
 const areas: Record<Role, Area> = {
-  student: { name: 'Student', menu: [{ label: 'Dashboard', path: '/student' }] },
+  student: {
+    name: 'Student',
+    menu: [
+      { label: 'Dashboard', path: '/student' },
+      { label: 'Vacancies', path: '/student/vacancies' },
+      { label: 'Applications', path: '/student/applications' },
+      { label: 'My internship', path: '/student/internship' },
+      { label: 'Profile', path: '/student/profile' }
+    ]
+  },
   recruiter: {
     name: 'Company',
-    menu: [{ label: 'Dashboard', path: '/recruiter' }, { label: 'Company profile', path: '/recruiter/company' }]
+    menu: [
+      { label: 'Dashboard', path: '/recruiter' },
+      { label: 'Vacancies', path: '/recruiter/vacancies' },
+      { label: 'Applicants', path: '/recruiter/applicants' },
+      { label: 'Company profile', path: '/recruiter/company' }
+    ]
   },
   faculty: { name: 'Faculty supervisor', menu: [{ label: 'My interns', path: '/faculty' }] },
   officer: {
@@ -19,6 +33,7 @@ const areas: Record<Role, Area> = {
       { label: 'Dashboard', path: '/officer' },
       { label: 'Student list', path: '/officer/students' },
       { label: 'Companies', path: '/officer/companies' },
+      { label: 'Placements', path: '/officer/placements' },
       { label: 'Invitations', path: '/officer/invitations' }
     ]
   }

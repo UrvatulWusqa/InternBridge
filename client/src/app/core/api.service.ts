@@ -26,6 +26,14 @@ export class ApiService {
     return this.unwrap(this.http.put<{ data: T }>(`/api${path}`, body));
   }
 
+  patch<T>(path: string, body: unknown): Observable<T> {
+    return this.unwrap(this.http.patch<{ data: T }>(`/api${path}`, body));
+  }
+
+  delete<T>(path: string): Observable<T> {
+    return this.unwrap(this.http.delete<{ data: T }>(`/api${path}`));
+  }
+
   file(id: string): Observable<Blob> {
     return this.http.get(`/api/files/${id}`, { responseType: 'blob' }).pipe(catchError(toApiError));
   }

@@ -46,6 +46,53 @@ export interface ImportResult {
   added: number; updated: number; skipped: number; problems: ImportMessage[]; warnings: ImportMessage[];
 }
 
-export interface Invitation { name: string; email: string; designation?: string; status: 'Invited' | 'Accepted'; invitedAt: string }
+export interface Invitation { name: string; email: string; role: 'Faculty' | 'Company'; companyName?: string; designation?: string; status: 'Invited' | 'Accepted'; invitedAt: string }
 
 export interface SentEmail { email: string; emailSent: boolean }
+
+export const MODES = ['On-site', 'Virtual', 'Hybrid'] as const;
+export const CATEGORIES = [
+  'Software testing', 'Web development', 'Mobile development', 'Data science and AI', 'Cyber security', 'DevOps and cloud', 'Databases'
+] as const;
+export type Mode = (typeof MODES)[number];
+
+export type ApplicationStatus =
+  | 'Applied' | 'Shortlisted' | 'Interview' | 'Offered' | 'Accepted' | 'Rejected' | 'Declined' | 'Withdrawn';
+export type InternshipStatus =
+  | 'Pending approval' | 'Awaiting supervisor' | 'Awaiting agreement' | 'Active' | 'Documents due' | 'Under evaluation'
+  | 'Passed' | 'Failed' | 'Rejected' | 'Cancelled';
+
+export interface RecruiterDetails { name: string; designation: string; phone: string }
+export interface StudentDetails {
+  id: string; name: string; email: string; registrationNo: string; program: string; completedSemesters: number; cgpa?: number;
+  contact?: string; preferredField?: string; skills: string[]; cvFile?: string; cvName?: string;
+}
+
+export interface Vacancy {
+  _id: string; title: string; category?: string; description?: string; requiredSkills: string[]; mode?: Mode;
+  seats: number; filledSeats: number; deadline?: string; status: 'Draft' | 'Open' | 'Closed'; shownStatus: string;
+  companyName?: string; companyWebsite?: string; applied?: boolean; canApply?: boolean; applicants?: number;
+}
+
+export interface SiteSupervisor { name: string; designation?: string; email?: string }
+export interface Offer { startDate: string; endDate: string; mode: Mode; hoursPerWeek: number; siteSupervisor: SiteSupervisor }
+
+export interface Application {
+  id: string; status: ApplicationStatus; offer?: Offer; appliedAt: string; companyName: string;
+  vacancy: { id: string; title: string; mode: Mode; seats: number; filledSeats: number };
+  student?: StudentDetails;
+}
+
+export interface Supervisor { id: string; name: string; designation?: string; expertise: string[]; maxInterns: number; interns: number }
+
+export interface Internship extends Offer {
+  id: string; status: InternshipStatus; source: 'Platform' | 'Self-arranged'; role: string; description?: string; companyName: string;
+  days: number; student: StudentDetails; facultySupervisor?: { id: string; name: string; designation?: string; email: string };
+  isSummer: boolean; consentReceived: boolean; registrationReceived: boolean; statusHistory: ReviewEntry[]; createdAt: string;
+  host?: {
+    companyName: string; website?: string; registrationType?: 'SECP' | 'NTN'; registrationNo?: string;
+    contactName: string; contactEmail: string; freeEmail: boolean;
+  };
+  checks?: { semesters: boolean; cgpa: boolean; length: boolean; company: boolean | null };
+  emailSent?: boolean;
+}

@@ -13,7 +13,7 @@ import { StatusBadge } from '../shared/status-badge';
 @Component({
   imports: [ReactiveFormsModule, Field, InputDirective, ListState, PageHeader, Panel, StatusBadge],
   template: `
-    <app-page-header heading="Invitations" intro="Invite faculty supervisors by email." />
+    <app-page-header heading="Invitations" intro="Invite faculty supervisors by email. Contacts of self-arranged companies are invited when you approve the placement." />
     @if (message()) { <div class="notice" [class.good]="sent()" [class.warn]="!sent()" role="status">{{ message() }}</div> }
     @if (error()) { <div class="notice bad" role="alert">{{ error() }}</div> }
     <div class="with-side" style="--side: 320px">
@@ -26,7 +26,7 @@ import { StatusBadge } from '../shared/status-badge';
               @for (i of invitations(); track i.email) {
                 <tr>
                   <th scope="row"><div>{{ i.name }}</div><div class="sub">{{ i.email }}</div></th>
-                  <td>Faculty</td>
+                  <td><div>{{ i.role }}</div>@if (i.companyName) { <div class="sub">{{ i.companyName }}</div> }</td>
                   <td><app-status-badge [status]="i.status === 'Invited' ? 'Waiting' : i.status" /></td>
                   <td>
                     @if (i.status === 'Invited') {

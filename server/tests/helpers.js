@@ -35,7 +35,7 @@ const PDF = Buffer.from('%PDF-1.4\n% invented test file\n%%EOF');
 function useDatabase() {
   let replicaSet;
   before(async () => {
-    replicaSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+    replicaSet = await MongoMemoryReplSet.create({ replSet: { count: 1 }, instanceOpts: [{ launchTimeout: 60000 }] });
     await connectDatabase(replicaSet.getUri('internbridge_test'));
   });
   beforeEach(async () => {

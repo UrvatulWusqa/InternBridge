@@ -128,6 +128,13 @@ textarea.input { height: auto; padding: 12px 14px; resize: vertical; }
 fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 
+.field-error { color: var(--error); font-size: 15px; }
+
+/* Dialogs */
+.dialog { padding: 24px; display: flex; flex-direction: column; gap: 16px; color: var(--text); font-size: 16px; line-height: 1.5; letter-spacing: normal; }
+.dialog h2 { padding: 0; }
+.dialog h2::before { display: none; }
+
 /* Messages */
 .notice { padding: 14px 16px; border: 1px solid var(--primary); border-radius: 8px; background: var(--info-bg); color: var(--info); overflow-wrap: anywhere; }
 .notice.good { border-color: var(--good); background: var(--good-bg); color: var(--good); }
@@ -150,6 +157,7 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 form > .row:last-child { padding-top: 4px; }
 .row.between { justify-content: space-between; }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; }
 .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .with-side { display: grid; grid-template-columns: minmax(0, 1fr) var(--side, 260px); gap: 24px; align-items: start; }
 
@@ -157,6 +165,12 @@ form > .row:last-child { padding-top: 4px; }
 .facts dt { color: var(--muted); font-size: 15px; }
 .facts dd { margin-top: 2px; font-weight: 600; overflow-wrap: anywhere; }
 
+.facts.wide { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.facts.single { grid-template-columns: minmax(0, 1fr); }
+.checks { display: flex; flex-direction: column; gap: 14px; }
+.checks > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
 .count { font-size: 36px; line-height: 1; font-weight: 700; }
 .muted { color: var(--muted); }
+.text { white-space: pre-line; overflow-wrap: anywhere; }
 .small { color: var(--muted); font-size: 15px; }

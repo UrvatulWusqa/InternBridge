@@ -189,14 +189,14 @@ At the end of this phase, both routes produce an approved internship with a facu
 
 **Backend**
 
-- [ ] Add models: vacancies, applications, internships
-- [ ] Add student profile, skills and CV upload
-- [ ] Add vacancy create, edit, close and search
-- [ ] Add applications with a unique student and vacancy index
-- [ ] Add shortlist, reject, offer, accept, decline and withdraw
-- [ ] Add self-arranged placement requests
-- [ ] Add placement approval and faculty supervisor assignment
-- [ ] For self-arranged placements, approve the host company and invite its contact
+- [x] Add models: vacancies, applications, internships
+- [x] Add student profile, skills and CV upload
+- [x] Add vacancy create, edit, close and search
+- [x] Add applications with a unique student and vacancy index
+- [x] Add shortlist, reject, offer, accept, decline and withdraw
+- [x] Add self-arranged placement requests
+- [x] Add placement approval and faculty supervisor assignment
+- [x] For self-arranged placements, approve the host company and invite its contact
 
 **Accepting an offer** runs in one MongoDB transaction. If any step fails, nothing is saved.
 
@@ -208,17 +208,17 @@ At the end of this phase, both routes produce an approved internship with a facu
 
 **Frontend**
 
-- [ ] Build the student profile, vacancy, application and self-arranged screens
-- [ ] Build the recruiter company, vacancy and applicant screens
-- [ ] Build the officer placement and supervisor assignment screens
+- [x] Build the student profile, vacancy, application and self-arranged screens
+- [x] Build the recruiter company, vacancy and applicant screens
+- [x] Build the officer placement and supervisor assignment screens
 
 **Tests**
 
-- [ ] An unapproved company cannot post a vacancy
-- [ ] A student cannot apply twice or after the deadline
-- [ ] Accepting an offer withdraws the other applications
-- [ ] Two students cannot take the last seat
-- [ ] A status change that is not listed is rejected
+- [x] An unapproved company cannot post a vacancy
+- [x] A student cannot apply twice or after the deadline
+- [x] Accepting an offer withdraws the other applications
+- [x] Two students cannot take the last seat
+- [x] A status change that is not listed is rejected
 
 ## Phase 3: Internship
 
