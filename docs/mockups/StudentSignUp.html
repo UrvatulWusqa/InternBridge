@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Student sign up</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0B6170}a:hover{color:#073F49}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #0B6170;outline-offset:2px}
+@media (max-width:760px){.ib-root{align-content:flex-start}.ib-aside{padding:20px 24px !important;gap:20px !important}.ib-main{padding:32px 24px !important}}
+</style>
+</helmet>
+<div class="ib-root" style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #FFFFFF; color: #14262B; font-family: Figtree, system-ui, sans-serif; font-size: 16px; line-height: 1.5">
+<aside class="ib-aside" style="flex: 1 1 380px; box-sizing: border-box; padding: 48px; background: #0E4A57; color: #FFFFFF; display: flex; flex-direction: column; gap: 40px">
+<div style="font-size: 22px; font-weight: 700">InternBridge</div>
+<div style="display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font-size: 26px; line-height: 1.25; font-weight: 600">Before you start</h2>
+<div style="display: flex; flex-direction: column; gap: 4px"><div style="font-weight: 600">Your registration number</div><div style="color: #D3E4E8">It is printed on your student card.</div></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><div style="font-weight: 600">Your university email</div><div style="color: #D3E4E8">You need to open it to confirm your account.</div></div>
+<div style="padding-top: 20px; border-top: 1px solid #4F7F8A; display: flex; flex-direction: column; gap: 4px"><div style="font-weight: 600">Who can sign up</div><div style="color: #D3E4E8">Students on the Internship Office list with at least four completed semesters and a CGPA of 2.0 or higher.</div></div>
+</div>
+</aside>
+<main class="ib-main" style="flex: 999 1 520px; min-width: 0; box-sizing: border-box; padding: 48px; display: flex; align-items: center; justify-content: center">
+<div style="width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 34px; line-height: 1.2; font-weight: 700">Student sign up</h1>
+<div style="color: #4A5D64">All three fields are required. We take your name and program from the student list.</div>
+</div>
+<sc-if value="{{summary}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="padding: 14px 16px; border: 1px solid #B3261E; border-radius: 8px; background: #FDF1F0; color: #8C1D18"><strong>{{sumTitle}}</strong> {{sumText}}</div>
+</sc-if>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="reg" style="font-weight: 600">Registration number</label>
+<div id="reg-h" style="color: #4A5D64; font-size: 15px">For example, FA23-BCS-001</div>
+<input id="reg" type="text" autocomplete="off" autocapitalize="characters" value="{{reg}}" onChange="{{setReg}}" aria-describedby="reg-h reg-e" style="height: 48px; box-sizing: border-box; width: 100%; padding: 0 14px; border: 1px solid {{regLine}}; border-radius: 8px; font: inherit; color: #14262B; background: #FFFFFF">
+<sc-if value="{{regErr}}" hint-placeholder-val="{{ false }}"><div id="reg-e" style="color: #B3261E; font-size: 15px">{{regErr}}</div></sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="uemail" style="font-weight: 600">University email</label>
+<input id="uemail" type="email" autocomplete="email" value="{{email}}" onChange="{{setEmail}}" aria-describedby="uemail-e" style="height: 48px; box-sizing: border-box; width: 100%; padding: 0 14px; border: 1px solid {{emailLine}}; border-radius: 8px; font: inherit; color: #14262B; background: #FFFFFF">
+<sc-if value="{{emailErr}}" hint-placeholder-val="{{ false }}"><div id="uemail-e" style="color: #B3261E; font-size: 15px">{{emailErr}}</div></sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="npw" style="font-weight: 600">Create a password</label>
+<div style="position: relative">
+<input id="npw" type="{{pwType}}" autocomplete="new-password" value="{{pw}}" onChange="{{setPw}}" aria-describedby="npw-h" style="height: 48px; box-sizing: border-box; width: 100%; padding: 0 84px 0 14px; border: 1px solid {{pwLine}}; border-radius: 8px; font: inherit; color: #14262B; background: #FFFFFF">
+<button type="button" onClick="{{toggle}}" aria-label="{{toggleLabel}}" style="position: absolute; right: 2px; top: 2px; height: 44px; padding: 0 14px; border: 0; border-radius: 6px; background: transparent; color: #0B6170; font: inherit; font-weight: 600; cursor: pointer">{{toggleText}}</button>
+</div>
+<div id="npw-h" aria-live="polite" style="color: {{pwColor}}; font-size: 15px">{{pwHint}}</div>
+</div>
+<sc-if value="{{ready}}" hint-placeholder-val="{{ false }}">
+<a href="CheckEmail.dc.html" style="height: 50px; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: #0B6170; color: #FFFFFF; font-size: 17px; font-weight: 600; text-decoration: none">Create account</a>
+</sc-if>
+<sc-if value="{{notReady}}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{submit}}" style="height: 50px; border: 0; border-radius: 8px; background: #0B6170; color: #FFFFFF; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer">Create account</button>
+</sc-if>
+<div style="color: #4A5D64">Already have an account? <a href="Main.dc.html" style="font-weight: 600">Sign in</a><br>Signing up for a company? <a href="RecruiterSignUp.dc.html" style="font-weight: 600">Go to company sign up</a></div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"demo":{"editor":null,"default":""},"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const d = props.demo === 'errors', m = props.demo === 'mismatch';
+    this.state = { reg: d ? 'FA23-BCS-01' : (m ? 'FA23-BCS-001' : ''), email: d ? 'student@example' : (m ? 'student@example.edu' : ''), pw: d ? 'bridge' : (m ? 'bridge-2026' : ''), show: false, tried: d, mismatch: m };
+  }
+  renderVals() {
+    const s = this.state, red = '#B3261E', grey = '#71838A';
+    const regOk = /^(FA|SP)\d{2}-[A-Z]{3}-\d{3}$/i.test(s.reg.trim());
+    const mailOk = /^\S+@\S+\.\S+$/.test(s.email.trim());
+    const pwOk = s.pw.length >= 8;
+    const regErr = s.tried && !regOk ? (s.reg.trim() ? 'The last part needs three digits, such as 001.' : 'Enter your registration number.') : '';
+    const emailErr = s.tried && !mailOk ? (s.email.trim() ? 'This email looks incomplete. Check the part after the @.' : 'Enter your university email.') : '';
+    const pwBad = s.tried && !pwOk, left = 8 - s.pw.length;
+    const ready = regOk && mailOk && pwOk;
+    const n = (regErr ? 1 : 0) + (emailErr ? 1 : 0) + (pwBad ? 1 : 0);
+    return {
+      reg: s.reg, email: s.email, pw: s.pw, regErr, emailErr, summary: s.mismatch || n > 0, ready,
+      sumTitle: s.mismatch ? "These details don't match the student list." : 'Your account is not created yet.',
+      sumText: s.mismatch ? 'Check your registration number and email. If both are right, contact the Internship Office.' : (n === 1 ? 'Fix the field marked in red.' : 'Fix the ' + n + ' fields marked in red.'), notReady: !ready,
+      regLine: regErr ? red : grey, emailLine: emailErr ? red : grey, pwLine: pwBad ? red : grey,
+      pwHint: pwOk ? 'Long enough' : (s.pw ? left + ' more ' + (left === 1 ? 'character' : 'characters') + ' needed' : 'Use at least 8 characters.'),
+      pwColor: pwOk ? '#1E6B3A' : (pwBad ? red : '#4A5D64'),
+      pwType: s.show ? 'text' : 'password', toggleText: s.show ? 'Hide' : 'Show',
+      toggleLabel: s.show ? 'Hide password' : 'Show password',
+      setReg: (e) => this.setState({ reg: e.target.value, mismatch: false }),
+      setEmail: (e) => this.setState({ email: e.target.value, mismatch: false }),
+      setPw: (e) => this.setState({ pw: e.target.value }),
+      toggle: () => this.setState({ show: !s.show }),
+      submit: () => this.setState({ tried: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

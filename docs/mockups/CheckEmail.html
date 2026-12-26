@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Check your email</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0B6170}a:hover{color:#073F49}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #0B6170;outline-offset:2px}
+@media (max-width:760px){.ib-root{align-content:flex-start}.ib-aside{padding:20px 24px !important;gap:20px !important}.ib-main{padding:32px 24px !important}}
+</style>
+</helmet>
+<div class="ib-root" style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #FFFFFF; color: #14262B; font-family: Figtree, system-ui, sans-serif; font-size: 16px; line-height: 1.5">
+<aside class="ib-aside" style="flex: 1 1 380px; box-sizing: border-box; padding: 48px; background: #0E4A57; color: #FFFFFF; display: flex; flex-direction: column; gap: 40px">
+<div style="font-size: 22px; font-weight: 700">InternBridge</div>
+<div style="display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font-size: 26px; line-height: 1.25; font-weight: 600">What happens next</h2>
+<div style="display: flex; flex-direction: column; gap: 4px"><div style="font-weight: 600">Students</div><div style="color: #D3E4E8">Confirm your email, sign in, then complete your profile to start applying.</div></div>
+<div style="padding-top: 20px; border-top: 1px solid #4F7F8A"><div style="display: flex; flex-direction: column; gap: 4px"><div style="font-weight: 600">Companies</div><div style="color: #D3E4E8">Confirm your email, then the Internship Office reviews your company. You can post vacancies once it is approved.</div></div>
+</div>
+</div>
+</aside>
+<main class="ib-main" style="flex: 999 1 520px; min-width: 0; box-sizing: border-box; padding: 48px; display: flex; align-items: center; justify-content: center">
+<div style="width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 22px">
+<svg viewBox="0 0 72 56" aria-hidden="true" style="width: 72px; height: 56px"><rect x="2" y="2" width="68" height="52" rx="6" fill="#E3EEF0" stroke="#0B6170" stroke-width="3"></rect><path d="M5 8 L36 32 L67 8" fill="none" stroke="#0B6170" stroke-width="3"></path></svg>
+<div style="display: flex; flex-direction: column; gap: 10px"><h1 style="margin: 0; font-size: 34px; line-height: 1.2; font-weight: 700">Check your email</h1><div>We sent a confirmation link to <strong>the address you signed up with</strong>. Open it to finish creating your account.</div><div style="color: #4A5D64">The link works once and expires after 24 hours.</div></div>
+<div style="padding-top: 22px; border-top: 1px solid #D5DDE0; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">No email after a few minutes?</h2>
+<div>Look in your spam folder first, then send a new link.</div>
+<button type="button" onClick="{{resend}}" style="align-self: flex-start; height: 48px; padding: 0 22px; border: 1px solid #0B6170; border-radius: 8px; background: #FFFFFF; color: #0B6170; font: inherit; font-weight: 600; cursor: pointer">Send a new link</button>
+<div role="status"><sc-if value="{{sent}}" hint-placeholder-val="{{ false }}"><div style="color: #1E6B3A; font-weight: 600">New link sent. Use the latest email.</div></sc-if></div>
+</div>
+<div style="color: #4A5D64">Confirmed already? <a href="Main.dc.html" style="font-weight: 600">Sign in</a></div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { sent: false }; }
+  renderVals() { return { sent: this.state.sent, resend: () => this.setState({ sent: true }) }; }
+}
+</script>
+</body>
+</html>

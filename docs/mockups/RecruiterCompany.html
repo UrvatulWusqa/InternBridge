@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Company sign up, company details</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0B6170}a:hover{color:#073F49}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #0B6170;outline-offset:2px}
+.ib-file:focus-visible + label{outline:3px solid #0B6170;outline-offset:2px}
+@media (max-width:760px){.ib-root{align-content:flex-start}.ib-aside{padding:20px 24px !important;gap:20px !important}.ib-main{padding:32px 24px !important}}
+</style>
+</helmet>
+<div class="ib-root" style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #FFFFFF; color: #14262B; font-family: Figtree, system-ui, sans-serif; font-size: 16px; line-height: 1.5">
+<aside class="ib-aside" style="flex: 1 1 380px; box-sizing: border-box; padding: 48px; background: #0E4A57; color: #FFFFFF; display: flex; flex-direction: column; gap: 40px">
+<div style="font-size: 22px; font-weight: 700">InternBridge</div>
+<div style="display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font-size: 26px; line-height: 1.25; font-weight: 600">Before you start</h2>
+<div style="display: flex; flex-direction: column; gap: 4px"><div style="font-weight: 600">A work email</div><div style="color: #D3E4E8">Use a company address if you have one. You can use a personal address, but the Internship Office will see a warning.</div></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><div style="font-weight: 600">An SECP or NTN number</div><div style="color: #D3E4E8">One of the two is enough.</div></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><div style="font-weight: 600">Your registration document</div><div style="color: #D3E4E8">A PDF of up to 10 MB.</div></div>
+<div style="padding-top: 20px; border-top: 1px solid #4F7F8A"><div style="display: flex; flex-direction: column; gap: 4px"><div style="font-weight: 600">One account per company</div><div style="color: #D3E4E8">The same account posts vacancies and evaluates interns.</div></div>
+</div>
+</div>
+</aside>
+<main class="ib-main" style="flex: 999 1 520px; min-width: 0; box-sizing: border-box; padding: 48px; display: flex; align-items: center; justify-content: center">
+<div style="width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 22px">
+<ol aria-label="Sign up progress" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<li style="display: flex; flex-direction: column; gap: 8px; font-size: 15px; font-weight: 400; color: #4A5D64"><span aria-hidden="true" style="height: 6px; border-radius: 3px; background: #0B6170"></span>Your details</li>
+<li aria-current="step" style="display: flex; flex-direction: column; gap: 8px; font-size: 15px; font-weight: 700; color: #14262B"><span aria-hidden="true" style="height: 6px; border-radius: 3px; background: #0B6170"></span>Company</li>
+<li style="display: flex; flex-direction: column; gap: 8px; font-size: 15px; font-weight: 400; color: #4A5D64"><span aria-hidden="true" style="height: 6px; border-radius: 3px; background: #D5DDE0"></span>Confirm email</li>
+</ol>
+<div style="display: flex; flex-direction: column; gap: 6px"><h1 style="margin: 0; font-size: 34px; line-height: 1.2; font-weight: 700">Company details</h1><div style="color: #4A5D64">The Internship Office uses these to verify your company.</div></div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="cname" style="font-weight: 600">Company name</label>
+<div id="cname-h" style="color: #4A5D64; font-size: 15px">As written on the registration document</div>
+<input id="cname" type="text" autocomplete="organization" value="{{name}}" onChange="{{setName}}" aria-describedby="cname-h cname-e" style="height: 48px; box-sizing: border-box; width: 100%; padding: 0 14px; border: 1px solid {{nameLine}}; border-radius: 8px; font: inherit; color: #14262B; background: #FFFFFF">
+<sc-if value="{{nameErr}}" hint-placeholder-val="{{ false }}"><div id="cname-e" style="color: #B3261E; font-size: 15px">{{nameErr}}</div></sc-if>
+</div>
+<fieldset style="margin: 0; padding: 0; border: 0; min-width: 0"><legend style="padding: 0; margin-bottom: 6px; font-weight: 600">Which registration number do you have?</legend><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<label style="min-height: 48px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; gap: 10px; border: 1px solid #71838A; border-radius: 8px; cursor: pointer"><input type="radio" name="regtype" checked="{{isSecp}}" onChange="{{pickSecp}}" style="width: 20px; height: 20px; margin: 0; accent-color: #0B6170">SECP</label>
+<label style="min-height: 48px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; gap: 10px; border: 1px solid #71838A; border-radius: 8px; cursor: pointer"><input type="radio" name="regtype" checked="{{isNtn}}" onChange="{{pickNtn}}" style="width: 20px; height: 20px; margin: 0; accent-color: #0B6170">NTN</label>
+</div></fieldset>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="cnum" style="font-weight: 600">{{numLabel}}</label>
+<input id="cnum" type="text" autocomplete="off" value="{{num}}" onChange="{{setNum}}" aria-describedby="cnum-h cnum-e" style="height: 48px; box-sizing: border-box; width: 100%; padding: 0 14px; border: 1px solid {{numLine}}; border-radius: 8px; font: inherit; color: #14262B; background: #FFFFFF">
+<sc-if value="{{numErr}}" hint-placeholder-val="{{ false }}"><div id="cnum-e" style="color: #B3261E; font-size: 15px">{{numErr}}</div></sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="site" style="font-weight: 600">Company website</label>
+<input id="site" type="url" autocomplete="url" value="{{site}}" onChange="{{setSite}}" aria-describedby="site-h site-e" style="height: 48px; box-sizing: border-box; width: 100%; padding: 0 14px; border: 1px solid {{siteLine}}; border-radius: 8px; font: inherit; color: #14262B; background: #FFFFFF">
+<sc-if value="{{siteErr}}" hint-placeholder-val="{{ false }}"><div id="site-e" style="color: #B3261E; font-size: 15px">{{siteErr}}</div></sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div id="doc-l" style="font-weight: 600">Registration document</div>
+<div style="position: relative">
+<input class="ib-file" id="doc" type="file" accept="application/pdf" onChange="{{setDoc}}" aria-labelledby="doc-l doc-n" aria-describedby="doc-e" style="position: absolute; width: 1px; height: 1px; opacity: 0">
+<label for="doc" style="min-height: 64px; box-sizing: border-box; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px dashed {{docLine}}; border-radius: 8px; background: #F3F7F8; cursor: pointer"><span id="doc-n" style="min-width: 0; overflow-wrap: anywhere">{{docName}}</span><span style="color: #0B6170; font-weight: 600; white-space: nowrap">{{docAction}}</span></label>
+</div>
+<sc-if value="{{docErr}}" hint-placeholder-val="{{ false }}"><div id="doc-e" style="color: #B3261E; font-size: 15px">{{docErr}}</div></sc-if>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<a href="RecruiterSignUp.dc.html" style="height: 50px; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; justify-content: center; border: 1px solid #0B6170; border-radius: 8px; font-size: 17px; font-weight: 600; text-decoration: none">Back</a>
+<sc-if value="{{ready}}" hint-placeholder-val="{{ false }}"><a href="CheckEmail.dc.html" style="flex: 1 1 220px; height: 50px; padding: 0 28px; border-radius: 8px; background: #0B6170; color: #FFFFFF; font: inherit; font-size: 17px; font-weight: 600; box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-decoration: none">Create account</a></sc-if>
+<sc-if value="{{notReady}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{submit}}" style="flex: 1 1 220px; height: 50px; padding: 0 28px; border-radius: 8px; background: #0B6170; color: #FFFFFF; font: inherit; font-size: 17px; font-weight: 600; border: 0; cursor: pointer">Create account</button></sc-if>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":960}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { name: '', type: 'SECP', num: '', site: '', doc: '', docBad: '', tried: false }; }
+  renderVals() {
+    const s = this.state, red = '#B3261E', grey = '#71838A', t = s.tried;
+    const siteOk = /^(https?:\/\/)?[^\s.]+\.\S{2,}$/.test(s.site.trim());
+    const nameErr = t && !s.name.trim() ? 'Enter the company name.' : '';
+    const numErr = t && !s.num.trim() ? 'Enter the ' + s.type + ' number.' : '';
+    const siteErr = t && !siteOk ? 'Enter a website, such as company.com.' : '';
+    const docErr = s.docBad || (t && !s.doc ? 'Choose the registration document.' : '');
+    const ready = !!(s.name.trim() && s.num.trim() && siteOk && s.doc);
+    const set = (k) => (e) => this.setState({ [k]: e.target.value });
+    return {
+      name: s.name, num: s.num, site: s.site, nameErr, numErr, siteErr, docErr,
+      nameLine: nameErr ? red : grey, numLine: numErr ? red : grey, siteLine: siteErr ? red : grey, docLine: docErr ? red : grey,
+      numLabel: s.type + ' number', isSecp: s.type === 'SECP', isNtn: s.type === 'NTN',
+      pickSecp: () => this.setState({ type: 'SECP' }), pickNtn: () => this.setState({ type: 'NTN' }),
+      docName: s.doc || 'PDF, up to 10 MB', docAction: s.doc ? 'Change file' : 'Choose file',
+      setName: set('name'), setNum: set('num'), setSite: set('site'),
+      setDoc: (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const bad = !/\.pdf$/i.test(f.name) ? 'This file is not a PDF. Choose a PDF file.' : (f.size > 10485760 ? 'This file is over 10 MB. Choose a smaller PDF.' : '');
+        this.setState({ doc: bad ? '' : f.name, docBad: bad });
+      },
+      ready, notReady: !ready, submit: () => this.setState({ tried: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

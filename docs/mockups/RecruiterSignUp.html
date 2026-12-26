@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Company sign up, your details</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0B6170}a:hover{color:#073F49}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #0B6170;outline-offset:2px}
+@media (max-width:760px){.ib-root{align-content:flex-start}.ib-aside{padding:20px 24px !important;gap:20px !important}.ib-main{padding:32px 24px !important}}
+</style>
+</helmet>
+<div class="ib-root" style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #FFFFFF; color: #14262B; font-family: Figtree, system-ui, sans-serif; font-size: 16px; line-height: 1.5">
+<aside class="ib-aside" style="flex: 1 1 380px; box-sizing: border-box; padding: 48px; background: #0E4A57; color: #FFFFFF; display: flex; flex-direction: column; gap: 40px">
+<div style="font-size: 22px; font-weight: 700">InternBridge</div>
+<div style="display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font-size: 26px; line-height: 1.25; font-weight: 600">Before you start</h2>
+<div style="display: flex; flex-direction: column; gap: 4px"><div style="font-weight: 600">A work email</div><div style="color: #D3E4E8">Use a company address if you have one. You can use a personal address, but the Internship Office will see a warning.</div></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><div style="font-weight: 600">An SECP or NTN number</div><div style="color: #D3E4E8">One of the two is enough.</div></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><div style="font-weight: 600">Your registration document</div><div style="color: #D3E4E8">A PDF of up to 10 MB.</div></div>
+<div style="padding-top: 20px; border-top: 1px solid #4F7F8A"><div style="display: flex; flex-direction: column; gap: 4px"><div style="font-weight: 600">One account per company</div><div style="color: #D3E4E8">The same account posts vacancies and evaluates interns.</div></div>
+</div>
+</div>
+</aside>
+<main class="ib-main" style="flex: 999 1 520px; min-width: 0; box-sizing: border-box; padding: 48px; display: flex; align-items: center; justify-content: center">
+<div style="width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 22px">
+<ol aria-label="Sign up progress" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<li aria-current="step" style="display: flex; flex-direction: column; gap: 8px; font-size: 15px; font-weight: 700; color: #14262B"><span aria-hidden="true" style="height: 6px; border-radius: 3px; background: #0B6170"></span>Your details</li>
+<li style="display: flex; flex-direction: column; gap: 8px; font-size: 15px; font-weight: 400; color: #4A5D64"><span aria-hidden="true" style="height: 6px; border-radius: 3px; background: #D5DDE0"></span>Company</li>
+<li style="display: flex; flex-direction: column; gap: 8px; font-size: 15px; font-weight: 400; color: #4A5D64"><span aria-hidden="true" style="height: 6px; border-radius: 3px; background: #D5DDE0"></span>Confirm email</li>
+</ol>
+<div style="display: flex; flex-direction: column; gap: 6px"><h1 style="margin: 0; font-size: 34px; line-height: 1.2; font-weight: 700">Company sign up</h1><div style="color: #4A5D64">Start with your own details. All fields are required.</div></div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="name" style="font-weight: 600">Full name</label>
+<input id="name" type="text" autocomplete="name" value="{{name}}" onChange="{{setName}}" aria-describedby="name-h name-e" style="height: 48px; box-sizing: border-box; width: 100%; padding: 0 14px; border: 1px solid {{nameLine}}; border-radius: 8px; font: inherit; color: #14262B; background: #FFFFFF">
+<sc-if value="{{nameErr}}" hint-placeholder-val="{{ false }}"><div id="name-e" style="color: #B3261E; font-size: 15px">{{nameErr}}</div></sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="role" style="font-weight: 600">Job title</label>
+<input id="role" type="text" autocomplete="organization-title" value="{{role}}" onChange="{{setRole}}" aria-describedby="role-h role-e" style="height: 48px; box-sizing: border-box; width: 100%; padding: 0 14px; border: 1px solid {{roleLine}}; border-radius: 8px; font: inherit; color: #14262B; background: #FFFFFF">
+<sc-if value="{{roleErr}}" hint-placeholder-val="{{ false }}"><div id="role-e" style="color: #B3261E; font-size: 15px">{{roleErr}}</div></sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="wemail" style="font-weight: 600">Work email</label>
+<input id="wemail" type="email" autocomplete="email" value="{{email}}" onChange="{{setEmail}}" aria-describedby="wemail-h wemail-e" style="height: 48px; box-sizing: border-box; width: 100%; padding: 0 14px; border: 1px solid {{emailLine}}; border-radius: 8px; font: inherit; color: #14262B; background: #FFFFFF">
+<sc-if value="{{emailErr}}" hint-placeholder-val="{{ false }}"><div id="wemail-e" style="color: #B3261E; font-size: 15px">{{emailErr}}</div></sc-if>
+</div>
+<sc-if value="{{personal}}" hint-placeholder-val="{{ false }}"><div role="status" style="margin-top: -10px; padding: 12px 14px; border: 1px solid #C98A12; border-radius: 8px; background: #FFF8E8; color: #5C3D00; font-size: 15px">This looks like a personal email. You can continue, but a company address is easier for the Internship Office to verify.</div></sc-if>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="phone" style="font-weight: 600">Phone number</label>
+<input id="phone" type="tel" autocomplete="tel" value="{{phone}}" onChange="{{setPhone}}" aria-describedby="phone-h phone-e" style="height: 48px; box-sizing: border-box; width: 100%; padding: 0 14px; border: 1px solid {{phoneLine}}; border-radius: 8px; font: inherit; color: #14262B; background: #FFFFFF">
+<sc-if value="{{phoneErr}}" hint-placeholder-val="{{ false }}"><div id="phone-e" style="color: #B3261E; font-size: 15px">{{phoneErr}}</div></sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="npw" style="font-weight: 600">Create a password</label>
+<div style="position: relative">
+<input id="npw" type="{{pwType}}" autocomplete="new-password" value="{{pw}}" onChange="{{setPw}}" aria-describedby="npw-h" style="height: 48px; box-sizing: border-box; width: 100%; padding: 0 84px 0 14px; border: 1px solid {{pwLine}}; border-radius: 8px; font: inherit; color: #14262B; background: #FFFFFF">
+<button type="button" onClick="{{toggle}}" aria-label="{{toggleLabel}}" style="position: absolute; right: 2px; top: 2px; height: 44px; padding: 0 14px; border: 0; border-radius: 6px; background: transparent; color: #0B6170; font: inherit; font-weight: 600; cursor: pointer">{{toggleText}}</button>
+</div>
+<div id="npw-h" aria-live="polite" style="color: {{pwColor}}; font-size: 15px">{{pwHint}}</div>
+</div>
+<sc-if value="{{ready}}" hint-placeholder-val="{{ false }}"><a href="RecruiterCompany.dc.html" style="height: 50px; padding: 0 28px; border-radius: 8px; background: #0B6170; color: #FFFFFF; font: inherit; font-size: 17px; font-weight: 600; box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-decoration: none">Continue to company details</a></sc-if>
+<sc-if value="{{notReady}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{submit}}" style="height: 50px; padding: 0 28px; border-radius: 8px; background: #0B6170; color: #FFFFFF; font: inherit; font-size: 17px; font-weight: 600; border: 0; cursor: pointer">Continue to company details</button></sc-if>
+<div style="color: #4A5D64">Already have an account? <a href="Main.dc.html" style="font-weight: 600">Sign in</a><br>Are you a student? <a href="StudentSignUp.dc.html" style="font-weight: 600">Go to student sign up</a></div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":960}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { name: '', role: '', email: '', phone: '', pw: '', show: false, tried: false }; }
+  renderVals() {
+    const s = this.state, red = '#B3261E', grey = '#71838A', t = s.tried;
+    const mailOk = /^\S+@\S+\.\S+$/.test(s.email.trim()), pwOk = s.pw.length >= 8, phoneOk = s.phone.replace(/\D/g, '').length >= 10;
+    const nameErr = t && !s.name.trim() ? 'Enter your full name.' : '';
+    const roleErr = t && !s.role.trim() ? 'Enter your job title.' : '';
+    const emailErr = t && !mailOk ? (s.email.trim() ? 'This email looks incomplete. Check the part after the @.' : 'Enter your work email.') : '';
+    const phoneErr = t && !phoneOk ? 'Enter a phone number with at least 10 digits.' : '';
+    const pwBad = t && !pwOk, left = 8 - s.pw.length;
+    const ready = !!(s.name.trim() && s.role.trim() && mailOk && phoneOk && pwOk);
+    const set = (k) => (e) => this.setState({ [k]: e.target.value });
+    return {
+      name: s.name, role: s.role, email: s.email, phone: s.phone, pw: s.pw, nameErr, roleErr, emailErr, phoneErr,
+      nameLine: nameErr ? red : grey, roleLine: roleErr ? red : grey, emailLine: emailErr ? red : grey, phoneLine: phoneErr ? red : grey, pwLine: pwBad ? red : grey,
+      personal: /@(gmail|yahoo|hotmail|outlook)\./i.test(s.email),
+      pwHint: pwOk ? 'Long enough' : (s.pw ? left + ' more ' + (left === 1 ? 'character' : 'characters') + ' needed' : 'Use at least 8 characters.'),
+      pwColor: pwOk ? '#1E6B3A' : (pwBad ? red : '#4A5D64'), pwType: s.show ? 'text' : 'password',
+      toggleText: s.show ? 'Hide' : 'Show', toggleLabel: s.show ? 'Hide password' : 'Show password', toggle: () => this.setState({ show: !s.show }),
+      setName: set('name'), setRole: set('role'), setEmail: set('email'), setPhone: set('phone'), setPw: set('pw'),
+      ready, notReady: !ready, submit: () => this.setState({ tried: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Email confirmed</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0B6170}a:hover{color:#073F49}
+input:focus-visible,button:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #0B6170;outline-offset:2px}
+.nav a:focus-visible{outline-color:#FFFFFF}
+.t{width:100%;border-collapse:separate;border-spacing:0;text-align:left}
+.t th,.t td{padding:13px 16px;vertical-align:middle;border-bottom:1px solid #D5DDE0}
+.t thead th{font-size:14px;font-weight:600;color:#4A5D64;background:#F5F8F9}
+.t tbody th{font-weight:600}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #FFFFFF; color: #14262B; font-family: Figtree, system-ui, sans-serif; font-size: 16px; line-height: 1.5">
+<aside style="flex: 1 1 380px; box-sizing: border-box; padding: 48px; background: #0E4A57; color: #FFFFFF; display: flex; flex-direction: column; gap: 40px"><div style="font-size: 22px; font-weight: 700">InternBridge</div><div style="display: flex; flex-direction: column; gap: 20px"><h2 style="margin: 0; font-size: 26px; line-height: 1.25; font-weight: 600">What happens next</h2><div><div style="font-weight: 600">Students</div><div style="color: #D3E4E8">Sign in and complete your profile to start applying.</div></div><div><div style="font-weight: 600">Companies</div><div style="color: #D3E4E8">Sign in to follow the Internship Office review.</div></div></div></aside>
+<main style="flex: 999 1 520px; min-width: 0; box-sizing: border-box; padding: 48px; display: flex; align-items: center; justify-content: center"><div style="width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 22px"><span style="align-self: flex-start; padding: 3px 10px; border-radius: 6px; background: #E3F2E8; color: #1E6B3A; font-size: 14px; font-weight: 600; white-space: nowrap">Confirmed</span><div style="display: flex; flex-direction: column; gap: 6px"><h1 style="margin: 0; font-size: 34px; line-height: 1.2; font-weight: 700">Your email is confirmed</h1><div style="color: #4A5D64">Your account is ready. Sign in with the email and password you chose.</div></div><a href="Main.dc.html" style="min-height: 46px; box-sizing: border-box; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; background: #0B6170; color: #FFFFFF; border: 1px solid #0B6170; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap">Sign in</a></div></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

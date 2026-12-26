@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0B6170}a:hover{color:#073F49}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #0B6170;outline-offset:2px}
+@media (max-width:760px){.ib-root{align-content:flex-start}.ib-aside{padding:20px 24px !important;gap:20px !important}.ib-extra{display:none !important}.ib-main{padding:32px 24px !important}}
+</style>
+</helmet>
+<div class="ib-root" style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #FFFFFF; color: #14262B; font-family: Figtree, system-ui, sans-serif; font-size: 16px; line-height: 1.5">
+<aside class="ib-aside" style="flex: 1 1 380px; box-sizing: border-box; padding: 48px; background: #0E4A57; color: #FFFFFF; display: flex; flex-direction: column; justify-content: space-between; gap: 32px">
+<div style="font-size: 22px; font-weight: 700">InternBridge</div>
+<svg class="ib-extra" viewBox="0 0 400 220" role="img" aria-label="A bridge joining a university building to a company building" style="width: 100%; height: auto">
+<g fill="#2C6B78"><rect x="0" y="92" width="62" height="78"></rect><path d="M-4 92 L31 64 L66 92 Z"></path><rect x="338" y="40" width="62" height="130"></rect></g>
+<g fill="#0E4A57"><rect x="10" y="106" width="8" height="64"></rect><rect x="27" y="106" width="8" height="64"></rect><rect x="44" y="106" width="8" height="64"></rect><rect x="349" y="54" width="14" height="14"></rect><rect x="375" y="54" width="14" height="14"></rect><rect x="349" y="84" width="14" height="14"></rect><rect x="375" y="84" width="14" height="14"></rect><rect x="349" y="114" width="14" height="14"></rect><rect x="375" y="114" width="14" height="14"></rect></g>
+<g stroke="#F4B740" stroke-width="2.5" fill="none"><path d="M62 166 L130 62 Q200 200 270 62 L338 166"></path><path d="M96 114 V168 M113 88 V168 M150 98 V168 M170 122 V168 M190 131 V168 M210 131 V168 M230 122 V168 M250 98 V168 M287 88 V168 M304 114 V168"></path></g>
+<g fill="#FFFFFF"><rect x="126" y="54" width="8" height="150"></rect><rect x="266" y="54" width="8" height="150"></rect><rect x="0" y="168" width="400" height="8"></rect></g>
+</svg>
+<div class="ib-extra" style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 26px; line-height: 1.25; font-weight: 600; text-wrap: balance">Your internship, from application to final result</div>
+<div style="color: #D3E4E8">COMSATS Department of Computer Science</div>
+</div>
+</aside>
+<main class="ib-main" style="flex: 999 1 520px; min-width: 0; box-sizing: border-box; padding: 48px; display: flex; align-items: center; justify-content: center">
+<div style="width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 24px">
+<h1 style="margin: 0; font-size: 34px; line-height: 1.2; font-weight: 700">Sign in</h1>
+<sc-if value="{{failed}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="padding: 14px 16px; border: 1px solid #B3261E; border-radius: 8px; background: #FDF1F0; color: #8C1D18">The email or password is incorrect. Check both and try again.</div>
+</sc-if>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="email" style="font-weight: 600">Email</label>
+<input id="email" type="email" autocomplete="username" value="{{email}}" onChange="{{setEmail}}" aria-describedby="email-e" style="height: 48px; box-sizing: border-box; width: 100%; padding: 0 14px; border: 1px solid {{emailLine}}; border-radius: 8px; font: inherit; color: #14262B; background: #FFFFFF">
+<sc-if value="{{emailErr}}" hint-placeholder-val="{{ false }}"><div id="email-e" style="color: #B3261E; font-size: 15px">Enter the email you signed up with.</div></sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="pw" style="font-weight: 600">Password</label>
+<div style="position: relative">
+<input id="pw" type="{{pwType}}" autocomplete="current-password" value="{{pw}}" onChange="{{setPw}}" aria-describedby="pw-e" style="height: 48px; box-sizing: border-box; width: 100%; padding: 0 84px 0 14px; border: 1px solid {{pwLine}}; border-radius: 8px; font: inherit; color: #14262B; background: #FFFFFF">
+<button type="button" onClick="{{toggle}}" aria-label="{{toggleLabel}}" style="position: absolute; right: 2px; top: 2px; height: 44px; padding: 0 14px; border: 0; border-radius: 6px; background: transparent; color: #0B6170; font: inherit; font-weight: 600; cursor: pointer">{{toggleText}}</button>
+</div>
+<sc-if value="{{pwErr}}" hint-placeholder-val="{{ false }}"><div id="pw-e" style="color: #B3261E; font-size: 15px">Enter your password.</div></sc-if>
+<a href="ForgotPassword.dc.html" style="align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center">Forgot your password?</a>
+</div>
+<button type="button" onClick="{{submit}}" style="height: 50px; border: 0; border-radius: 8px; background: #0B6170; color: #FFFFFF; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer">Sign in</button>
+<div style="display: flex; flex-direction: column; gap: 12px; padding-top: 24px; border-top: 1px solid #D5DDE0">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">New to InternBridge?</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<a href="StudentSignUp.dc.html" style="min-height: 48px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; border: 1px solid #0B6170; border-radius: 8px; font-weight: 600; text-decoration: none">Student sign up</a>
+<a href="RecruiterSignUp.dc.html" style="min-height: 48px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; border: 1px solid #0B6170; border-radius: 8px; font-weight: 600; text-decoration: none">Company sign up</a>
+</div>
+<div style="color: #4A5D64; font-size: 15px">Faculty supervisors join from the link in their invitation email.</div>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { email: '', pw: '', show: false, tried: false, failed: false }; }
+  renderVals() {
+    const s = this.state;
+    const emailErr = s.tried && !s.email.trim(), pwErr = s.tried && !s.pw;
+    return {
+      email: s.email, pw: s.pw, emailErr, pwErr, failed: s.failed,
+      emailLine: emailErr ? '#B3261E' : '#71838A', pwLine: pwErr ? '#B3261E' : '#71838A',
+      pwType: s.show ? 'text' : 'password', toggleText: s.show ? 'Hide' : 'Show',
+      toggleLabel: s.show ? 'Hide password' : 'Show password',
+      setEmail: (e) => this.setState({ email: e.target.value, failed: false }),
+      setPw: (e) => this.setState({ pw: e.target.value, failed: false }),
+      toggle: () => this.setState({ show: !s.show }),
+      submit: () => this.setState({ tried: true, failed: !!(s.email.trim() && s.pw) })
+    };
+  }
+}
+</script>
+</body>
+</html>

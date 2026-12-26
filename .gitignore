@@ -6,3 +6,7 @@ dist/
 .DS_Store
 .vscode/*
 coverage/
+
+# Course and university documents stay on the laptop only
+docs/**/*.pdf
+docs/**/*.docx
