@@ -30,4 +30,10 @@ async function useToken(token, purpose, session) {
   return record.user;
 }
 
-module.exports = { createToken, useToken };
+/** Looks at a link without using it, so that opening a page never changes anything. */
+async function findToken(token, purpose) {
+  const record = await VerificationToken.findOne({ tokenHash: hash(token), purpose });
+  return record && { user: record.user, open: !record.usedAt && record.expiresAt > new Date() };
+}
+
+module.exports = { createToken, useToken, findToken };

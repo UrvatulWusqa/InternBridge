@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { ApiError } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
@@ -9,7 +10,7 @@ import { fixFieldsText, showServerErrors, splitList } from '../shared/form-error
 import { PublicPage } from '../shared/public-page';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, AsideNotes, Field, InputDirective, PasswordField, PublicPage],
+  imports: [ReactiveFormsModule, RouterLink, MatProgressBarModule, AsideNotes, Field, InputDirective, PasswordField, PublicPage],
   template: `
     <app-public-page>
       <app-aside-notes aside heading="Welcome to InternBridge" [notes]="notes()" />
@@ -22,7 +23,7 @@ import { PublicPage } from '../shared/public-page';
           <div class="muted">It has expired or was already used. Ask the Internship Office to send a new invitation.</div>
         </div>
         <p class="muted">Account set up already? <a routerLink="/login"><b>Sign in</b></a></p>
-      } @else {
+      } @else if (state() === 'form') {
         <div class="stack" style="gap: 6px"><h1>Set up your account</h1><div class="muted">You were invited as {{ isCompany() ? 'a company contact' : 'a faculty supervisor' }}.</div></div>
         @if (error()) { <div class="notice bad" role="alert"><strong>Your account is not created yet.</strong> {{ error() }}</div> }
         <form class="stack" style="gap: 22px" [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -44,7 +45,7 @@ import { PublicPage } from '../shared/public-page';
           <app-password-field label="Create a password" [isNew]="true" formControlName="password" />
           <button class="btn" type="submit" [disabled]="saving()">{{ saving() ? 'Creating account…' : 'Create account' }}</button>
         </form>
-      }
+      } @else { <h1>Checking your link</h1><mat-progress-bar mode="indeterminate" aria-label="Checking" /> }
     </app-public-page>
   `,
   styles: `b { font-weight: 600; }`
@@ -53,7 +54,7 @@ export class AcceptInvite implements OnInit {
   private readonly auth = inject(AuthService);
   /** Filled from ?token= in the address. */
   readonly token = input<string>();
-  protected readonly state = signal<'form' | 'done' | 'expired'>('form');
+  protected readonly state = signal<'checking' | 'form' | 'done' | 'expired'>('checking');
   protected readonly saving = signal(false);
   protected readonly error = signal('');
   /** "company" for the contact of a self-arranged host. The API decides the real role from the link. */
@@ -74,6 +75,7 @@ export class AcceptInvite implements OnInit {
   });
 
   ngOnInit(): void {
+    this.auth.checkLink(this.token() ?? '', 'invitation').subscribe(({ status }) => this.state.set(status === 'open' ? 'form' : 'expired'));
     // Only the fields of this kind of invitation are checked.
     const { phone, expertise, maxInterns } = this.form.controls;
     (this.isCompany() ? [expertise, maxInterns] : [phone]).forEach((control) => control.disable());

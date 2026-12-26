@@ -24,7 +24,12 @@ const loginLimiter = limiter({
   keyGenerator: (req) => `${ipKeyGenerator(req.ip)}|${String(req.body?.email).toLowerCase()}`
 });
 const loginIpLimiter = limiter({ limit: 100, skipSuccessfulRequests: true });
-const publicFormLimiter = limiter({ limit: 60 });
-const emailLimiter = limiter({ limit: 10 });
+const publicFormLimiter = limiter({ limit: 100 });
+// Opening a link only looks something up, and a whole class may share one address.
+const linkLimiter = limiter({ limit: 300 });
+// For one mailbox or link from one address, so students on the same network do not block each other.
+const emailLimiter = [publicFormLimiter, limiter({
+  limit: 5, keyGenerator: (req) => `${ipKeyGenerator(req.ip)}|${String(req.body?.email ?? req.body?.token).trim().toLowerCase()}`
+})];
 
-module.exports = { loginLimiter, loginIpLimiter, publicFormLimiter, emailLimiter, testSwitch };
+module.exports = { loginLimiter, loginIpLimiter, publicFormLimiter, linkLimiter, emailLimiter, testSwitch };

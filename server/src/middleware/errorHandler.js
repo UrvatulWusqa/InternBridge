@@ -15,6 +15,8 @@ function toAppError(err) {
   if (err.name === 'CastError') return notFound();
   if (err.type === 'entity.parse.failed') return badRequest('INVALID_JSON', 'The request could not be read');
   if (err.type === 'entity.too.large') return badRequest('TOO_LARGE', 'The request is too large');
+  // Express marks other bad requests itself, such as a broken web address.
+  if (err.status >= 400 && err.status < 500) return new AppError(err.status, 'BAD_REQUEST', 'The request could not be read');
   return null;
 }
 

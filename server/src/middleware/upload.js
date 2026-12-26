@@ -23,6 +23,7 @@ function uploadOne(field, kindName, { required = true } = {}) {
 
   const parser = multer({
     storage: multer.memoryStorage(),
+    defParamCharset: 'utf8', // Otherwise names in Urdu or with accents arrive garbled.
     limits: { fileSize: env.maxUploadMb * 1024 * 1024, files: 1, fields: 30, fieldSize: 50 * 1024 },
     fileFilter: (req, file, done) => {
       const ok = path.extname(file.originalname).toLowerCase() === kind.extension;

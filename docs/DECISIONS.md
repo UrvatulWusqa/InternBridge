@@ -106,7 +106,7 @@ Answers given after the development guide was written. Where this file and the g
 - **Notifications** are shown to students, companies and faculty. The officer has a dashboard with everything that waits instead. The last 50 are listed.
 - **Statistics** count approved placements, so requests that wait, were rejected or were cancelled are not included. The term follows the start date: Spring is January to May, Summer June to August, Fall September to December.
 - **Supervisor suggestion:** compares the expertise with the student's preferred field. Full supervisors are not listed.
-- **Password reset:** the link works once and lasts 24 hours. The page gives the same answer for every email. A new password ends all older logins. Someone who never confirmed their email gets the confirmation link instead.
+- **Password reset:** the link works once and lasts 24 hours. The page gives the same answer for every email. A new password ends all older logins.
 
 ## Phase 6 details
 
@@ -118,3 +118,9 @@ Answers given after the development guide was written. Where this file and the g
 
 - **Student email:** must be the student's own registration number at the university's domain, such as `FA23-BCS-101@isbstudent.comsats.edu.pk`. Capitals do not matter. This is checked at sign-up and for every row of the student list. The domain is in `server/src/config/constants.js` and in `client/src/app/shared/form-errors.ts`.
 - **Demo students** keep their ".example" addresses, because an invented number at the real domain could belong to a real student. The demo script adds them directly, so the rule does not apply to them.
+- **Confirming an email** needs the link and the password chosen at sign up. Opening the link changes nothing, because mail scanners such as Microsoft's open links before the person does. The link alone would also let someone sign up with a classmate's number and wait for it to be opened. Confirming signs the person in.
+- **An old link** can be renewed with one click. The new one goes only to the address of its own account, so no email is typed.
+- **Signing up again** is allowed while a student account is not confirmed. The new sign-up replaces the password and the link, so nobody can block a classmate.
+- **A password reset** also confirms the email, because the link reached the inbox. This replaces the earlier rule for unconfirmed accounts.
+- **Student addresses** cannot be used for a company, a site supervisor, a host contact or a faculty invitation.
+- **Offers** cannot be accepted after their start date.

@@ -52,6 +52,12 @@ function useDatabase() {
 const as = (token) => ({ Authorization: `Bearer ${token}` });
 const lastToken = () => new URL(outbox.at(-1).link).searchParams.get('token');
 
+/** Some emails are sent after the reply. Waits until this many exist. */
+async function mails(count) {
+  for (let n = 0; n < 100 && outbox.length < count; n += 1) await new Promise((done) => setTimeout(done, 20));
+  if (outbox.length !== count) throw new Error(`expected ${count} emails, found ${outbox.length}`);
+}
+
 async function login(email, password = PASSWORD) {
   const res = await api.post('/api/auth/login').send({ email, password });
   if (res.status !== 200) throw new Error(`login failed: ${JSON.stringify(res.body)}`);
@@ -73,7 +79,7 @@ async function student(overrides = {}) {
   const listed = await listStudent(overrides);
   await api.post('/api/auth/register/student')
     .send({ registrationNo: listed.registrationNo, email: listed.email, password: PASSWORD }).expect(201);
-  await api.post('/api/auth/verify-email').send({ token: lastToken() }).expect(200);
+  await api.post('/api/auth/verify-email').send({ token: lastToken(), password: PASSWORD }).expect(200);
   return login(listed.email);
 }
 
@@ -101,7 +107,7 @@ function registerRecruiter(overrides, file = PDF, filename = 'licence.pdf') {
 // Returns the login and company of a recruiter whose email is verified.
 async function recruiter(overrides) {
   await registerRecruiter(overrides).expect(201);
-  await api.post('/api/auth/verify-email').send({ token: lastToken() }).expect(200);
+  await api.post('/api/auth/verify-email').send({ token: lastToken(), password: PASSWORD }).expect(200);
   const token = await login(recruiterFields(overrides).email);
   const res = await api.get('/api/companies').set(as(token)).expect(200);
   return { token, company: res.body.data[0] };
@@ -173,7 +179,7 @@ async function running(days = 42) {
 }
 
 module.exports = {
-  goTo, resetClock, running,
+  mails,  goTo, resetClock, running,
   approvedRecruiter, vacancyFields, vacancy, readyStudent, offerFields, apply, setStatus, offered,
   api, as, useDatabase, login, officer, listStudent, student, faculty, recruiter, registerRecruiter,
   recruiterFields, lastToken, outbox, PASSWORD, PDF

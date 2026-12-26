@@ -51,7 +51,10 @@ describe('student sign-up', () => {
   test('the same student cannot sign up twice, even at the same moment', async () => {
     await h.listStudent();
     const results = await Promise.all([signUp(), signUp()]);
-    assert.deepEqual(results.map((r) => r.status).sort(), [201, 409]);
+    assert.ok(results.some((r) => r.status === 201));
+    assert.equal(await User.countDocuments(), 1);
+    await signUp().expect(201); // Not confirmed yet, so signing up again is allowed.
+    await api.post('/api/auth/verify-email').send({ token: h.lastToken(), password: PASSWORD }).expect(200);
     await signUp().expect(409);
     assert.equal(await User.countDocuments(), 1);
   });
@@ -69,7 +72,7 @@ describe('email links', () => {
     await signUp().expect(201);
     const credentials = { email: 'fa23-bcs-001@isbstudent.comsats.edu.pk', password: PASSWORD };
     assert.equal((await api.post('/api/auth/login').send(credentials).expect(403)).body.error.code, 'EMAIL_NOT_VERIFIED');
-    await api.post('/api/auth/verify-email').send({ token: h.lastToken() }).expect(200);
+    await api.post('/api/auth/verify-email').send({ token: h.lastToken(), password: PASSWORD }).expect(200);
     const res = await api.post('/api/auth/login').send(credentials).expect(200);
     assert.equal(res.body.data.user.name, 'Test Student');
   });
@@ -78,15 +81,15 @@ describe('email links', () => {
     await h.listStudent();
     await signUp();
     const token = h.lastToken();
-    await api.post('/api/auth/verify-email').send({ token }).expect(200);
-    assert.equal((await api.post('/api/auth/verify-email').send({ token }).expect(400)).body.error.code, 'INVALID_TOKEN');
+    await api.post('/api/auth/verify-email').send({ token, password: PASSWORD }).expect(200);
+    assert.equal((await api.post('/api/auth/verify-email').send({ token, password: PASSWORD }).expect(400)).body.error.code, 'INVALID_TOKEN');
   });
 
   test('an expired link is rejected', async () => {
     await h.listStudent();
     await signUp();
     await VerificationToken.updateMany({}, { expiresAt: new Date(Date.now() - 1000) });
-    await api.post('/api/auth/verify-email').send({ token: h.lastToken() }).expect(400);
+    await api.post('/api/auth/verify-email').send({ token: h.lastToken(), password: PASSWORD }).expect(400);
   });
 
   test('a new link replaces the old one, and the reply never reveals whether an email exists', async () => {
@@ -96,9 +99,74 @@ describe('email links', () => {
     const known = await api.post('/api/auth/resend-verification').send({ email: 'fa23-bcs-001@isbstudent.comsats.edu.pk' }).expect(200);
     const unknown = await api.post('/api/auth/resend-verification').send({ email: 'nobody@uni.example' }).expect(200);
     assert.deepEqual(known.body, unknown.body);
-    assert.equal(h.outbox.length, 2);
-    await api.post('/api/auth/verify-email').send({ token: old }).expect(400);
-    await api.post('/api/auth/verify-email').send({ token: h.lastToken() }).expect(200);
+    await h.mails(2);
+    await api.post('/api/auth/verify-email').send({ token: old, password: PASSWORD }).expect(400);
+    await api.post('/api/auth/verify-email').send({ token: h.lastToken(), password: PASSWORD }).expect(200);
+  });
+
+  test('opening a link changes nothing, and confirming needs the password of the sign-up', async () => {
+    await h.listStudent();
+    await signUp();
+    const token = h.lastToken();
+    const check = async () => (await api.post('/api/auth/check-link').send({ token, purpose: 'verify-email' }).expect(200)).body.data;
+    // A mail scanner opens the link before the student does.
+    assert.equal((await check()).status, 'open');
+    await api.post('/api/auth/verify-email').send({ token }).expect(400);
+    const wrong = await api.post('/api/auth/verify-email').send({ token, password: 'not-my-password' }).expect(400);
+    assert.equal(wrong.body.error.code, 'WRONG_PASSWORD');
+    assert.equal((await User.findOne()).emailVerified, false);
+    // A wrong password does not use up the link, and the right one signs in at once.
+    const { body } = await api.post('/api/auth/verify-email').send({ token, password: PASSWORD }).expect(200);
+    await api.get('/api/auth/me').set(as(body.data.token)).expect(200);
+    assert.equal((await check()).status, 'done');
+    await api.post('/api/auth/renew-link').send({ token }).expect(400);
+  });
+
+  test('someone who signs up with the number of a classmate gets nothing', async () => {
+    await h.listStudent();
+    await signUp({ password: 'attacker-password' });
+    const first = h.lastToken();
+    // The classmate can still sign up, which ends the first link and password.
+    await signUp().expect(201);
+    await api.post('/api/auth/verify-email').send({ token: first, password: 'attacker-password' }).expect(400);
+    await api.post('/api/auth/verify-email').send({ token: h.lastToken(), password: 'attacker-password' }).expect(400);
+    await api.post('/api/auth/verify-email').send({ token: h.lastToken(), password: PASSWORD }).expect(200);
+    await signUp({ password: 'attacker-password' }).expect(409);
+  });
+
+  test('an old link is renewed only for its own account', async () => {
+    await h.listStudent();
+    await signUp();
+    const old = h.lastToken();
+    await VerificationToken.updateMany({}, { expiresAt: new Date(Date.now() - 1000) });
+    const res = await api.post('/api/auth/renew-link').send({ token: old, email: 'thief@evil.example' }).expect(200);
+    assert.equal(res.body.data.email, 'fa23-bcs-001@isbstudent.comsats.edu.pk');
+    assert.equal(h.outbox.at(-1).to, 'fa23-bcs-001@isbstudent.comsats.edu.pk');
+    await api.post('/api/auth/renew-link').send({ token: 'a'.repeat(64) }).expect(400);
+    await api.post('/api/auth/resend-verification').send({ email: 'thief@evil.example' }).expect(200);
+    await new Promise((done) => setTimeout(done, 100));
+    assert.ok(h.outbox.every((mail) => mail.to === 'fa23-bcs-001@isbstudent.comsats.edu.pk'));
+  });
+
+  test('a password reset also confirms the email, for a student and for a company', async () => {
+    await h.listStudent();
+    await signUp({ password: 'forgotten-one' });
+    await h.registerRecruiter().expect(201);
+    for (const email of ['fa23-bcs-001@isbstudent.comsats.edu.pk', 'hr@company.example']) {
+      const before = h.outbox.length;
+      await api.post('/api/auth/forgot-password').send({ email }).expect(200);
+      await h.mails(before + 1);
+      await api.post('/api/auth/reset-password').send({ token: h.lastToken(), password: PASSWORD }).expect(200);
+      await h.login(email);
+    }
+    assert.equal((await Company.findOne()).status, 'Pending review');
+  });
+
+  test('companies and supervisors cannot use the email of a student', async () => {
+    const officer = await h.officer();
+    const email = 'fa23-bcs-055@isbstudent.comsats.edu.pk';
+    assert.ok((await h.registerRecruiter({ email }).expect(400)).body.error.fields.email);
+    assert.ok((await api.post('/api/invitations').set(as(officer)).send({ email, name: 'A' }).expect(400)).body.error.fields.email);
   });
 
   test('only hashes of passwords and tokens are stored', async () => {
@@ -124,7 +192,7 @@ describe('recruiter sign-up', () => {
   test('creates a company that waits for review once the email is verified', async () => {
     await h.registerRecruiter().expect(201);
     assert.equal((await Company.findOne()).status, 'Email unverified');
-    await api.post('/api/auth/verify-email').send({ token: h.lastToken() }).expect(200);
+    await api.post('/api/auth/verify-email').send({ token: h.lastToken(), password: PASSWORD }).expect(200);
     assert.equal((await Company.findOne()).status, 'Pending review');
   });
 

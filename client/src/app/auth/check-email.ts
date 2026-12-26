@@ -19,10 +19,8 @@ import { PublicPage } from '../shared/public-page';
       </svg>
       <div class="stack" style="gap: 10px">
         <h1>Check your email</h1>
-        @if (isRetry()) {
-          <div>If <strong>{{ result().email }}</strong> is waiting for confirmation, a new link is on its way.</div>
-        } @else if (result().emailSent) {
-          <div>We sent a confirmation link to <strong>{{ result().email }}</strong>. Open it to finish creating your account.</div>
+        @if (result().emailSent) {
+          <div>We sent a confirmation link to <strong>{{ result().email }}</strong>. Open it and enter your password to finish creating your account.</div>
         } @else {
           <div class="notice warn" role="alert">Your account was created, but the email to <strong>{{ result().email }}</strong> could not be sent. Send a new link below.</div>
         }
@@ -52,8 +50,6 @@ import { PublicPage } from '../shared/public-page';
 export class CheckEmail {
   private readonly auth = inject(AuthService);
   readonly result = input.required<SentEmail>();
-  /** True after asking for a new link, when the API does not say whether the email exists. */
-  readonly isRetry = input(false);
   protected readonly saving = signal(false);
   protected readonly sent = signal(false);
   protected readonly error = signal('');

@@ -1,8 +1,8 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, catchError, map, of, tap } from 'rxjs';
-import { ApiService } from './api.service';
-import { CurrentUser, SentEmail } from './models';
+import { ApiError, ApiService } from './api.service';
+import { CurrentUser, LinkState, SentEmail } from './models';
 
 const TOKEN_KEY = 'internbridge.token';
 
@@ -30,7 +30,28 @@ export class AuthService {
   }
 
   login(credentials: { email: string; password: string }): Observable<CurrentUser> {
-    return this.api.post<{ token: string; user: CurrentUser }>('/auth/login', credentials).pipe(
+    return this.signIn('/auth/login', credentials);
+  }
+
+  /** The link from the email and the password of the sign-up. Signs the person in. */
+  verifyEmail(token: string, password: string): Observable<CurrentUser> {
+    return this.signIn('/auth/verify-email', { token, password });
+  }
+
+  /** Looks at an email link without using it. */
+  checkLink(token: string, purpose: 'verify-email' | 'reset-password' | 'invitation'): Observable<LinkState> {
+    return this.api.post<LinkState>('/auth/check-link', { token, purpose }).pipe(
+      // A cut-off address is refused as invalid input. Without a connection the form is shown, and sending it tells more.
+      catchError((error: ApiError) => of<LinkState>({ status: error.status === 400 ? 'unknown' : 'open' })));
+  }
+
+  /** Sends a new link to the account that an old link belongs to. */
+  renewLink(token: string): Observable<SentEmail> {
+    return this.api.post('/auth/renew-link', { token });
+  }
+
+  private signIn(path: string, body: unknown): Observable<CurrentUser> {
+    return this.api.post<{ token: string; user: CurrentUser }>(path, body).pipe(
       tap(({ token, user }) => {
         sessionStorage.setItem(TOKEN_KEY, token);
         this.currentUser.set(user);
@@ -51,10 +72,6 @@ export class AuthService {
 
   registerRecruiter(body: FormData): Observable<SentEmail> {
     return this.api.post('/auth/register/recruiter', body);
-  }
-
-  verifyEmail(token: string): Observable<{ email: string; role: string }> {
-    return this.api.post('/auth/verify-email', { token });
   }
 
   resendVerification(email: string): Observable<{ message: string }> {

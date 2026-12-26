@@ -118,6 +118,8 @@ export interface Internship extends Offer {
   emailSent?: boolean;
 }
 
+/** What the API says about an email link before it is used. */
+export interface LinkState { status: 'open' | 'expired' | 'done' | 'unknown'; email?: string }
 export interface Match { score: number; missing: string[] }
 /** Date and times are in Pakistan time, such as "2026-12-29" and "10:30". */
 export interface Interview {

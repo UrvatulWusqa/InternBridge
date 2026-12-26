@@ -10,7 +10,7 @@ const FacultyProfile = require('../models/FacultyProfile');
 const RecruiterProfile = require('../models/RecruiterProfile');
 const Company = require('../models/Company');
 const VerificationToken = require('../models/VerificationToken');
-const { createToken, useToken } = require('./tokenService');
+const { createToken, useToken, findToken } = require('./tokenService');
 const { sendVerification, sendPasswordReset } = require('./emailService');
 const { saveFile, deleteFile } = require('./fileService');
 const companyService = require('./companyService');
@@ -22,6 +22,8 @@ const dummyHash = hashPassword('no such account');
 
 const emailTaken = () => conflict('EMAIL_EXISTS', 'This email already has an account', { email: 'Already registered' });
 
+const alreadyRegistered = () => conflict('ALREADY_REGISTERED', 'This student already has an account');
+
 async function sendVerificationLink(user) {
   return sendVerification(user.email, await createToken(user._id, 'verify-email'));
 }
@@ -32,19 +34,27 @@ async function registerStudent({ registrationNo, email, password }) {
     throw badRequest('NOT_ON_LIST',
       'This registration number and email do not match the student list. Contact the Internship Office if this is wrong');
   }
-  if (listed.claimedBy) throw conflict('ALREADY_REGISTERED', 'This student already has an account');
+  const existing = listed.claimedBy && (await User.findById(listed.claimedBy));
+  if (existing?.emailVerified) throw alreadyRegistered();
   if (listed.completedSemesters < eligibility.minSemesters || listed.cgpa < eligibility.minCgpa) {
     throw badRequest('NOT_ELIGIBLE',
       `You need at least ${eligibility.minSemesters} completed semesters and a CGPA of ${eligibility.minCgpa.toFixed(1)}`);
   }
-  if (await User.exists({ email })) throw emailTaken();
+  if (await User.exists({ email, _id: { $ne: existing?._id } })) throw emailTaken();
 
   const passwordHash = await hashPassword(password);
+  if (existing) {
+    // Nobody has confirmed this account, so it may have been made by someone else. The new sign-up
+    // replaces its password, and the new link ends the old one.
+    const user = await User.findOneAndUpdate({ _id: existing._id, emailVerified: false }, { email, passwordHash }, { returnDocument: 'after' });
+    if (!user) throw alreadyRegistered();
+    return { email, emailSent: await sendVerificationLink(user) };
+  }
   const user = await mongoose.connection.transaction(async (session) => {
     const [created] = await User.create([{ email, passwordHash, role: 'student' }], { session });
     const claimed = await EligibleStudent.updateOne(
       { _id: listed._id, claimedBy: null }, { claimedBy: created._id }, { session });
-    if (!claimed.modifiedCount) throw conflict('ALREADY_REGISTERED', 'This student already has an account');
+    if (!claimed.modifiedCount) throw alreadyRegistered();
     await StudentProfile.create([{ user: created._id, registrationNo }], { session });
     return created;
   });
@@ -99,19 +109,50 @@ async function registerRecruiter(data, file) {
   return { email, emailSent: await sendVerificationLink(user) };
 }
 
-async function verifyEmail(token) {
-  return mongoose.connection.transaction(async (session) => {
+/** Marks the email as confirmed. A company can be reviewed from now on. */
+async function confirmEmail(userId, session) {
+  const user = await User.findByIdAndUpdate(userId, { emailVerified: true }, { session, returnDocument: 'after' });
+  if (user.role !== 'recruiter') return;
+  const profile = await RecruiterProfile.findOne({ user: userId }).session(session);
+  const company = await Company.findById(profile.company).session(session);
+  if (company.status === 'Email unverified') {
+    await companyService.changeStatus(company, 'Pending review', { actor: 'system', by: userId, session });
+  }
+}
+
+/**
+ * The link shows who owns the inbox, and the password shows who signed up. Both are needed:
+ * mail scanners open links by themselves, and someone may have signed up with another person's email.
+ */
+async function verifyEmail({ token, password }) {
+  const email = await mongoose.connection.transaction(async (session) => {
     const userId = await useToken(token, 'verify-email', session);
-    const user = await User.findByIdAndUpdate(userId, { emailVerified: true }, { session, returnDocument: 'after' });
-    if (user.role === 'recruiter') {
-      const profile = await RecruiterProfile.findOne({ user: userId }).session(session);
-      const company = await Company.findById(profile.company).session(session);
-      if (company.status === 'Email unverified') {
-        await companyService.changeStatus(company, 'Pending review', { actor: 'system', by: userId, session });
-      }
+    const user = await User.findById(userId).select('+passwordHash').session(session);
+    // An error here also gives the link back.
+    if (!(await bcrypt.compare(password, user.passwordHash))) {
+      throw badRequest('WRONG_PASSWORD', 'This is not the password of this account', { password: 'Enter the password you chose at sign up' });
     }
-    return { email: user.email, role: user.role };
+    await confirmEmail(userId, session);
+    return user.email;
   });
+  return login({ email, password });
+}
+
+/** What a page needs to know about its link before showing a form. */
+async function checkLink({ token, purpose }) {
+  const link = await findToken(token, purpose);
+  const user = link && (await User.findById(link.user));
+  if (!user) return { status: 'unknown' };
+  if (purpose !== 'reset-password' && user.emailVerified) return { status: 'done' };
+  return { status: link.open ? 'open' : 'expired', email: user.email };
+}
+
+/** An old link brings a new one, but only to the address of its own account. */
+async function resendFromLink(token) {
+  const link = await findToken(token, 'verify-email');
+  const user = link && (await User.findOne({ _id: link.user, emailVerified: false }));
+  if (!user) throw badRequest('INVALID_TOKEN', 'This link cannot be renewed. Please sign in');
+  return { email: user.email, emailSent: await sendVerificationLink(user) };
 }
 
 // Says nothing about whether the email exists.
@@ -124,9 +165,7 @@ async function resendVerification(email) {
 async function requestPasswordReset(email) {
   const user = await User.findOne({ email, active: true }).select('+passwordHash');
   if (!user?.passwordHash) return; // Unknown, or invited and not set up yet.
-  // Someone who never confirmed their email needs that link first.
-  if (!user.emailVerified) await sendVerificationLink(user);
-  else await sendPasswordReset(user.email, await createToken(user._id, 'reset-password'));
+  await sendPasswordReset(user.email, await createToken(user._id, 'reset-password'));
 }
 
 async function resetPassword({ token, password }) {
@@ -134,6 +173,7 @@ async function resetPassword({ token, password }) {
   return mongoose.connection.transaction(async (session) => {
     const userId = await useToken(token, 'reset-password', session);
     await User.updateOne({ _id: userId }, { passwordHash, passwordChangedAt: Math.floor(Date.now() / 1000) }, { session });
+    await confirmEmail(userId, session); // The link reached this inbox, so the email is verified too.
     return { changed: true };
   });
 }
@@ -187,5 +227,5 @@ async function describeUser(user) {
 }
 
 module.exports = {
-  hashPassword, registerStudent, registerRecruiter, verifyEmail, resendVerification, requestPasswordReset, resetPassword, acceptInvite, login, describeUser
+  hashPassword, registerStudent, registerRecruiter, verifyEmail, checkLink, resendFromLink, resendVerification, requestPasswordReset, resetPassword, acceptInvite, login, describeUser
 };

@@ -1,6 +1,6 @@
 const { body } = require('express-validator');
 const { CATEGORIES, INTERNSHIP_MODES, REGISTRATION_TYPES } = require('../config/constants');
-const { text, phone, website, companyRegistration } = require('./authValidators');
+const { notStudent, text, phone, website, companyRegistration } = require('./authValidators');
 const { isDay } = require('../services/dateService');
 
 const day = (field, label) =>
@@ -43,7 +43,7 @@ const applicationStatus = [body('status').isString().withMessage('Choose a statu
 const offer = [
   day('offer.startDate', 'Start date'), day('offer.endDate', 'End date'), mode('offer.mode'), hours('offer.hoursPerWeek'),
   text('offer.siteSupervisor.name', 'Site supervisor'), text('offer.siteSupervisor.designation', 'Supervisor job title'),
-  emailField('offer.siteSupervisor.email')
+  notStudent(emailField('offer.siteSupervisor.email'))
 ];
 
 module.exports = {
@@ -55,7 +55,7 @@ module.exports = {
   apply: [body('vacancy').isMongoId().withMessage('Choose a vacancy')],
   applicationStatus: (req) => (req.body?.status === 'Offered' ? [...applicationStatus, ...offer] : applicationStatus),
   selfArranged: [
-    text('companyName', 'Company name', 150), website(), text('contactName', 'Contact person'), emailField('contactEmail'),
+    text('companyName', 'Company name', 150), website(), text('contactName', 'Contact person'), notStudent(emailField('contactEmail')),
     body('registrationType').if(body('registrationNo').notEmpty()).isIn(REGISTRATION_TYPES).withMessage('Choose SECP or NTN'),
     companyRegistration()[1].optional({ values: 'falsy' }),
     text('role', 'Your role'), mode(), day('startDate', 'Start date'), day('endDate', 'End date'), hours(),

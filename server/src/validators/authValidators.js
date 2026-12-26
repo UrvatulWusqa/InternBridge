@@ -1,6 +1,6 @@
 const { body } = require('express-validator');
-const { REGISTRATION_TYPES, STUDENT_EMAIL_DOMAIN } = require('../config/constants');
-const { cleanRegistrationNo, isRegistrationNo, emailOf, isStudentEmail } = require('../services/studentIdService');
+const { REGISTRATION_TYPES, TOKEN_PURPOSES } = require('../config/constants');
+const { cleanRegistrationNo, isRegistrationNo, emailOf, isStudentEmail, usesStudentDomain } = require('../services/studentIdService');
 
 const text = (field, label, max = 100) =>
   body(field).isString().withMessage(`${label} is required`).bail().trim()
@@ -9,6 +9,9 @@ const text = (field, label, max = 100) =>
 const email = () =>
   body('email').isString().withMessage('Email is required').bail().trim().toLowerCase()
     .isEmail().withMessage('Enter a valid email');
+
+/** For companies and supervisors. */
+const notStudent = (chain) => chain.bail().custom((value) => !usesStudentDomain(value)).withMessage('This is a student email. Use a work email');
 
 const password = () =>
   body('password').isString().withMessage('Password is required').bail()
@@ -34,7 +37,7 @@ const companyRegistration = () => [
 ];
 
 module.exports = {
-  text, website, companyRegistration, email, phone,
+  notStudent, text, website, companyRegistration, email, phone,
   registerStudent: [
     body('registrationNo').isString().withMessage('Registration number is required').bail()
       .customSanitizer(cleanRegistrationNo)
@@ -42,17 +45,19 @@ module.exports = {
     email().bail().custom((value, { req }) => {
       const number = req.body.registrationNo;
       const known = typeof number === 'string' && isRegistrationNo(number);
-      if (known ? isStudentEmail(value, number) : value.endsWith(`@${STUDENT_EMAIL_DOMAIN}`)) return true;
+      if (known ? isStudentEmail(value, number) : usesStudentDomain(value)) return true;
       throw new Error(`Use your university email, such as ${emailOf(known ? number : 'FA23-BCS-101')}`);
     }),
     password()
   ],
   registerRecruiter: [
-    email(), password(), text('name', 'Your name'), text('designation', 'Designation'),
+    notStudent(email()), password(), text('name', 'Your name'), text('designation', 'Designation'),
     phone(),
     text('companyName', 'Company name', 150), ...companyRegistration(), website()
   ],
-  verifyEmail: [token()],
+  verifyEmail: [token(), body('password').isString().isLength({ min: 1, max: 200 }).withMessage('Password is required')],
+  checkLink: [token(), body('purpose').isIn(TOKEN_PURPOSES)],
+  renewLink: [token()],
   resend: [email()],
   resetPassword: [token(), password()],
   acceptInvite: [

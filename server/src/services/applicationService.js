@@ -12,7 +12,7 @@ const { sendUpdate } = require('./emailService');
 const Interview = require('../models/Interview');
 const { applicationChanged, notify, recruiterOf } = require('./notificationService');
 const { matchSkills } = require('./matchService');
-const { checkPeriod } = require('./dateService');
+const { checkPeriod, today } = require('./dateService');
 const { badRequest, conflict, notFound } = require('./errors');
 
 // The only place that changes the status of an application.
@@ -133,6 +133,9 @@ async function acceptOffer(user, id) {
     return await mongoose.connection.transaction(async (session) => {
       const application = await Application.findById(id).session(session);
       checkTransition('application', application.status, 'Accepted', 'student');
+      if (application.offer.startDate < today()) {
+        throw conflict('OFFER_EXPIRED', 'The start date of this offer has passed, so it can no longer be accepted');
+      }
       await requireNoInternship(user._id, session);
       const company = await Company.findById(application.company).session(session);
       if (company.status !== 'Approved') {

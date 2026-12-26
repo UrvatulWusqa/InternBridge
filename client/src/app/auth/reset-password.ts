@@ -1,5 +1,6 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { ApiError } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
@@ -9,7 +10,7 @@ import { showServerErrors } from '../shared/form-errors';
 import { PublicPage } from '../shared/public-page';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, AsideNotes, PasswordField, PublicPage],
+  imports: [ReactiveFormsModule, RouterLink, MatProgressBarModule, AsideNotes, PasswordField, PublicPage],
   template: `
     <app-public-page>
       <app-aside-notes aside heading="Almost done" [notes]="notes" />
@@ -19,26 +20,30 @@ import { PublicPage } from '../shared/public-page';
       } @else if (state() === 'expired') {
         <div class="stack" style="gap: 6px"><h1>This link no longer works</h1><div class="muted">It has expired or was already used.</div></div>
         <a class="btn" routerLink="/forgot-password">Send a new link</a>
-      } @else {
+      } @else if (state() === 'form') {
         <h1>Choose a new password</h1>
         @if (error()) { <div class="notice bad" role="alert">{{ error() }}</div> }
         <form class="stack" style="gap: 22px" [formGroup]="form" (ngSubmit)="submit()" novalidate>
           <app-password-field label="New password" [isNew]="true" formControlName="password" />
           <button class="btn" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save new password' }}</button>
         </form>
-      }
+      } @else { <h1>Checking your link</h1><mat-progress-bar mode="indeterminate" aria-label="Checking" /> }
     </app-public-page>
   `
 })
-export class ResetPassword {
+export class ResetPassword implements OnInit {
   private readonly auth = inject(AuthService);
   /** Filled from ?token= in the address. */
   readonly token = input<string>();
   protected readonly notes: AsideNote[] = [{ title: 'After this', text: 'You will sign in again with your new password.' }];
-  protected readonly state = signal<'form' | 'done' | 'expired'>('form');
+  protected readonly state = signal<'checking' | 'form' | 'done' | 'expired'>('checking');
   protected readonly saving = signal(false);
   protected readonly error = signal('');
   protected readonly form = inject(NonNullableFormBuilder).group({ password: ['', [Validators.required, Validators.minLength(8)]] });
+
+  ngOnInit(): void {
+    this.auth.checkLink(this.token() ?? '', 'reset-password').subscribe(({ status }) => this.state.set(status === 'open' ? 'form' : 'expired'));
+  }
 
   protected submit(): void {
     this.form.markAllAsTouched();
