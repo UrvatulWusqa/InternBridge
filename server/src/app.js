@@ -21,7 +21,14 @@ function createApp() {
 
   app.get('/api/health', (req, res) => {
     const connected = mongoose.connection.readyState === 1;
-    res.status(connected ? 200 : 503).json({ data: { status: connected ? 'ok' : 'database unavailable' } });
+    res.status(connected ? 200 : 503).json({
+      data: {
+        status: connected ? 'ok' : 'database unavailable',
+        // Shows which commit is live, and how many proxies PROXY_HOPS has to count.
+        version: process.env.RENDER_GIT_COMMIT?.slice(0, 7),
+        proxies: (req.headers['x-forwarded-for'] || '').split(',').filter(Boolean).length
+      }
+    });
   });
   app.use('/api/auth', require('./routes/authRoutes'));
   app.use('/api/eligible-students', require('./routes/eligibleStudentRoutes'));

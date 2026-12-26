@@ -51,3 +51,25 @@ Answers given after the development guide was written. Where this file and the g
 - Menu items, dashboard cards and "Forgot your password?" appear only in the phase that builds them, so no link leads nowhere.
 - The company website stays optional.
 - The officer still confirms a permanent rejection in a dialog, which the mockups do not show.
+
+## Phase 2 details
+
+**Decisions**
+
+- **Self-arranged host that already has an account:** the officer links the placement to that company, and its existing account evaluates the student.
+- **Invited host contact:** can do everything an approved company can, including posting vacancies, because the officer checked the company.
+- **Summer internship:** the officer marks it at approval. The student declares "not enrolled in other courses" in the agreement, and the internship cannot start without it.
+- **Open applications during a self-arranged request:** they stay open, but the student cannot accept an offer while the request is waiting. Approval withdraws them.
+- **Offers** must include the start and end dates, weekly hours, mode and site supervisor, and last at least 42 days.
+- **Seats** can never be reduced below the number already filled.
+- **More offers than free seats:** allowed. The company is warned first that the first student to accept gets the seat, and must confirm.
+
+**Smaller choices**
+
+- A student needs a contact number and a CV before applying. Companies do not see the CGPA.
+- Once someone has applied to a vacancy, only its description, deadline and seats can change. Only drafts can be deleted.
+- An offer from a suspended company cannot be accepted until the company is approved again.
+- "Approve and assign" does both steps at once. A faculty supervisor who is full cannot be chosen.
+- The host company of a self-arranged request is created only when the officer approves the placement, so refused requests leave nothing behind.
+- The officer can mark the paper forms as received from the placement screen.
+- Match scores, interviews and supervisor suggestions belong to Phase 5. Until then, a shortlisted student can get an offer directly.
