@@ -21,7 +21,7 @@ Answers given after the development guide was written. Where this file and the g
 
 ## Additions
 
-- **Render build:** the root build command installs client and server packages including dev dependencies, because `NODE_ENV=production` makes npm skip them.
+- **Render build:** the root build command installs the client packages including dev dependencies, because the website build needs them and `NODE_ENV=production` makes npm skip them. The server is installed without dev dependencies, because they are only for tests and one of them downloads a whole MongoDB server.
 - **Time zone:** all dates use Asia/Karachi in code and tests, never the time zone of the computer.
 - **Company rejection is permanent:** the officer must confirm it, and the screen suggests "More info needed" for mistakes that can be fixed.
 

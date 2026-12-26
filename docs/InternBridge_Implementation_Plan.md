@@ -9,12 +9,12 @@ Build InternBridge in six phases, and finish each phase’s tests before startin
 Prepare the accounts first, because an email or database problem can block Phase 1.
 
 - [x] Install Node.js, Git and the Angular CLI
-- [ ] Create a private GitHub repository
-- [ ] Create a MongoDB Atlas cluster and a database user
-- [ ] In Atlas, allow connections from your laptop and from Render
+- [x] Create a GitHub repository
+- [x] Create a MongoDB Atlas cluster and a database user
+- [x] In Atlas, allow connections from your laptop and from Render
 - [ ] Create a Brevo account, verify the sender address and create an API key
 - [ ] Send one test email through Brevo to a university address
-- [ ] Create a Render account and connect the repository
+- [x] Create a Render account and connect the repository
 
 ### Environment variables
 
