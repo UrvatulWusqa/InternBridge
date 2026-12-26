@@ -1,84 +1,99 @@
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule } from '@angular/material/paginator';
-import { Subject, catchError, debounceTime, merge, of, map, switchMap, tap } from 'rxjs';
+import { Subject, catchError, debounceTime, map, merge, of, switchMap, tap } from 'rxjs';
 import { ApiError } from '../core/api.service';
-import { ImportResult, StudentPage } from '../core/models';
+import { saveAs } from '../core/file.service';
+import { EligibleStudent, ImportResult, StudentPage } from '../core/models';
 import { OfficerService } from '../core/officer.service';
+import { Field, InputDirective } from '../shared/field';
 import { FileUpload } from '../shared/file-upload';
 import { ListState } from '../shared/list-state';
+import { PageHeader } from '../shared/page-header';
+import { Panel } from '../shared/panel';
+import { StatusBadge } from '../shared/status-badge';
+
+const EXAMPLE = 'Registration no.,Name,University email,Program,Completed semesters,CGPA\r\n' +
+  'FA23-BCS-001,Example Student,student@example.edu,BS Computer Science,6,3.2\r\n';
 
 @Component({
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatPaginatorModule, FileUpload, ListState],
+  imports: [ReactiveFormsModule, MatPaginatorModule, Field, InputDirective, FileUpload, ListState, PageHeader, Panel, StatusBadge],
   template: `
-    <h1>Student list</h1>
-    <p class="page-intro">Only students on this list can sign up. Uploading a newer file updates the students who are already here.</p>
-
-    <section class="panel">
-      <h2>Upload a CSV file</h2>
-      <p class="muted">Columns: Registration no., Name, University email, Program, Completed semesters, CGPA</p>
-      <div class="actions">
-        <app-file-upload [formControl]="file" accept=".csv" label="Choose CSV file" />
-        <button mat-flat-button type="button" [disabled]="importing() || !file.value" (click)="upload()">
-          {{ importing() ? 'Uploading…' : 'Upload list' }}
-        </button>
-      </div>
-      @if (importError()) { <div class="notice bad" role="alert" style="margin: 16px 0 0">{{ importError() }}</div> }
+    <app-page-header heading="Student list" intro="Only students on this list can sign up." />
+    <div class="with-side">
       @if (result(); as r) {
-        <div class="notice" [class.good]="!r.skipped" [class.warn]="r.skipped" role="status" style="margin: 16px 0 0">
-          {{ r.added }} added, {{ r.updated }} updated, {{ r.skipped }} skipped.
-        </div>
-        @if (r.problems.length || r.warnings.length) {
-          <div class="table-wrap" style="margin-top: 12px">
-            <table>
-              <thead><tr><th class="number">Line</th><th>Registration no.</th><th>Result</th></tr></thead>
-              <tbody>
-                @for (row of r.problems; track row.line) {
-                  <tr><td class="number">{{ row.line }}</td><td>{{ row.registrationNo }}</td><td>Skipped: {{ row.message }}</td></tr>
-                }
-                @for (row of r.warnings; track row.line) {
-                  <tr><td class="number">{{ row.line }}</td><td>{{ row.registrationNo }}</td><td>Note: {{ row.message }}</td></tr>
-                }
-              </tbody>
-            </table>
+        <app-panel [heading]="'Import results: ' + importedName()">
+          <div class="stack" role="status">
+            <div class="row">
+              <app-status-badge [status]="r.added + ' added'" tone="good" />
+              <app-status-badge [status]="r.updated + ' updated'" tone="info" />
+              @if (r.skipped) { <app-status-badge [status]="r.skipped + (r.skipped === 1 ? ' needs fixing' : ' need fixing')" tone="bad" /> }
+            </div>
+            @if (r.problems.length || r.warnings.length) {
+              <table class="table">
+                <thead><tr><th style="width: 12%">Row</th><th style="width: 30%">Registration no.</th><th>Problem</th></tr></thead>
+                <tbody>
+                  @for (row of r.problems; track row.line) {
+                    <tr><th scope="row">{{ row.line }}</th><td>{{ row.registrationNo }}</td><td>{{ sentence(row.message) }}</td></tr>
+                  }
+                  @for (row of r.warnings; track row.line) {
+                    <tr><th scope="row">{{ row.line }}</th><td>{{ row.registrationNo }}</td><td>{{ sentence(row.message) }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            }
+            <p class="small">{{ r.skipped ? 'Correct rows were imported. Fix the others in your file and import it again.' : 'Every row was imported.' }}</p>
+            <div class="row"><button class="btn" type="button" (click)="result.set(null)">Import another file</button></div>
           </div>
-        }
+        </app-panel>
+      } @else {
+        <app-panel heading="Import students">
+          <form class="stack" (submit)="$event.preventDefault(); upload()">
+            @if (importError()) { <div class="notice bad" role="alert"><strong>Nothing was imported.</strong> {{ importError() }}</div> }
+            <app-file-upload label="Student list file" accept=".csv" requiredText="Choose a CSV file." [formControl]="file" />
+            <p class="small">Students who are already on the list are updated.</p>
+            <div class="row"><button class="btn" type="submit" [disabled]="importing()">{{ importing() ? 'Importing…' : 'Import students' }}</button></div>
+          </form>
+        </app-panel>
       }
-    </section>
+      <app-panel heading="File format">
+        <div class="stack">
+          <p>A CSV file with these columns:</p>
+          <ul><li>Registration number</li><li>Name</li><li>University email</li><li>Program</li><li>Completed semesters</li><li>CGPA</li></ul>
+          <button class="link" type="button" (click)="downloadExample()">Download example file</button>
+        </div>
+      </app-panel>
+    </div>
 
-    <section class="panel">
-      <h2>Eligible students</h2>
-      <mat-form-field style="width: min(100%, 360px)">
-        <mat-label>Search by number, name or email</mat-label>
-        <input matInput type="search" [formControl]="search" />
-      </mat-form-field>
+    <app-panel heading="Students" [flush]="true">
+      <app-field panelAction style="width: 260px" label="Find a student"><input appInput type="search" [formControl]="search" /></app-field>
       <app-list-state [loading]="loading()" [error]="error()" [empty]="!list()?.students?.length"
-        [emptyText]="search.value ? 'No student matches this search.' : 'No students yet. Upload the list above.'" (retry)="reload.next(1)" />
+        [emptyText]="search.value ? 'No student matches this search.' : 'No students yet. Import the list above.'" (retry)="reload.next(1)" />
       @if (list(); as l) {
         @if (l.students.length) {
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Registration no.</th><th>Name</th><th>Email</th><th>Program</th><th class="number">Semesters</th>
-                <th class="number">CGPA</th><th>Account</th></tr></thead>
-              <tbody>
-                @for (s of l.students; track s.id) {
-                  <tr><td>{{ s.registrationNo }}</td><td>{{ s.name }}</td><td>{{ s.email }}</td><td>{{ s.program }}</td>
-                    <td class="number">{{ s.completedSemesters }}</td><td class="number">{{ s.cgpa.toFixed(2) }}</td>
-                    <td>{{ s.hasAccount ? 'Yes' : 'No' }}</td></tr>
-                }
-              </tbody>
-            </table>
-          </div>
-          <mat-paginator [length]="l.total" [pageSize]="l.pageSize" [pageIndex]="l.page - 1" [hidePageSize]="true"
-            (page)="reload.next($event.pageIndex + 1)" />
+          <table class="table">
+            <thead><tr><th style="width: 28%">Student</th><th style="width: 26%">Program</th><th class="number" style="width: 14%">Semesters</th>
+              <th class="number" style="width: 12%">CGPA</th><th>Account</th></tr></thead>
+            <tbody>
+              @for (s of l.students; track s.id) {
+                <tr>
+                  <th scope="row"><div>{{ s.name }}</div><div class="sub">{{ s.registrationNo }}</div></th>
+                  <td>{{ s.program }}</td><td class="number">{{ s.completedSemesters }}</td><td class="number">{{ s.cgpa }}</td>
+                  <td><app-status-badge [status]="account(s)" /></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          @if (l.total > l.pageSize) {
+            <mat-paginator [length]="l.total" [pageSize]="l.pageSize" [pageIndex]="l.page - 1" [hidePageSize]="true"
+              (page)="reload.next($event.pageIndex + 1)" />
+          }
         }
       }
-    </section>
-  `
+    </app-panel>
+  `,
+  styles: `ul { padding-left: 20px; } mat-paginator { border-top: 1px solid var(--line); }`
 })
 export class StudentList implements OnInit {
   private readonly officer = inject(OfficerService);
@@ -88,6 +103,7 @@ export class StudentList implements OnInit {
   protected readonly reload = new Subject<number>();
   protected readonly importing = signal(false);
   protected readonly importError = signal('');
+  protected readonly importedName = signal('');
   protected readonly result = signal<ImportResult | null>(null);
   protected readonly loading = signal(false);
   protected readonly error = signal('');
@@ -105,11 +121,28 @@ export class StudentList implements OnInit {
     this.reload.next(1);
   }
 
+  /** The same limits as the API uses at sign-up: four semesters and a CGPA of 2.0. */
+  protected account(student: EligibleStudent): string {
+    if (student.hasAccount) return 'Signed up';
+    return student.completedSemesters < 4 || student.cgpa < 2 ? 'Not eligible yet' : 'Not signed up';
+  }
+
+  protected sentence(message: string): string {
+    return message.charAt(0).toUpperCase() + message.slice(1);
+  }
+
+  protected downloadExample(): void {
+    const url = URL.createObjectURL(new Blob([EXAMPLE], { type: 'text/csv' }));
+    saveAs(url, 'students-example.csv');
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   protected upload(): void {
-    if (!this.file.value) return;
+    this.file.markAsTouched();
+    if (!this.file.value || this.importing()) return;
     this.importing.set(true);
     this.importError.set('');
-    this.result.set(null);
+    this.importedName.set(this.file.value.name);
     this.officer.importStudents(this.file.value).subscribe({
       next: (result) => {
         this.importing.set(false);

@@ -1,110 +1,128 @@
+import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { ApiError } from '../core/api.service';
 import { CompanyService } from '../core/company.service';
 import { FileService } from '../core/file.service';
 import { Company } from '../core/models';
+import { Field, InputDirective } from '../shared/field';
 import { FileUpload } from '../shared/file-upload';
-import { errorText, showServerErrors, toFormData } from '../shared/form-errors';
+import { fullAddress, showServerErrors, toFormData } from '../shared/form-errors';
 import { ListState } from '../shared/list-state';
-import { ReviewHistory } from '../shared/review-history';
+import { PageHeader } from '../shared/page-header';
+import { Panel } from '../shared/panel';
 import { StatusBadge } from '../shared/status-badge';
+import { Steps } from '../shared/steps';
 import { companyStatusText } from './company-status-text';
 
 @Component({
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, FileUpload, ListState,
-    ReviewHistory, StatusBadge],
+  imports: [ReactiveFormsModule, Field, InputDirective, FileUpload, ListState, PageHeader, Panel, StatusBadge, Steps],
   template: `
-    <h1>Company profile</h1>
+    <app-page-header heading="Company profile" [intro]="intro()" />
     <app-list-state [loading]="loading()" [error]="loadError()" (retry)="load()" />
     @if (company(); as c) {
-      <p class="page-intro"><app-status-badge [status]="c.status" /> {{ statusText[c.status] }}</p>
-      @if (c.status === 'More info needed') {
-        <div class="notice warn">Message from the Internship Office: {{ c.reviewHistory.at(-1)?.comment }}</div>
-      }
       @if (saved()) { <div class="notice good" role="status">{{ saved() }}</div> }
       @if (error()) { <div class="notice bad" role="alert">{{ error() }}</div> }
 
-      <section class="panel">
-        <h2>Details</h2>
-        @if (c.status === 'Approved') { <p class="muted">The Internship Office checked these details, so only the website can change.</p> }
-        <form class="form" [formGroup]="form" (ngSubmit)="submit()">
-          <mat-form-field>
-            <mat-label>Company name</mat-label>
-            <input matInput formControlName="name" />
-            <mat-error>{{ errorText(form.controls.name) }}</mat-error>
-          </mat-form-field>
-          <div class="form-row">
-            <mat-form-field>
-              <mat-label>Number type</mat-label>
-              <mat-select formControlName="registrationType">
-                <mat-option value="SECP">SECP</mat-option>
-                <mat-option value="NTN">NTN</mat-option>
-              </mat-select>
-            </mat-form-field>
-            <mat-form-field>
-              <mat-label>Registration number</mat-label>
-              <input matInput formControlName="registrationNo" />
-              <mat-error>{{ errorText(form.controls.registrationNo) }}</mat-error>
-            </mat-form-field>
-          </div>
-          <mat-form-field>
-            <mat-label>Website (optional)</mat-label>
-            <input matInput type="url" formControlName="website" placeholder="https://" />
-            <mat-error>{{ errorText(form.controls.website) }}</mat-error>
-          </mat-form-field>
-          <div class="actions">
-            @if (c.documentFile) {
-              <button mat-button type="button" (click)="download(c)">Download current document</button>
-            }
-            @if (canEditAll()) {
-              <app-file-upload formControlName="document" label="Replace document" hint="PDF" />
-            }
-          </div>
-          @if (c.status === 'More info needed') {
-            <mat-form-field>
-              <mat-label>Reply to the Internship Office (optional)</mat-label>
-              <textarea matInput rows="3" maxlength="1000" formControlName="reply"></textarea>
-            </mat-form-field>
-          }
-          @if (form.enabled) {
-            <div class="actions">
-              <button mat-flat-button type="submit" [disabled]="saving()">
-                {{ saving() ? 'Saving…' : c.status === 'More info needed' ? 'Send for review' : 'Save changes' }}
-              </button>
+      @if (canEditAll()) {
+        <div role="status" class="notice" [class.warn]="needsReply()">
+          <strong>{{ status().title }}</strong> {{ needsReply() ? c.reviewHistory.at(-1)?.comment : status().text }}
+        </div>
+        <app-panel heading="Review progress"><app-steps label="Review progress" [steps]="['Email confirmed', 'Office review', 'Approved']" [current]="1" /></app-panel>
+        <app-panel heading="Company details">
+          <form class="stack" style="gap: 18px" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+            <div class="two">
+              <app-field label="Company name" [messages]="{ required: 'Enter the company name.' }"><input appInput formControlName="name" /></app-field>
+              <app-field label="Website"><input appInput type="url" formControlName="website" /></app-field>
             </div>
-          }
-        </form>
-      </section>
-      <section class="panel">
-        <h2>History</h2>
-        <app-review-history [entries]="c.reviewHistory" />
-      </section>
+            <div class="two">
+              <app-field label="Number type">
+                <select appInput formControlName="registrationType"><option>SECP</option><option>NTN</option></select>
+              </app-field>
+              <app-field [label]="form.controls.registrationType.value + ' number'"
+                [messages]="{ required: 'Enter the ' + form.controls.registrationType.value + ' number.' }">
+                <input appInput formControlName="registrationNo" />
+              </app-field>
+            </div>
+            <div class="stack" style="gap: 6px">
+              <p><strong>Registration document</strong></p>
+              <div class="row" style="gap: 16px">
+                @if (c.documentFile) { <button class="link" type="button" (click)="open(c)">Open current PDF</button> }
+                <app-file-upload [compact]="true" label="Replace the registration document" formControlName="document" />
+              </div>
+            </div>
+            @if (needsReply()) {
+              <app-field label="Message to the Internship Office (optional)"><textarea appInput rows="3" maxlength="1000" formControlName="reply"></textarea></app-field>
+            }
+            <div class="row"><button class="btn" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : needsReply() ? 'Send for review' : 'Save changes' }}</button></div>
+          </form>
+        </app-panel>
+      } @else {
+        @if (c.status !== 'Approved') {
+          <div role="status" class="notice bad"><strong>{{ status().title }}</strong> {{ status().text }}
+            @if (c.reviewHistory.at(-1)?.comment; as comment) { <div>{{ comment }}</div> }</div>
+        }
+        <div class="with-side">
+          <app-panel heading="Company details">
+            <app-status-badge panelAction [status]="c.status" />
+            <div class="stack">
+              <dl class="facts">
+                <div><dt>Company name</dt><dd>{{ c.name }}</dd></div>
+                <div><dt>{{ c.registrationType }} number</dt><dd>{{ c.registrationNo }}</dd></div>
+                <div><dt>Registration document</dt><dd>@if (c.documentFile) { <button class="link" type="button" (click)="open(c)">Open PDF</button> } @else { None }</dd></div>
+                @if (c.status !== 'Approved') { <div><dt>Website</dt><dd>{{ c.website || 'Not given' }}</dd></div> }
+              </dl>
+              @if (c.status === 'Approved') {
+                <form class="stack" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+                  <app-field label="Website"><input appInput type="url" formControlName="website" /></app-field>
+                  <div class="row"><button class="btn" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save website' }}</button></div>
+                </form>
+              }
+            </div>
+          </app-panel>
+          <app-panel heading="Need another change?">
+            <p class="muted">Company name and registration details are locked after {{ c.status === 'Approved' ? 'approval' : 'this decision' }}. Contact the Internship Office to correct them.</p>
+          </app-panel>
+        </div>
+      }
+
+      <app-panel heading="Your details">
+        <dl class="facts">
+          <div><dt>Full name</dt><dd>{{ c.contact?.name }}</dd></div>
+          <div><dt>Job title</dt><dd>{{ c.contact?.designation }}</dd></div>
+          <div><dt>Phone number</dt><dd>{{ c.contact?.phone }}</dd></div>
+          <div><dt>Work email</dt><dd>{{ c.contact?.email }}</dd></div>
+        </dl>
+      </app-panel>
     }
-  `
+  `,
+  providers: [DatePipe]
 })
 export class CompanyProfile implements OnInit {
   private readonly companies = inject(CompanyService);
   private readonly files = inject(FileService);
-  protected readonly errorText = errorText;
-  protected readonly statusText = companyStatusText;
+  private readonly datePipe = inject(DatePipe);
   protected readonly company = signal<Company | null>(null);
   protected readonly loading = signal(false);
   protected readonly loadError = signal('');
   protected readonly saving = signal(false);
   protected readonly saved = signal('');
   protected readonly error = signal('');
+  protected readonly status = computed(() => companyStatusText[this.company()!.status]);
+  protected readonly needsReply = computed(() => this.company()?.status === 'More info needed');
   protected readonly canEditAll = computed(() => ['Pending review', 'More info needed'].includes(this.company()?.status ?? ''));
+  protected readonly intro = computed(() => {
+    const company = this.company();
+    if (!company) return '';
+    if (company.status !== 'Approved') return this.canEditAll() ? 'You can post vacancies once your company is approved.' : '';
+    return `Approved by the Internship Office on ${this.datePipe.transform(company.reviewHistory.at(-1)?.at, 'd MMMM y')}`;
+  });
   protected readonly form = inject(NonNullableFormBuilder).group({
     name: ['', Validators.required],
-    registrationType: ['', Validators.required],
+    registrationType: 'SECP' as 'SECP' | 'NTN',
     registrationNo: ['', Validators.required],
-    website: [''],
-    reply: [''],
+    website: '',
+    reply: '',
     document: new FormControl<File | null>(null)
   });
 
@@ -123,12 +141,6 @@ export class CompanyProfile implements OnInit {
     this.company.set(company);
     const { name, registrationType, registrationNo, website = '' } = company;
     this.form.reset({ name, registrationType, registrationNo, website, reply: '', document: null });
-    this.form.enable();
-    if (company.status === 'Approved') {
-      for (const field of ['name', 'registrationType', 'registrationNo'] as const) this.form.controls[field].disable();
-    } else if (!this.canEditAll()) {
-      this.form.disable();
-    }
   }
 
   protected submit(): void {
@@ -138,10 +150,11 @@ export class CompanyProfile implements OnInit {
     this.saving.set(true);
     this.saved.set('');
     this.error.set('');
-    this.companies.update(company._id, toFormData(this.form.getRawValue())).subscribe({
+    const values = this.form.getRawValue();
+    this.companies.update(company._id, toFormData({ ...values, website: fullAddress(values.website) })).subscribe({
       next: (updated) => {
         this.saving.set(false);
-        this.saved.set(company.status === 'More info needed' ? 'Your company was sent back for review.' : 'Your changes were saved.');
+        this.saved.set(company.status === 'More info needed' ? 'Your profile was sent for review.' : 'Your changes were saved.');
         this.show(updated);
       },
       error: (error: ApiError) => {
@@ -152,8 +165,8 @@ export class CompanyProfile implements OnInit {
     });
   }
 
-  protected download(company: Company): void {
-    this.files.download(company.documentFile!, `${company.name}.pdf`).subscribe({
+  protected open(company: Company): void {
+    this.files.open(company.documentFile!, `${company.name}.pdf`).subscribe({
       error: (error: ApiError) => this.error.set(error.message)
     });
   }

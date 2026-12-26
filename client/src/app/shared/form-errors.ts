@@ -1,26 +1,40 @@
-import { AbstractControl, FormGroup } from '@angular/forms';
+import { AbstractControl, FormGroup, ValidationErrors } from '@angular/forms';
 import { ApiError } from '../core/api.service';
 
-/** Text to show beside a field. */
-export function errorText(control: AbstractControl | null): string {
+/** Angular's own email rule accepts "student@example", but the API needs a full domain. */
+export function fullEmail(control: AbstractControl): ValidationErrors | null {
+  return !control.value || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(control.value.trim()) ? null : { email: true };
+}
+
+/** Text to show under a field. It says how to fix the problem. */
+export function errorText(control: AbstractControl | null, messages: Record<string, string> = {}): string {
   const errors = control?.errors;
   if (!errors) return '';
   if (errors['server']) return errors['server'];
-  if (errors['required'] || errors['requiredTrue']) return 'This field is required';
-  if (errors['email']) return 'Enter a valid email';
-  if (errors['minlength']) return `Use at least ${errors['minlength'].requiredLength} characters`;
-  if (errors['maxlength']) return `Use at most ${errors['maxlength'].requiredLength} characters`;
-  if (errors['min']) return `The smallest value is ${errors['min'].min}`;
-  if (errors['max']) return `The largest value is ${errors['max'].max}`;
-  return 'Check this value';
+  const rule = Object.keys(errors)[0];
+  if (messages[rule]) return messages[rule];
+  switch (rule) {
+    case 'required': return 'Fill in this field.';
+    case 'email': return 'This email looks incomplete. Check the part after the @.';
+    case 'min': return `Enter ${errors['min'].min} or more.`;
+    case 'max': return `Enter ${errors['max'].max} or less.`;
+    default: return 'Check this value.';
+  }
 }
 
-/** Puts the API's field messages beside the matching fields. They clear when the person types. */
+/** Puts the API's field messages under the matching fields. They clear when the person types. */
 export function showServerErrors(form: FormGroup, error: ApiError): void {
   for (const [field, message] of Object.entries(error.fields)) {
     form.get(field)?.setErrors({ server: message });
   }
   form.markAllAsTouched();
+}
+
+/** For example "Fix the 2 fields marked in red." Empty when nothing is wrong. */
+export function fixFieldsText(form: FormGroup): string {
+  const count = Object.values(form.controls).filter((control) => control.invalid).length;
+  if (!count) return '';
+  return count === 1 ? 'Fix the field marked in red.' : `Fix the ${count} fields marked in red.`;
 }
 
 /** Copies form values into FormData, which is needed when a file is sent too. */
@@ -31,4 +45,10 @@ export function toFormData(values: Record<string, unknown>): FormData {
     else if (value !== null && value !== undefined) data.append(key, String(value));
   }
   return data;
+}
+
+/** People often type "company.com", but the API needs the full address. */
+export function fullAddress(website: string): string {
+  const value = website.trim();
+  return !value || /^https?:\/\//i.test(value) ? value : `https://${value}`;
 }

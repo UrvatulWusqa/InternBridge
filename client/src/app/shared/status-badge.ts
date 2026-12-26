@@ -1,23 +1,31 @@
 import { Component, computed, input } from '@angular/core';
 
-const tones: Record<string, string> = {
-  Approved: 'good', Accepted: 'good', Rejected: 'bad', Suspended: 'bad',
-  'More info needed': 'warn', 'Pending review': 'info', Invited: 'info'
+export type Tone = 'good' | 'warn' | 'bad' | 'info' | 'neutral';
+
+const tones: Record<string, Tone> = {
+  Approved: 'good', Accepted: 'good', 'Signed up': 'good', Confirmed: 'good',
+  'Pending review': 'warn', 'More info needed': 'warn', 'Not eligible yet': 'warn',
+  Rejected: 'bad', Suspended: 'bad',
+  Waiting: 'info'
 };
 
+/** A status in words, with a colour that supports it. */
 @Component({
   selector: 'app-status-badge',
-  template: `<span [class]="tone()">{{ status() }}</span>`,
+  template: `<span [class]="shownTone()">{{ status() }}</span>`,
   styles: `
-    span { display: inline-block; padding: 2px 10px; border-radius: 6px; font-size: 13px; font-weight: 500;
-      white-space: nowrap; background: #e9edf3; color: var(--muted); }
+    :host { display: inline-flex; }
+    span { padding: 3px 10px; border-radius: 6px; font-size: 14px; font-weight: 600; white-space: nowrap; }
     .good { background: var(--good-bg); color: var(--good); }
     .warn { background: var(--warn-bg); color: var(--warn); }
     .bad { background: var(--bad-bg); color: var(--bad); }
     .info { background: var(--info-bg); color: var(--info); }
+    .neutral { background: var(--neutral-bg); color: var(--neutral); }
   `
 })
 export class StatusBadge {
   readonly status = input.required<string>();
-  protected readonly tone = computed(() => tones[this.status()] ?? '');
+  /** Only for text that is not a known status, such as "12 updated". */
+  readonly tone = input<Tone>();
+  protected readonly shownTone = computed(() => this.tone() ?? tones[this.status()] ?? 'neutral');
 }

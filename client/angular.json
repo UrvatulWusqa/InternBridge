@@ -2,7 +2,8 @@
   "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
   "version": 1,
   "cli": {
-    "packageManager": "npm"
+    "packageManager": "npm",
+    "analytics": "071880f0-af9b-4913-95de-b7eb8cb4a5f4"
   },
   "newProjectRoot": "projects",
   "projects": {
@@ -30,10 +31,10 @@
               }
             ],
             "styles": [
-              "@fontsource/roboto/400.css",
-              "@fontsource/roboto/500.css",
-              "@fontsource/roboto/700.css",
-              "material-icons/iconfont/filled.css",
+              "@fontsource/figtree/400.css",
+              "@fontsource/figtree/500.css",
+              "@fontsource/figtree/600.css",
+              "@fontsource/figtree/700.css",
               "src/styles.scss"
             ]
           },

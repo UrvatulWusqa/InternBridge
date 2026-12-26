@@ -1,16 +1,24 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { AuthService } from '../core/auth.service';
+import { firstName } from '../shared/greeting';
+import { PageHeader } from '../shared/page-header';
+import { Panel } from '../shared/panel';
+import { Steps } from '../shared/steps';
 
 @Component({
+  imports: [PageHeader, Panel, Steps],
   template: `
-    <h1>Welcome, {{ auth.user()?.name }}</h1>
-    <p class="page-intro">Your account is confirmed for {{ auth.user()?.registrationNo }}.</p>
-    <section class="panel">
-      <h2>What comes next</h2>
-      <p>Vacancies and self-arranged placement requests are not open yet. They will appear here.</p>
-    </section>
+    <app-page-header [heading]="'Welcome back, ' + name()" [intro]="auth.user()?.registrationNo ?? ''" />
+    <app-panel heading="Internship progress">
+      <div class="stack">
+        <app-steps label="Internship progress" [current]="-1"
+          [steps]="['Approved', 'Supervisor assigned', 'Agreement', 'Active', 'Documents due', 'Evaluation', 'Result']" />
+        <p class="small">You have no internship yet. Vacancies and self-arranged requests will open here.</p>
+      </div>
+    </app-panel>
   `
 })
 export class StudentDashboard {
   protected readonly auth = inject(AuthService);
+  protected readonly name = computed(() => firstName(this.auth.user()?.name));
 }

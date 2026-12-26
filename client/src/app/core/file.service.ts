@@ -6,17 +6,22 @@ import { ApiService } from './api.service';
 export class FileService {
   private readonly api = inject(ApiService);
 
-  /** A plain link cannot carry the login token, so fetch the file and then save it. */
-  download(id: string, filename: string): Observable<Blob> {
+  /** A plain link cannot carry the login token, so fetch the PDF first and then show it in a new tab. */
+  open(id: string, filename: string): Observable<Blob> {
     return this.api.file(id).pipe(
       tap((blob) => {
         const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = filename;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        // Save the file instead if the browser blocks the new tab.
+        if (!window.open(url, '_blank')) saveAs(url, filename);
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
       })
     );
   }
+}
+
+export function saveAs(url: string, filename: string): void {
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
 }

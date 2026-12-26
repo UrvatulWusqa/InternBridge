@@ -1,20 +1,21 @@
 import { Component, input, output } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 
 /** The loading, error and empty messages that every list needs. */
 @Component({
   selector: 'app-list-state',
-  imports: [MatButtonModule, MatProgressBarModule],
+  imports: [MatProgressBarModule],
   template: `
     @if (loading()) {
       <mat-progress-bar mode="indeterminate" aria-label="Loading" />
     } @else if (error()) {
-      <div class="notice bad" role="alert">{{ error() }} <button mat-button type="button" (click)="retry.emit()">Try again</button></div>
+      <div class="pad"><div class="notice bad" role="alert">{{ error() }} <button class="link" type="button" (click)="retry.emit()">Try again</button></div></div>
     } @else if (empty()) {
-      <p class="muted">{{ emptyText() }}</p>
+      <p class="pad muted">{{ emptyText() }}</p>
     }
-  `
+  `,
+  // Takes no space, not even a gap, when there is nothing to say.
+  styles: `:host(:empty) { display: none; } .pad { padding: 20px; }`
 })
 export class ListState {
   readonly loading = input(false);

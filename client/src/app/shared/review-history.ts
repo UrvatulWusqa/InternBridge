@@ -9,16 +9,17 @@ import { ReviewEntry } from '../core/models';
     <ol>
       @for (entry of entries(); track entry.at) {
         <li>
-          <strong>{{ entry.to }}</strong> <span class="muted">{{ entry.at | date }}</span>
-          @if (entry.comment) { <p class="wrap">{{ entry.comment }}</p> }
+          <strong>{{ entry.to }}</strong>
+          <div class="small">{{ entry.at | date }}</div>
+          @if (entry.comment) { <p>{{ entry.comment }}</p> }
         </li>
       } @empty { <li class="muted">No decisions yet.</li> }
     </ol>
   `,
   styles: `
-    ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-    strong { font-weight: 500; margin-right: 8px; }
-    p { margin: 2px 0 0; white-space: pre-line; }
+    ol { list-style: none; padding: 0; display: grid; gap: 14px; }
+    strong { font-weight: 600; }
+    p { white-space: pre-line; overflow-wrap: anywhere; }
   `
 })
 export class ReviewHistory {

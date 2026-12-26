@@ -43,3 +43,11 @@ Answers given after the development guide was written. Where this file and the g
 - After approval a recruiter can change only the website, because the officer checked the other details.
 - A recruiter sign-up that was never verified is removed when someone signs up again with the same email or company number, once its email link has expired. Otherwise a mistyped email would block the company forever.
 - The login is kept in the browser tab's session storage. Closing the tab signs the person out, and four roles can be open in four tabs.
+
+## Screen design
+
+- Every screen follows `docs/mockups/`, using the shared styles in `client/src/styles.scss` and the components in `client/src/app/shared/`. Desktop only.
+- Names and numbers in the mockups are sample data. If a mockup conflicts with the guide or this file, the guide and this file win.
+- Menu items, dashboard cards and "Forgot your password?" appear only in the phase that builds them, so no link leads nowhere.
+- The company website stays optional.
+- The officer still confirms a permanent rejection in a dialog, which the mockups do not show.

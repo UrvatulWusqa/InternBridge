@@ -1,92 +1,73 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '../core/auth.service';
 import { Role } from '../core/models';
 
-interface MenuItem { label: string; icon: string; path: string }
+interface Area { name: string; menu: { label: string; path: string }[] }
 
-const menus: Record<Role, MenuItem[]> = {
-  student: [{ label: 'Dashboard', icon: 'home', path: '/student' }],
-  recruiter: [
-    { label: 'Dashboard', icon: 'home', path: '/recruiter' },
-    { label: 'Company profile', icon: 'business', path: '/recruiter/company' }
-  ],
-  faculty: [{ label: 'Dashboard', icon: 'home', path: '/faculty' }],
-  officer: [
-    { label: 'Dashboard', icon: 'home', path: '/officer' },
-    { label: 'Student list', icon: 'groups', path: '/officer/students' },
-    { label: 'Companies', icon: 'business', path: '/officer/companies' },
-    { label: 'Faculty invitations', icon: 'mail', path: '/officer/invitations' }
-  ]
-};
-
-const roleNames: Record<Role, string> = {
-  student: 'Student', recruiter: 'Recruiter', faculty: 'Faculty supervisor', officer: 'Placement officer'
+/** The side menu of each role. Later phases add their screens here, so that no link leads nowhere. */
+const areas: Record<Role, Area> = {
+  student: { name: 'Student', menu: [{ label: 'Dashboard', path: '/student' }] },
+  recruiter: {
+    name: 'Company',
+    menu: [{ label: 'Dashboard', path: '/recruiter' }, { label: 'Company profile', path: '/recruiter/company' }]
+  },
+  faculty: { name: 'Faculty supervisor', menu: [{ label: 'My interns', path: '/faculty' }] },
+  officer: {
+    name: 'Internship Office',
+    menu: [
+      { label: 'Dashboard', path: '/officer' },
+      { label: 'Student list', path: '/officer/students' },
+      { label: 'Companies', path: '/officer/companies' },
+      { label: 'Invitations', path: '/officer/invitations' }
+    ]
+  }
 };
 
 @Component({
   selector: 'app-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatButtonModule, MatIconModule],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive],
   template: `
-    <header>
-      <button class="menu-button" type="button" (click)="open.set(!open())" [attr.aria-expanded]="open()" aria-label="Menu">
-        <mat-icon>{{ open() ? 'close' : 'menu' }}</mat-icon>
-      </button>
-      <span class="brand">InternBridge</span>
-    </header>
-    <nav [class.open]="open()" aria-label="Main">
-      <span class="brand">InternBridge</span>
-      @for (item of menu(); track item.path) {
-        <a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: isHome(item.path) }"
-          ariaCurrentWhenActive="page" (click)="open.set(false)">
-          <mat-icon>{{ item.icon }}</mat-icon>{{ item.label }}
-        </a>
-      }
-      @if (auth.user(); as user) {
-        <div class="account">
-          <strong>{{ user.name }}</strong>
-          <span>{{ roleNames[user.role] }}</span>
-          <button type="button" (click)="auth.logout()"><mat-icon>logout</mat-icon>Sign out</button>
-        </div>
-      }
-    </nav>
+    <aside>
+      <div class="top"><div class="brand">InternBridge</div><div class="area">{{ area()?.name }}</div></div>
+      <nav aria-label="Main">
+        @for (item of area()?.menu; track item.path) {
+          <a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: isHome(item.path) }"
+            ariaCurrentWhenActive="page">{{ item.label }}</a>
+        }
+      </nav>
+      <div class="account"><div class="name" [title]="accountName()">{{ accountName() }}</div><button type="button" (click)="auth.logout()">Sign out</button></div>
+    </aside>
     <main><router-outlet /></main>
   `,
   styles: `
-    :host { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100dvh; }
-    header { display: none; }
-    nav { background: var(--ink); color: #c3cfe2; display: flex; flex-direction: column; gap: 2px; padding: 24px 12px;
-      position: sticky; top: 0; height: 100dvh; overflow-y: auto; }
-    .brand { color: #fff; font-size: 20px; font-weight: 500; }
-    nav .brand { padding: 0 12px 20px; }
-    a, .account button { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; color: inherit;
-      text-decoration: none; }
-    a:hover, .account button:hover { background: #20334f; color: #fff; }
-    a.active { background: #2b4367; color: #fff; }
-    a:focus-visible, button:focus-visible { outline: 2px solid #9cc4ff; outline-offset: -2px; }
-    .account { margin-top: auto; padding-top: 24px; display: grid; }
-    .account strong { color: #fff; font-weight: 500; padding: 0 12px; overflow-wrap: anywhere; }
-    .account span { padding: 0 12px 8px; font-size: 13px; }
-    .account button, .menu-button { background: none; border: 0; font: inherit; cursor: pointer; }
-    main { padding: 32px clamp(16px, 4vw, 48px); max-width: 1200px; width: 100%; }
-    @media (max-width: 860px) {
-      :host { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-      header { display: flex; align-items: center; gap: 8px; background: var(--ink); padding: 8px 12px; position: sticky; top: 0; z-index: 3; }
-      .menu-button { color: #fff; padding: 8px; display: grid; }
-      nav { display: none; position: fixed; inset: 56px 0 0 0; height: auto; z-index: 2; padding-top: 12px; }
-      nav.open { display: flex; }
-      nav .brand { display: none; }
-      main { padding-top: 24px; }
-    }
+    :host { display: grid; grid-template-columns: 233px minmax(0, 1fr); min-height: 100vh; }
+    aside { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 28px 16px; background: var(--panel-dark); color: #fff;
+      display: flex; flex-direction: column; gap: 28px; }
+    .top { padding: 0 14px; }
+    .brand { font-size: 22px; font-weight: 700; }
+    .area { color: var(--dark-muted); font-size: 15px; }
+    nav { display: flex; flex-direction: column; gap: 4px; }
+    nav a { min-height: 44px; padding: 0 14px; display: flex; align-items: center; border-radius: 8px; color: #fff; text-decoration: none; font-weight: 500; }
+    nav a:hover { background: #1b5664; }
+    nav a.active { background: var(--menu-active); font-weight: 700; }
+    .account { margin-top: auto; padding: 16px 14px 0; border-top: 1px solid var(--dark-line); }
+    .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+    .account button { min-height: 44px; padding: 0; border: 0; background: none; color: #fff; font: inherit; text-decoration: underline; cursor: pointer; }
+    aside :focus-visible { outline-color: #fff; }
+    main { min-width: 0; padding: 36px 40px 48px; }
+    /* Every page is a column of sections with the same gap. */
+    main ::ng-deep > router-outlet + * { display: flex; flex-direction: column; gap: 24px; }
   `
 })
 export class Layout {
   protected readonly auth = inject(AuthService);
-  protected readonly roleNames = roleNames;
-  protected readonly open = signal(false);
-  protected readonly menu = computed(() => (this.auth.user() ? menus[this.auth.user()!.role] : []));
+  protected readonly area = computed(() => (this.auth.user() ? areas[this.auth.user()!.role] : null));
+  protected readonly accountName = computed(() => {
+    const user = this.auth.user();
+    if (user?.role === 'officer') return user.email;
+    return user?.company?.name ?? user?.name;
+  });
 
   /** "/officer" also starts every other officer address, so the dashboard link needs an exact match. */
   protected isHome(path: string): boolean {

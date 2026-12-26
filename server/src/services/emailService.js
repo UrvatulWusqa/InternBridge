@@ -17,7 +17,10 @@ async function sendEmail({ to, subject, text, link, linkLabel }) {
     return true;
   }
 
-  const button = link ? `<p><a href="${escapeHtml(link)}">${escapeHtml(linkLabel)}</a></p>` : '';
+  // Written like a plain letter. Buttons and pictures make mail apps treat a message as advertising.
+  const linkLine = link
+    ? `<p>${escapeHtml(linkLabel)}:<br><a href="${escapeHtml(link)}">${escapeHtml(link)}</a></p>`
+    : '';
   try {
     const response = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
@@ -26,7 +29,7 @@ async function sendEmail({ to, subject, text, link, linkLabel }) {
         sender: { name: 'InternBridge', email: env.emailFrom },
         to: [{ email: to }],
         subject,
-        htmlContent: `<p>${escapeHtml(text)}</p>${button}`
+        htmlContent: `<html><body><p>${escapeHtml(text)}</p>${linkLine}<p>Internship Office<br>COMSATS Department of Computer Science</p></body></html>`
       }),
       signal: AbortSignal.timeout(10000)
     });

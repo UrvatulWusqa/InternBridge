@@ -1,16 +1,13 @@
-import { Component, inject } from '@angular/core';
-import { AuthService } from '../core/auth.service';
+import { Component } from '@angular/core';
+import { ListState } from '../shared/list-state';
+import { PageHeader } from '../shared/page-header';
+import { Panel } from '../shared/panel';
 
 @Component({
+  imports: [ListState, PageHeader, Panel],
   template: `
-    <h1>Welcome, {{ auth.user()?.name }}</h1>
-    <p class="page-intro">You supervise the interns that the Internship Office assigns to you.</p>
-    <section class="panel">
-      <h2>Assigned interns</h2>
-      <p class="muted">No interns are assigned to you yet.</p>
-    </section>
+    <app-page-header heading="My interns" intro="Interns appear here when the Internship Office assigns them to you." />
+    <app-panel [flush]="true"><app-list-state [empty]="true" emptyText="No interns are assigned to you yet." /></app-panel>
   `
 })
-export class FacultyDashboard {
-  protected readonly auth = inject(AuthService);
-}
+export class FacultyDashboard {}

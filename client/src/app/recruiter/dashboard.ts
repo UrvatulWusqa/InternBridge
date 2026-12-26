@@ -1,27 +1,26 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { MatButtonModule } from '@angular/material/button';
+import { Component, OnInit, computed, inject } from '@angular/core';
 import { AuthService } from '../core/auth.service';
-import { StatusBadge } from '../shared/status-badge';
+import { firstName, greeting } from '../shared/greeting';
+import { NextTask } from '../shared/next-task';
+import { PageHeader } from '../shared/page-header';
 import { companyStatusText } from './company-status-text';
 
 @Component({
-  imports: [RouterLink, MatButtonModule, StatusBadge],
+  imports: [NextTask, PageHeader],
   template: `
-    <h1>Welcome, {{ auth.user()?.name }}</h1>
-    @if (auth.user()?.company; as company) {
-      <p class="page-intro">{{ company.name }}</p>
-      <section class="panel">
-        <h2>Company status <app-status-badge [status]="company.status" /></h2>
-        <p>{{ statusText[company.status] }}</p>
-        <a mat-stroked-button routerLink="/recruiter/company">Open company profile</a>
-      </section>
+    <app-page-header [heading]="heading()" [intro]="auth.user()?.company?.name ?? ''" />
+    @if (status(); as s) {
+      <app-next-task [heading]="s.title.slice(0, -1)" [text]="s.text" link="/recruiter/company" [action]="s.action" />
     }
   `
 })
 export class RecruiterDashboard implements OnInit {
   protected readonly auth = inject(AuthService);
-  protected readonly statusText = companyStatusText;
+  protected readonly heading = computed(() => `${greeting()}, ${firstName(this.auth.user()?.name)}`);
+  protected readonly status = computed(() => {
+    const company = this.auth.user()?.company;
+    return company ? companyStatusText[company.status] : null;
+  });
 
   /** The officer may have changed the status since this person signed in. */
   ngOnInit(): void {

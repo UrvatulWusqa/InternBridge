@@ -5,8 +5,9 @@ import { PublicPage } from '../shared/public-page';
 @Component({
   imports: [PublicPage, RouterLink],
   template: `
-    <app-public-page heading="Page not found" intro="This address does not exist.">
-      <a routerLink="/login">Go to the sign-in page</a>
+    <app-public-page>
+      <div class="stack" style="gap: 6px"><h1>Page not found</h1><div class="muted">This address does not exist.</div></div>
+      <a class="btn" routerLink="/login">Go to sign in</a>
     </app-public-page>
   `
 })

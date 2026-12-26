@@ -1,75 +1,88 @@
 import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { ApiError } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { SentEmail } from '../core/models';
-import { errorText, showServerErrors } from '../shared/form-errors';
+import { AsideNote, AsideNotes } from '../shared/aside-notes';
+import { Field, InputDirective, PasswordField } from '../shared/field';
+import { fixFieldsText, fullEmail, showServerErrors } from '../shared/form-errors';
 import { PublicPage } from '../shared/public-page';
-import { CheckInbox } from './check-inbox';
+import { CheckEmail } from './check-email';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, PublicPage, CheckInbox],
+  imports: [ReactiveFormsModule, RouterLink, AsideNotes, Field, InputDirective, PasswordField, PublicPage, CheckEmail],
   template: `
-    <app-public-page heading="Student sign-up"
-      intro="Use the registration number and university email that the Internship Office has on its list. You need four completed semesters and a CGPA of 2.0.">
-      @if (result(); as done) {
-        <app-check-inbox [result]="done" />
-      } @else {
-        @if (error()) { <div class="notice bad" role="alert">{{ error() }}</div> }
-        <form class="form" [formGroup]="form" (ngSubmit)="submit()">
-          <mat-form-field>
-            <mat-label>Registration number</mat-label>
-            <input matInput formControlName="registrationNo" placeholder="FA23-BCS-001" autocomplete="off" />
-            <mat-error>{{ errorText(form.controls.registrationNo) }}</mat-error>
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>University email</mat-label>
-            <input matInput type="email" formControlName="email" autocomplete="username" />
-            <mat-error>{{ errorText(form.controls.email) }}</mat-error>
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>Password</mat-label>
-            <input matInput type="password" formControlName="password" autocomplete="new-password" />
-            <mat-hint>At least 8 characters</mat-hint>
-            <mat-error>{{ errorText(form.controls.password) }}</mat-error>
-          </mat-form-field>
-          <div class="actions">
-            <button mat-flat-button type="submit" [disabled]="saving()">{{ saving() ? 'Creating account…' : 'Create account' }}</button>
-            <a routerLink="/login">I already have an account</a>
-          </div>
+    @if (result(); as done) {
+      <app-check-email [result]="done" />
+    } @else {
+      <app-public-page>
+        <app-aside-notes aside heading="Before you start" [notes]="notes" />
+        <div class="stack" style="gap: 6px">
+          <h1>Student sign up</h1>
+          <div class="muted">All three fields are required. We take your name and program from the student list.</div>
+        </div>
+        @if (problem(); as p) { <div class="notice bad" role="alert"><strong>{{ p.title }}</strong> {{ p.text }}</div> }
+        <form class="stack" style="gap: 22px" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <app-field label="Registration number" hint="For example, FA23-BCS-001" [messages]="{ required: 'Enter your registration number.' }">
+            <input appInput formControlName="registrationNo" autocomplete="off" autocapitalize="characters" />
+          </app-field>
+          <app-field label="University email" [messages]="{ required: 'Enter your university email.' }">
+            <input appInput type="email" formControlName="email" autocomplete="email" />
+          </app-field>
+          <app-password-field label="Create a password" [isNew]="true" formControlName="password" />
+          <button class="btn btn-large" type="submit" [disabled]="saving()">{{ saving() ? 'Creating account…' : 'Create account' }}</button>
         </form>
-      }
-    </app-public-page>
-  `
+        <div class="muted">Already have an account? <a routerLink="/login"><b>Sign in</b></a><br />
+          Signing up for a company? <a routerLink="/sign-up/recruiter"><b>Go to company sign up</b></a></div>
+      </app-public-page>
+    }
+  `,
+  styles: `b { font-weight: 600; }`
 })
 export class StudentSignUp {
   private readonly auth = inject(AuthService);
-  protected readonly errorText = errorText;
   protected readonly saving = signal(false);
-  protected readonly error = signal('');
+  protected readonly problem = signal<{ title: string; text: string } | null>(null);
   protected readonly result = signal<SentEmail | null>(null);
+  protected readonly notes: AsideNote[] = [
+    { title: 'Your registration number', text: 'It is printed on your student card.' },
+    { title: 'Your university email', text: 'You need to open it to confirm your account.' },
+    { title: 'Who can sign up', line: true,
+      text: 'Students on the Internship Office list with at least four completed semesters and a CGPA of 2.0 or higher.' }
+  ];
   protected readonly form = inject(NonNullableFormBuilder).group({
     registrationNo: ['', Validators.required],
-    email: ['', [Validators.required, Validators.email]],
+    email: ['', [Validators.required, fullEmail]],
     password: ['', [Validators.required, Validators.minLength(8)]]
   });
 
   protected submit(): void {
     this.form.markAllAsTouched();
-    if (this.form.invalid || this.saving()) return;
+    this.problem.set(null);
+    if (this.form.invalid) return this.showFieldProblem();
+    if (this.saving()) return;
     this.saving.set(true);
-    this.error.set('');
     this.auth.registerStudent(this.form.getRawValue()).subscribe({
       next: (result) => this.result.set(result),
       error: (error: ApiError) => {
         this.saving.set(false);
-        this.error.set(error.message);
         showServerErrors(this.form, error);
+        if (error.code === 'NOT_ON_LIST') {
+          this.problem.set({
+            title: "These details don't match the student list.",
+            text: 'Check your registration number and email. If both are right, contact the Internship Office.'
+          });
+        } else if (error.code === 'INVALID_INPUT') {
+          this.showFieldProblem();
+        } else {
+          this.problem.set({ title: 'Your account is not created yet.', text: `${error.message}.` });
+        }
       }
     });
+  }
+
+  private showFieldProblem(): void {
+    this.problem.set({ title: 'Your account is not created yet.', text: fixFieldsText(this.form) });
   }
 }
