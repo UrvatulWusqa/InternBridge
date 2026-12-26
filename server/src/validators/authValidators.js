@@ -1,5 +1,6 @@
 const { body } = require('express-validator');
-const { REGISTRATION_TYPES } = require('../config/constants');
+const { REGISTRATION_TYPES, STUDENT_EMAIL_DOMAIN } = require('../config/constants');
+const { cleanRegistrationNo, isRegistrationNo, emailOf, isStudentEmail } = require('../services/studentIdService');
 
 const text = (field, label, max = 100) =>
   body(field).isString().withMessage(`${label} is required`).bail().trim()
@@ -36,9 +37,15 @@ module.exports = {
   text, website, companyRegistration, email, phone,
   registerStudent: [
     body('registrationNo').isString().withMessage('Registration number is required').bail()
-      .customSanitizer((value) => value.toUpperCase().replace(/\s+/g, ''))
-      .matches(/^[A-Z0-9/-]{5,30}$/).withMessage('Enter a valid registration number'),
-    email(), password()
+      .customSanitizer(cleanRegistrationNo)
+      .custom(isRegistrationNo).withMessage('Enter it like FA23-BCS-101'),
+    email().bail().custom((value, { req }) => {
+      const number = req.body.registrationNo;
+      const known = typeof number === 'string' && isRegistrationNo(number);
+      if (known ? isStudentEmail(value, number) : value.endsWith(`@${STUDENT_EMAIL_DOMAIN}`)) return true;
+      throw new Error(`Use your university email, such as ${emailOf(known ? number : 'FA23-BCS-101')}`);
+    }),
+    password()
   ],
   registerRecruiter: [
     email(), password(), text('name', 'Your name'), text('designation', 'Designation'),

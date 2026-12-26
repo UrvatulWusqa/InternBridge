@@ -15,7 +15,7 @@ import { Panel } from '../shared/panel';
 import { StatusBadge } from '../shared/status-badge';
 
 const EXAMPLE = 'Registration no.,Name,University email,Program,Completed semesters,CGPA\r\n' +
-  'FA23-BCS-001,Example Student,student@example.edu,BS Computer Science,6,3.2\r\n';
+  'FA23-BCS-001,Example Student,FA23-BCS-001@isbstudent.comsats.edu.pk,BS Computer Science,6,3.2\r\n';
 
 @Component({
   imports: [ReactiveFormsModule, MatPaginatorModule, Field, InputDirective, FileUpload, ListState, PageHeader, Panel, StatusBadge],
@@ -61,6 +61,7 @@ const EXAMPLE = 'Registration no.,Name,University email,Program,Completed semest
         <div class="stack">
           <p>A CSV file with these columns:</p>
           <ul><li>Registration number</li><li>Name</li><li>University email</li><li>Program</li><li>Completed semesters</li><li>CGPA</li></ul>
+          <p class="small">The email must be the registration number at the university's domain, such as FA23-BCS-001&#64;isbstudent.comsats.edu.pk.</p>
           <button class="link" type="button" (click)="downloadExample()">Download example file</button>
         </div>
       </app-panel>

@@ -65,7 +65,7 @@ async function officer(email = 'officer@test.example') {
 
 const listStudent = (overrides = {}) =>
   EligibleStudent.create({
-    registrationNo: 'FA23-BCS-001', name: 'Test Student', email: 'student@uni.example',
+    registrationNo: 'FA23-BCS-001', name: 'Test Student', email: 'fa23-bcs-001@isbstudent.comsats.edu.pk',
     program: 'BSCS', completedSemesters: 6, cgpa: 3.1, ...overrides
   });
 
@@ -123,7 +123,7 @@ const vacancy = async (token, overrides) =>
 
 // Students 1, 2, 3... with a finished profile.
 async function readyStudent(n = 1) {
-  const token = await student({ registrationNo: `FA23-BCS-00${n}`, name: `Student ${n}`, email: `student${n}@uni.example` });
+  const token = await student({ registrationNo: `FA23-BCS-00${n}`, name: `Student ${n}`, email: `fa23-bcs-00${n}@isbstudent.comsats.edu.pk` });
   await api.put('/api/profile').set(as(token))
     .send({ contact: '0300 0000000', preferredField: 'Web development', skills: ['Angular'] }).expect(200);
   await api.post('/api/profile/cv').set(as(token)).attach('cv', PDF, 'cv.pdf').expect(200);

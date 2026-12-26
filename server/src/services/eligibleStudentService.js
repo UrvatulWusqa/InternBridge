@@ -1,5 +1,6 @@
 const { parse } = require('csv-parse/sync');
 const EligibleStudent = require('../models/EligibleStudent');
+const { cleanRegistrationNo, isRegistrationNo, emailOf, isStudentEmail } = require('./studentIdService');
 const { badRequest } = require('./errors');
 
 const MAX_ROWS = 5000;
@@ -39,7 +40,7 @@ function readCsv(buffer) {
 
 function checkRow(record) {
   const row = {
-    registrationNo: (record.registrationNo || '').toUpperCase().replace(/\s+/g, ''),
+    registrationNo: cleanRegistrationNo(record.registrationNo || ''),
     name: record.name || '',
     email: (record.email || '').toLowerCase(),
     program: record.program || '',
@@ -47,9 +48,9 @@ function checkRow(record) {
     cgpa: /^\d(\.\d+)?$/.test(record.cgpa || '') ? Number(record.cgpa) : NaN
   };
   const problems = [];
-  if (!/^[A-Z0-9/-]{5,30}$/.test(row.registrationNo)) problems.push('invalid registration number');
+  if (!isRegistrationNo(row.registrationNo)) problems.push('the registration number must look like FA23-BCS-101');
+  else if (!isStudentEmail(row.email, row.registrationNo)) problems.push(`the email must be ${emailOf(row.registrationNo)}`);
   if (!row.name || row.name.length > 100) problems.push('missing or too long name');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) problems.push('invalid email');
   if (!row.program || row.program.length > 100) problems.push('missing or too long program');
   if (!(row.completedSemesters <= 16)) problems.push('completed semesters must be a whole number');
   if (!(row.cgpa <= 4)) problems.push('CGPA must be between 0 and 4');

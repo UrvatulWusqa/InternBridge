@@ -92,7 +92,7 @@ describe('platform placement', () => {
     await h.faculty(officer);
     await h.faculty(officer, 'second@uni.example');
     await FacultyProfile.updateOne({ user: await supervisorId() }, { maxInterns: 1 });
-    const student = (await h.readyStudent(2)) && (await User.findOne({ email: 'student2@uni.example' }));
+    const student = (await h.readyStudent(2)) && (await User.findOne({ email: 'fa23-bcs-002@isbstudent.comsats.edu.pk' }));
     await Internship.create({
       student: student._id, source: 'Platform', role: 'X', startDate: '2026-11-01', endDate: '2026-12-31',
       status: 'Active', facultySupervisor: await supervisorId()
@@ -197,7 +197,7 @@ describe('self-arranged placement', () => {
   test('wrong dates, the student\'s own email and a second request are refused', async () => {
     const student = await h.readyStudent();
     assert.ok((await send(student, { endDate: addDays(today(), 10 + 40) }).expect(400)).body.error.fields.endDate);
-    assert.ok((await send(student, { contactEmail: 'student1@uni.example' }).expect(400)).body.error.fields.contactEmail);
+    assert.ok((await send(student, { contactEmail: 'fa23-bcs-001@isbstudent.comsats.edu.pk' }).expect(400)).body.error.fields.contactEmail);
     assert.ok((await send(student, { startDate: '2027-02-31' }).expect(400)).body.error.fields.startDate);
     const both = await Promise.all([send(student), send(student)]);
     assert.deepEqual(both.map((r) => r.status).sort(), [201, 409]);

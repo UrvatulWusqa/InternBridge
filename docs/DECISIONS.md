@@ -113,3 +113,8 @@ Answers given after the development guide was written. Where this file and the g
 - **Demo accounts** end in ".example", so the server never sends email to them. Their password comes from `DEMO_PASSWORD` and is not in Git.
 - **The seeded internship** ended yesterday. Its last weekly log is missing, and its reflective summary is a draft, because the evaluation starts and the logs lock as soon as both final documents are in.
 - **A demo officer** on the live site can see real records too, like any officer. Keep `DEMO_PASSWORD` private.
+
+## Later changes
+
+- **Student email:** must be the student's own registration number at the university's domain, such as `FA23-BCS-101@isbstudent.comsats.edu.pk`. Capitals do not matter. This is checked at sign-up and for every row of the student list. The domain is in `server/src/config/constants.js` and in `client/src/app/shared/form-errors.ts`.
+- **Demo students** keep their ".example" addresses, because an invented number at the real domain could belong to a real student. The demo script adds them directly, so the rule does not apply to them.

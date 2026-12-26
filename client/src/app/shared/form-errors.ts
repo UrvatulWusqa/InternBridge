@@ -6,6 +6,23 @@ export function fullEmail(control: AbstractControl): ValidationErrors | null {
   return !control.value || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(control.value.trim()) ? null : { email: true };
 }
 
+const REGISTRATION_NO = /^[A-Z]{2}\d{2}-[A-Z]{2,5}-\d{3}$/i;
+export const STUDENT_EMAIL_DOMAIN = 'isbstudent.comsats.edu.pk';
+const compact = (value: string) => value.replace(/\s+/g, '');
+
+/** For example FA23-BCS-101, in small or capital letters. */
+export const registrationNumber = (control: AbstractControl): ValidationErrors | null =>
+  !control.value || REGISTRATION_NO.test(compact(control.value)) ? null : { registrationNo: true };
+
+/** The email must be the registration number in the same form, at the university's domain. */
+export function studentEmail(control: AbstractControl): ValidationErrors | null {
+  const number = compact(control.parent?.get('registrationNo')?.value ?? '').toLowerCase();
+  const email = control.value.trim().toLowerCase();
+  // Until the number itself is right, only the domain can be checked.
+  const right = REGISTRATION_NO.test(number) ? email === `${number}@${STUDENT_EMAIL_DOMAIN}` : email.endsWith(`@${STUDENT_EMAIL_DOMAIN}`);
+  return !email || right ? null : { studentEmail: true };
+}
+
 /** Text to show under a field. It says how to fix the problem. */
 export function errorText(control: AbstractControl | null, messages: Record<string, string> = {}): string {
   const errors = control?.errors;

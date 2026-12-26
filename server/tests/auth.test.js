@@ -14,7 +14,7 @@ const { api, as, PASSWORD } = h;
 h.useDatabase();
 
 const signUp = (body = {}) => api.post('/api/auth/register/student')
-  .send({ registrationNo: 'FA23-BCS-001', email: 'student@uni.example', password: PASSWORD, ...body });
+  .send({ registrationNo: 'FA23-BCS-001', email: 'fa23-bcs-001@isbstudent.comsats.edu.pk', password: PASSWORD, ...body });
 
 describe('student sign-up', () => {
   test('a student who is not on the list cannot sign up', async () => {
@@ -24,9 +24,19 @@ describe('student sign-up', () => {
   });
 
   test('the email must match the one on the list', async () => {
-    await h.listStudent();
-    const res = await signUp({ email: 'other@uni.example' }).expect(400);
+    await h.listStudent({ email: 'old@uni.example' });
+    const res = await signUp().expect(400);
     assert.equal(res.body.error.code, 'NOT_ON_LIST');
+  });
+
+  test('only the university email of the same registration number is accepted', async () => {
+    await h.listStudent();
+    for (const email of ['test@gmail.com', 'fa23-bcs-002@isbstudent.comsats.edu.pk', 'fa23-bcs-001@comsats.edu.pk', 'fa23-bcs-001@isbstudent.comsats.edu.pk.example']) {
+      const res = await signUp({ email }).expect(400);
+      assert.match(res.body.error.fields.email, /FA23-BCS-001@isbstudent/, email);
+    }
+    assert.ok((await signUp({ registrationNo: 'BCS-23-1' }).expect(400)).body.error.fields.registrationNo);
+    await signUp({ registrationNo: 'Fa23-bcs-001', email: 'FA23-Bcs-001@ISBstudent.comsats.edu.pk' }).expect(201);
   });
 
   test('semesters and CGPA are checked, and the limits themselves are allowed', async () => {
@@ -35,7 +45,7 @@ describe('student sign-up', () => {
     await EligibleStudent.updateOne({}, { completedSemesters: 4, cgpa: 1.99 });
     assert.equal((await signUp().expect(400)).body.error.code, 'NOT_ELIGIBLE');
     await EligibleStudent.updateOne({}, { cgpa: 2 });
-    await signUp({ registrationNo: 'fa23-bcs-001', email: 'Student@Uni.example' }).expect(201);
+    await signUp({ registrationNo: 'fa23-bcs-001', email: 'FA23-BCS-001@IsbStudent.comsats.edu.pk' }).expect(201);
   });
 
   test('the same student cannot sign up twice, even at the same moment', async () => {
@@ -57,7 +67,7 @@ describe('email links', () => {
   test('login works only after the email is verified', async () => {
     await h.listStudent();
     await signUp().expect(201);
-    const credentials = { email: 'student@uni.example', password: PASSWORD };
+    const credentials = { email: 'fa23-bcs-001@isbstudent.comsats.edu.pk', password: PASSWORD };
     assert.equal((await api.post('/api/auth/login').send(credentials).expect(403)).body.error.code, 'EMAIL_NOT_VERIFIED');
     await api.post('/api/auth/verify-email').send({ token: h.lastToken() }).expect(200);
     const res = await api.post('/api/auth/login').send(credentials).expect(200);
@@ -83,7 +93,7 @@ describe('email links', () => {
     await h.listStudent();
     await signUp();
     const old = h.lastToken();
-    const known = await api.post('/api/auth/resend-verification').send({ email: 'student@uni.example' }).expect(200);
+    const known = await api.post('/api/auth/resend-verification').send({ email: 'fa23-bcs-001@isbstudent.comsats.edu.pk' }).expect(200);
     const unknown = await api.post('/api/auth/resend-verification').send({ email: 'nobody@uni.example' }).expect(200);
     assert.deepEqual(known.body, unknown.body);
     assert.equal(h.outbox.length, 2);

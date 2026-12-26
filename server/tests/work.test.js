@@ -58,7 +58,7 @@ describe('weekly logs', () => {
     assert.equal((await put().expect(409)).body.error.code, 'LOCKED');
     await review(i.faculty, 'logs', id, 'Changes asked').expect(400);
     await review(i.faculty, 'logs', id, 'Changes asked', 'Add detail').expect(200);
-    assert.equal(h.outbox.at(-1).to, 'student1@uni.example');
+    assert.equal(h.outbox.at(-1).to, 'fa23-bcs-001@isbstudent.comsats.edu.pk');
     const log = (await put().expect(200)).body.data.logs[0];
     assert.deepEqual([log.siteReview, log.facultyReview], [undefined, undefined]);
   });

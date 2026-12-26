@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiError } from '../core/api.service';
@@ -6,7 +7,7 @@ import { AuthService } from '../core/auth.service';
 import { SentEmail } from '../core/models';
 import { AsideNote, AsideNotes } from '../shared/aside-notes';
 import { Field, InputDirective, PasswordField } from '../shared/field';
-import { fixFieldsText, fullEmail, showServerErrors } from '../shared/form-errors';
+import { fixFieldsText, fullEmail, registrationNumber, showServerErrors, STUDENT_EMAIL_DOMAIN, studentEmail } from '../shared/form-errors';
 import { PublicPage } from '../shared/public-page';
 import { CheckEmail } from './check-email';
 
@@ -24,10 +25,10 @@ import { CheckEmail } from './check-email';
         </div>
         @if (problem(); as p) { <div class="notice bad" role="alert"><strong>{{ p.title }}</strong> {{ p.text }}</div> }
         <form class="stack" style="gap: 22px" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-          <app-field label="Registration number" hint="For example, FA23-BCS-001" [messages]="{ required: 'Enter your registration number.' }">
+          <app-field label="Registration number" hint="For example, FA23-BCS-101" [messages]="{ required: 'Enter your registration number.', registrationNo: 'Enter it like FA23-BCS-101.' }">
             <input appInput formControlName="registrationNo" autocomplete="off" autocapitalize="characters" />
           </app-field>
-          <app-field label="University email" [messages]="{ required: 'Enter your university email.' }">
+          <app-field label="University email" [hint]="'Your registration number, then @' + domain" [messages]="{ required: 'Enter your university email.', studentEmail: 'Use your own registration number, then @' + domain + '.' }">
             <input appInput type="email" formControlName="email" autocomplete="email" />
           </app-field>
           <app-password-field label="Create a password" [isNew]="true" formControlName="password" />
@@ -42,6 +43,7 @@ import { CheckEmail } from './check-email';
 })
 export class StudentSignUp {
   private readonly auth = inject(AuthService);
+  protected readonly domain = STUDENT_EMAIL_DOMAIN;
   protected readonly saving = signal(false);
   protected readonly problem = signal<{ title: string; text: string } | null>(null);
   protected readonly result = signal<SentEmail | null>(null);
@@ -52,10 +54,16 @@ export class StudentSignUp {
       text: 'Students on the Internship Office list with at least four completed semesters and a CGPA of 2.0 or higher.' }
   ];
   protected readonly form = inject(NonNullableFormBuilder).group({
-    registrationNo: ['', Validators.required],
-    email: ['', [Validators.required, fullEmail]],
+    registrationNo: ['', [Validators.required, registrationNumber]],
+    email: ['', [Validators.required, fullEmail, studentEmail]],
     password: ['', [Validators.required, Validators.minLength(8)]]
   });
+
+  constructor() {
+    // The email rule depends on the registration number, so it is checked again when that changes.
+    this.form.controls.registrationNo.valueChanges.pipe(takeUntilDestroyed())
+      .subscribe(() => this.form.controls.email.updateValueAndValidity());
+  }
 
   protected submit(): void {
     this.form.markAllAsTouched();
