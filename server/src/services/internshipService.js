@@ -10,6 +10,9 @@ const { findStudents, withoutCgpa, findFaculty, companyOf, recruiterEmail } = re
 const { requireNoInternship, withdrawOthers, internshipInProgress } = require('./applicationService');
 const { approveHost } = require('./hostService');
 const Document = require('../models/Document');
+const StudentProfile = require('../models/StudentProfile');
+const { fitsField } = require('./matchService');
+const { internshipChanged, supervisorAssigned, notify } = require('./notificationService');
 const { FINAL } = require('../config/documents');
 const work = require('./workService');
 const { saveEvaluation, evaluationsOf, findResult } = require('./evaluationService');
@@ -29,6 +32,7 @@ async function changeStatus(internship, to, { actor, by, comment, set = {}, wher
     { returnDocument: 'after', session, runValidators: true }
   );
   if (!updated) throw conflict('INVALID_STATUS', 'This placement was just changed. Please reload the page');
+  await internshipChanged(updated, to, session);
   return updated;
 }
 
@@ -82,6 +86,12 @@ async function updateByDate(internship) {
     if (err.code === 'INVALID_STATUS') return Internship.findById(internship._id);
     throw err;
   }
+}
+
+/** Brings every internship up to date before the statistics count them. */
+async function refreshAll() {
+  const open = await Internship.find({ status: { $in: ['Awaiting agreement', 'Active', 'Documents due', 'Under evaluation'] } });
+  await Promise.all(open.map(updateByDate));
 }
 
 async function ownFilter(user) {
@@ -201,6 +211,20 @@ async function listSupervisors() {
   }));
 }
 
+/**
+ * For one internship: expertise that fits the student's preferred field first, then the fewest interns.
+ * Supervisors who are full are left out. Without an internship, everyone is listed by name.
+ */
+async function suggestSupervisors(internshipId) {
+  const supervisors = await listSupervisors();
+  const internship = internshipId && (await Internship.findById(internshipId));
+  if (!internship) return supervisors;
+  const field = (await StudentProfile.findOne({ user: internship.student }))?.preferredField;
+  return supervisors.filter((s) => s.interns < s.maxInterns && !s.id.equals(internship.facultySupervisor))
+    .map((s) => ({ ...s, match: fitsField(s.expertise, field) }))
+    .sort((a, b) => Number(b.match) - Number(a.match) || a.interns - b.interns);
+}
+
 async function requireFreeSupervisor(id) {
   const supervisor = (await listSupervisors()).find((s) => String(s.id) === String(id));
   if (!supervisor) throw badRequest('INVALID_INPUT', 'Choose a supervisor', { facultySupervisor: 'Choose a faculty supervisor from the list' });
@@ -291,6 +315,7 @@ async function assignSupervisor(officer, id, facultySupervisor) {
     { $set: { facultySupervisor }, ...(internship.status === 'Awaiting agreement' && { $unset: { 'agreement.faculty': 1 } }) },
     { returnDocument: 'after' });
   if (!updated) throw conflict('INVALID_STATUS', 'This placement was just changed. Please reload the page');
+  await supervisorAssigned(updated);
   return viewOne(officer, updated);
 }
 
@@ -378,6 +403,8 @@ async function reviewWork(user, kind, id, data) {
   const { record, internship } = await findWork(user, kind, id);
   await work.review(user, internship, kind, record, data);
   const view = await reload(user, internship);
+  await notify(internship.student, `${work.nameOf(kind, record)}: ${data.decision === 'Approved' ? 'approved' : 'changes asked'}`,
+    kind === 'logs' ? '/student/logs' : '/student/documents');
   if (data.decision === 'Changes asked') await work.notifyChanges(view, kind, record, data.comment);
   return view;
 }
@@ -409,6 +436,6 @@ async function remindCompany(officer, id) {
 }
 
 module.exports = {
-  listInternships, getInternship, requestSelfArranged, listSupervisors, reviewPlacement, assignSupervisor, updateOfficeChecks,
+  listInternships, getInternship, requestSelfArranged, suggestSupervisors, refreshAll, reviewPlacement, assignSupervisor, updateOfficeChecks,
   updateStatus, acceptAgreement, submitDocument, submitFinalReport, submitLog, changeLog, reviewWork, decideLate, evaluate, remindCompany
 };

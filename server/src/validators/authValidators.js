@@ -47,6 +47,7 @@ module.exports = {
   ],
   verifyEmail: [token()],
   resend: [email()],
+  resetPassword: [token(), password()],
   acceptInvite: [
     token(), password(), text('designation', 'Designation'),
     // Faculty supervisors send these two; an invited company contact sends a phone number.

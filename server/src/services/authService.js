@@ -11,7 +11,7 @@ const RecruiterProfile = require('../models/RecruiterProfile');
 const Company = require('../models/Company');
 const VerificationToken = require('../models/VerificationToken');
 const { createToken, useToken } = require('./tokenService');
-const { sendVerification } = require('./emailService');
+const { sendVerification, sendPasswordReset } = require('./emailService');
 const { saveFile, deleteFile } = require('./fileService');
 const companyService = require('./companyService');
 const { badRequest, unauthorized, forbidden, conflict } = require('./errors');
@@ -121,6 +121,23 @@ async function resendVerification(email) {
   if (user?.passwordHash) await sendVerificationLink(user);
 }
 
+async function requestPasswordReset(email) {
+  const user = await User.findOne({ email, active: true }).select('+passwordHash');
+  if (!user?.passwordHash) return; // Unknown, or invited and not set up yet.
+  // Someone who never confirmed their email needs that link first.
+  if (!user.emailVerified) await sendVerificationLink(user);
+  else await sendPasswordReset(user.email, await createToken(user._id, 'reset-password'));
+}
+
+async function resetPassword({ token, password }) {
+  const passwordHash = await hashPassword(password);
+  return mongoose.connection.transaction(async (session) => {
+    const userId = await useToken(token, 'reset-password', session);
+    await User.updateOne({ _id: userId }, { passwordHash, passwordChangedAt: Math.floor(Date.now() / 1000) }, { session });
+    return { changed: true };
+  });
+}
+
 async function acceptInvite({ token, password, designation, expertise, maxInterns, phone }) {
   const passwordHash = await hashPassword(password);
   return mongoose.connection.transaction(async (session) => {
@@ -170,5 +187,5 @@ async function describeUser(user) {
 }
 
 module.exports = {
-  hashPassword, registerStudent, registerRecruiter, verifyEmail, resendVerification, acceptInvite, login, describeUser
+  hashPassword, registerStudent, registerRecruiter, verifyEmail, resendVerification, requestPasswordReset, resetPassword, acceptInvite, login, describeUser
 };

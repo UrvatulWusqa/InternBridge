@@ -3,7 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { ApiError } from '../core/api.service';
 import { FileService } from '../core/file.service';
-import { Application, ApplicationStatus } from '../core/models';
+import { Application, ApplicationStatus, Match } from '../core/models';
 import { PlacementService } from '../core/placement.service';
 import { ConfirmService } from '../shared/confirm-dialog';
 import { Field, InputDirective } from '../shared/field';
@@ -35,19 +35,20 @@ import { StatusBadge, Tone } from '../shared/status-badge';
       <app-list-state [loading]="data.loading()" [error]="data.error()" [empty]="!shown().length" emptyText="No applicants here yet." (retry)="data.load()" />
       @if (shown().length) {
         <table class="table">
-          <thead><tr><th style="width: 25%">Student</th><th style="width: 25%">Skills</th><th style="width: 9%">CV</th><th style="width: 15%">Status</th><th>Next step</th></tr></thead>
+          <thead><tr><th style="width: 25%">Student</th><th style="width: 22%">Match</th><th style="width: 9%">CV</th><th style="width: 15%">Status</th><th>Next step</th></tr></thead>
           <tbody>
             @for (a of shown(); track a.id) {
               <tr>
                 <th scope="row"><div>{{ a.student!.name }}</div><div class="sub">{{ a.student!.program }}</div>
                   @if (!vacancy()) { <div class="sub">{{ a.vacancy.title }}</div> }</th>
-                <td><div class="small">{{ a.student!.skills.join(', ') }}</div>@if (a.status !== 'Withdrawn') { <div class="small">{{ a.student!.contact }}</div> }</td>
+                <td>@if (a.match; as m) { <div>{{ m.score }}%</div><div class="small">{{ missingText(m) }}</div> }@if (a.status !== 'Withdrawn') { <div class="small">{{ a.student!.contact }}</div> }</td>
                 <td>@if (a.status !== 'Withdrawn') { <button class="link" type="button" [attr.aria-label]="'Open the CV of ' + a.student!.name" (click)="openCv(a)">Open</button> }</td>
                 <td><app-status-badge [status]="a.status" [tone]="tone(a)" /></td>
                 <td>
                   <div class="row" style="gap: 0 16px">
                     @if (a.status === 'Applied') { <button class="link" type="button" [disabled]="saving()" (click)="change(a, 'Shortlisted')">Shortlist</button> }
                     @if (a.status === 'Shortlisted' || a.status === 'Interview') { <a class="link" [routerLink]="[a.id, 'offer']">Make offer</a> }
+                    @if (a.status === 'Shortlisted') { <a class="link" routerLink="/recruiter/interviews" [queryParams]="{ application: a.id }" [attr.aria-label]="'Schedule an interview with ' + a.student!.name">Interview</a> }
                     @if (canReject(a)) { <button class="link" type="button" [disabled]="saving()" [attr.aria-label]="'Reject ' + a.student!.name" (click)="reject(a)">Reject</button> }
                     @if (a.status === 'Offered') { <span class="small">Waiting for an answer</span> }
                   </div>
@@ -68,7 +69,7 @@ export class Applicants implements OnInit {
   private readonly router = inject(Router);
   /** From ?vacancy= in the address, so the choice survives a refresh. */
   readonly vacancy = input<string>();
-  protected readonly statuses: ApplicationStatus[] = ['Applied', 'Shortlisted', 'Offered', 'Accepted', 'Rejected', 'Declined', 'Withdrawn'];
+  protected readonly statuses: ApplicationStatus[] = ['Applied', 'Shortlisted', 'Interview', 'Offered', 'Accepted', 'Rejected', 'Declined', 'Withdrawn'];
   protected readonly data = new Loader(() => forkJoin({ vacancies: this.placements.vacancies(), applications: this.placements.applications() }));
   protected readonly status = signal('');
   protected readonly saving = signal(false);
@@ -86,6 +87,10 @@ export class Applicants implements OnInit {
 
   protected choose(vacancy: string): void { this.router.navigate([], { queryParams: { vacancy: vacancy || null } }); }
   protected tone(a: Application): Tone | undefined { return a.status === 'Rejected' ? 'neutral' : undefined; }
+  protected missingText({ missing }: Match): string {
+    if (!missing.length) return 'Has every skill';
+    return missing.length === 1 ? `Missing ${missing[0]}` : `Missing ${missing.length} skills`;
+  }
   protected canReject(a: Application): boolean { return ['Applied', 'Shortlisted', 'Interview'].includes(a.status); }
 
   protected reject(a: Application): void {

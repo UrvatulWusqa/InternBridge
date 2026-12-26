@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../core/auth.service';
+import { ExtrasService } from '../core/extras.service';
 import { ApplicationStatus } from '../core/models';
 import { PlacementService } from '../core/placement.service';
 import { firstName, greeting } from '../shared/greeting';
@@ -33,7 +34,9 @@ import { companyStatusText } from './company-status-text';
 export class RecruiterDashboard implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly placements = inject(PlacementService);
-  protected readonly data = new Loader(() => forkJoin({ vacancies: this.placements.vacancies(), applications: this.placements.applications(), internships: this.placements.internships() }));
+  private readonly extras = inject(ExtrasService);
+  protected readonly data = new Loader(() => forkJoin({ vacancies: this.placements.vacancies(), applications: this.placements.applications(), internships: this.placements.internships(),
+    interviews: this.extras.interviews() }));
   protected readonly company = computed(() => this.auth.user()?.company);
   protected readonly heading = computed(() => `${greeting()}, ${firstName(this.auth.user()?.name)}`);
 
@@ -65,7 +68,7 @@ export class RecruiterDashboard implements OnInit {
   protected readonly cards = computed(() => [
     { count: this.count('Applied'), text: 'new applicants', link: '/recruiter/applicants', action: 'Review applicants' },
     { count: this.count('Shortlisted'), text: 'shortlisted', link: '/recruiter/applicants', action: 'Make offers' },
-    { count: this.count('Offered'), text: 'offers waiting', link: '/recruiter/applicants', action: 'View offers' },
+    { count: this.data.value()?.interviews.length ?? 0, text: 'interviews coming up', link: '/recruiter/interviews', action: 'View interviews' },
     { count: this.data.value()?.vacancies.filter((v) => v.shownStatus === 'Open').length ?? 0, text: 'open vacancies', link: '/recruiter/vacancies', action: 'View vacancies' }
   ]);
 

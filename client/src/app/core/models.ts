@@ -89,7 +89,7 @@ export interface StudentDetails {
 export interface Vacancy {
   _id: string; title: string; category?: string; description?: string; requiredSkills: string[]; mode?: Mode;
   seats: number; filledSeats: number; deadline?: string; status: 'Draft' | 'Open' | 'Closed'; shownStatus: string;
-  companyName?: string; companyWebsite?: string; applied?: boolean; canApply?: boolean; applicants?: number;
+  companyName?: string; companyWebsite?: string; applied?: boolean; canApply?: boolean; applicants?: number; match?: Match | null;
 }
 
 export interface SiteSupervisor { name: string; designation?: string; email?: string }
@@ -98,10 +98,10 @@ export interface Offer { startDate: string; endDate: string; mode: Mode; hoursPe
 export interface Application {
   id: string; status: ApplicationStatus; offer?: Offer; appliedAt: string; companyName: string;
   vacancy: { id: string; title: string; mode: Mode; seats: number; filledSeats: number };
-  student?: StudentDetails;
+  student?: StudentDetails; match?: Match | null;
 }
 
-export interface Supervisor { id: string; name: string; designation?: string; expertise: string[]; maxInterns: number; interns: number }
+export interface Supervisor { match?: boolean; id: string; name: string; designation?: string; expertise: string[]; maxInterns: number; interns: number }
 
 export interface Internship extends Offer {
   id: string; status: InternshipStatus; source: 'Platform' | 'Self-arranged'; role: string; description?: string; companyName: string;
@@ -117,3 +117,14 @@ export interface Internship extends Offer {
   checks?: { semesters: boolean; cgpa: boolean; length: boolean; company: boolean | null };
   emailSent?: boolean;
 }
+
+export interface Match { score: number; missing: string[] }
+/** Date and times are in Pakistan time, such as "2026-12-29" and "10:30". */
+export interface Interview {
+  id: string; application: string; status: 'Scheduled' | 'Cancelled'; mode: 'Video call' | 'In person'; locationOrLink: string;
+  date: string; start: string; end: string; companyName: string; vacancyTitle: string; student?: { name: string; email: string };
+}
+export interface NotificationItem { id: string; message: string; link: string; read: boolean; createdAt: string }
+export interface Notifications { unread: number; items: NotificationItem[] }
+export interface Counted { label: string; count: number }
+export interface Statistics { terms: string[]; term: string; total: number; byStatus: Counted[]; byCompany: Counted[]; byMode: Counted[] }

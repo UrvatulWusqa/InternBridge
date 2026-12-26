@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ApiError } from '../core/api.service';
+import { ExtrasService } from '../core/extras.service';
 import { Application } from '../core/models';
 import { PlacementService } from '../core/placement.service';
 import { ConfirmService } from '../shared/confirm-dialog';
@@ -37,6 +38,17 @@ const OPEN = ['Applied', 'Shortlisted', 'Interview'];
         </div>
       </app-panel>
     }
+    @if (interviews.value()?.length) {
+      <app-panel heading="Your interviews">
+        <div class="stack">
+          @for (i of interviews.value(); track i.id) {
+            <div><strong>{{ i.date | day: 'EEEE, d MMMM' }}, {{ i.start }} to {{ i.end }}</strong>
+              <div>{{ i.vacancyTitle }} at {{ i.companyName }}</div>
+              <div class="text">{{ i.mode }}: @if (isWebLink(i.locationOrLink)) { <a [href]="i.locationOrLink" target="_blank" rel="noopener noreferrer">{{ i.locationOrLink }}</a> } @else { {{ i.locationOrLink }} }</div></div>
+          }
+        </div>
+      </app-panel>
+    }
     <app-panel heading="All applications" [flush]="true">
       <app-list-state [loading]="list.loading()" [error]="list.error()" [empty]="!list.value()?.length" emptyText="You have not applied to a vacancy yet." (retry)="list.load()" />
       @if (list.value()?.length) {
@@ -63,6 +75,8 @@ export class Applications implements OnInit {
   private readonly confirm = inject(ConfirmService);
   private readonly router = inject(Router);
   protected readonly list = new Loader(() => this.placements.applications());
+  private readonly extras = inject(ExtrasService);
+  protected readonly interviews = new Loader(() => this.extras.interviews());
   protected readonly saving = signal(false);
   protected readonly error = signal('');
   protected readonly offers = computed(() => (this.list.value() ?? []).filter((a) => a.status === 'Offered'));
@@ -71,7 +85,12 @@ export class Applications implements OnInit {
     return count ? `You have ${count === 1 ? 'one offer' : `${count} offers`} to answer.` : 'Follow the vacancies you applied to.';
   });
 
-  ngOnInit(): void { this.list.load(); }
+  ngOnInit(): void {
+    this.list.load();
+    this.interviews.load();
+  }
+
+  protected isWebLink(text: string): boolean { return /^https?:\/\//i.test(text); }
 
   protected canWithdraw(a: Application): boolean { return OPEN.includes(a.status); }
   /** A refusal by a company is normal news here, so it is not shown in red. */

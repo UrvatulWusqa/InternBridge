@@ -7,9 +7,10 @@ import { ListState } from '../shared/list-state';
 import { Loader } from '../shared/loader';
 import { PageHeader } from '../shared/page-header';
 import { Panel } from '../shared/panel';
+import { StatusBadge } from '../shared/status-badge';
 
 @Component({
-  imports: [RouterLink, DayPipe, ListState, PageHeader, Panel],
+  imports: [RouterLink, DayPipe, ListState, PageHeader, Panel, StatusBadge],
   template: `
     <app-page-header [heading]="vacancy.value()?.title ?? 'Vacancy'" backLink="/student/vacancies" backText="Vacancies"
       [intro]="vacancy.value() ? vacancy.value()!.companyName + ' · ' + vacancy.value()!.mode : ''" />
@@ -47,8 +48,18 @@ import { Panel } from '../shared/panel';
             </div>
           </app-panel>
         </div>
-        <app-panel heading="Required skills">
-          <ul class="skills">@for (skill of v.requiredSkills; track skill) { <li>{{ skill }}</li> } @empty { <li class="muted">None listed</li> }</ul>
+        <app-panel [heading]="v.match ? 'Your match: ' + v.match.score + '%' : 'Required skills'">
+          @if (v.match; as m) {
+            <div class="stack" style="gap: 12px">
+              <p>You have {{ v.requiredSkills.length - m.missing.length }} of the {{ v.requiredSkills.length }} required skills.</p>
+              <ul class="skills">
+                @for (skill of v.requiredSkills; track skill) {
+                  <li><app-status-badge [status]="m.missing.includes(skill) ? 'Missing' : 'Have'" [tone]="m.missing.includes(skill) ? 'warn' : 'good'" /> {{ skill }}</li>
+                }
+              </ul>
+              @if (m.missing.length) { <p class="small">You can still apply with a missing skill.</p> }
+            </div>
+          } @else { <p class="muted">None listed</p> }
         </app-panel>
       </div>
     }

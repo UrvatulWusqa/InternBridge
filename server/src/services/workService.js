@@ -188,5 +188,5 @@ const notifyChanges = (view, kind, record, comment) =>
   sendUpdate(view.student.email, `${nameOf(kind, record)}: changes asked`, `Your supervisor asks you to change this and submit it again: ${comment}`);
 
 module.exports = {
-  workOf, submittedKinds, saveDocument, saveFinalReport, createLog, updateLog, findRecord, review, setCounts, notifyChanges
+  workOf, submittedKinds, saveDocument, saveFinalReport, createLog, updateLog, findRecord, review, setCounts, notifyChanges, nameOf
 };

@@ -12,6 +12,8 @@ async function sendEmail({ to, subject, text, link, linkLabel }) {
     outbox.push({ to, subject, text, link });
     return true;
   }
+  // Demo accounts use ".example", which can never receive email. Failed deliveries would harm the sender address.
+  if (to.endsWith('.example')) return true;
   if (!env.brevoApiKey) {
     console.log(`[email not sent: no BREVO_API_KEY]\n  To: ${to}\n  ${subject}\n  ${text}\n  ${link || ''}`);
     return true;
@@ -53,6 +55,15 @@ const sendVerification = (to, token) =>
     linkLabel: 'Confirm my email'
   });
 
+const sendPasswordReset = (to, token) =>
+  sendEmail({
+    to,
+    subject: 'Reset your InternBridge password',
+    text: `Choose a new password with this link. It works once and expires in ${env.emailTokenHours} hours. If you did not ask for it, ignore this email.`,
+    link: `${env.appUrl}/reset-password?token=${token}`,
+    linkLabel: 'Choose a new password'
+  });
+
 const sendInvitation = (to, name, token, companyName) =>
   sendEmail({
     to,
@@ -75,4 +86,4 @@ const sendCompanyDecision = (to, companyName, status, comment) =>
 const sendUpdate = (to, subject, text) =>
   sendEmail({ to, subject, text, link: `${env.appUrl}/login`, linkLabel: 'Open InternBridge' });
 
-module.exports = { sendVerification, sendInvitation, sendCompanyDecision, sendUpdate, outbox };
+module.exports = { sendVerification, sendPasswordReset, sendInvitation, sendCompanyDecision, sendUpdate, outbox };

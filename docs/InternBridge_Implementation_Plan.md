@@ -290,15 +290,14 @@ Build these in order and stop when time runs out. The first two are used in the 
 2. **Interviews:** schedule, move and cancel. Two interviews clash when each one starts before the other ends.
 3. **Statistics:** count placements by company, mode and status with MongoDB aggregation, and show them in Chart.js.
 4. **Notifications:** create one when an application, placement, document review or result changes.
-5. **At-risk alerts:** show interns who missed two weekly logs in a row.
+5. ~~**At-risk alerts**~~: left out on purpose. See DECISIONS.md.
 6. **Supervisor suggestion:** list supervisors whose expertise matches first, then those with the fewest interns. Leave out anyone who is full.
 7. **Password reset:** reuse the email token code, and show the same message whether or not the email exists.
 
 **Tests**
 
-- [ ] 4 of 5 required skills gives 80%
-- [ ] Overlapping interviews are rejected, and back-to-back interviews are allowed
-- [ ] Two missed logs in a row trigger the alert; one does not
+- [x] 4 of 5 required skills gives 80%
+- [x] Overlapping interviews are rejected, and back-to-back interviews are allowed
 
 ## Phase 6: Final check and deployment
 
@@ -308,10 +307,10 @@ At the end of this phase, the demo script in the guide runs on the live site wit
 
 The script that loads demo data can be run again safely, and it touches only records marked as demo data.
 
-- [ ] One officer, two faculty supervisors, two companies and four students, all invented and already verified
-- [ ] One company waiting for approval
-- [ ] One student who matches 4 of 5 skills for the demo vacancy
-- [ ] One internship near completion, with one weekly log left and no final marks
+- [x] One officer, two faculty supervisors, two companies and four students, all invented and already verified
+- [x] One company waiting for approval
+- [x] One student who matches 4 of 5 skills for the demo vacancy
+- [x] One internship near completion, with one weekly log left and no final marks
 
 ### Render
 
@@ -326,10 +325,10 @@ Render’s free service also loses local files when it restarts, which is why up
 
 ### Final checks
 
-- [ ] All automated tests pass
+- [x] All automated tests pass
 - [ ] Each role has been tested by hand on the live site
-- [ ] Opening another user’s record by changing the address is refused
-- [ ] Refreshing any page works
-- [ ] No passwords or keys are in Git
-- [ ] The README explains setup, demo accounts and how to run the tests
-- [ ] The demo script has been rehearsed once from start to finish
+- [x] Opening another user’s record by changing the address is refused
+- [x] Refreshing any page works
+- [x] No passwords or keys are in Git
+- [x] The README explains setup, demo accounts and how to run the tests
+- [x] The demo script has been rehearsed once from start to finish

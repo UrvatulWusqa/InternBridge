@@ -30,6 +30,7 @@ import { Bridge } from './bridge';
           <input appInput type="email" formControlName="email" autocomplete="username" />
         </app-field>
         <app-password-field formControlName="password" />
+        <a routerLink="/forgot-password" style="align-self: flex-start; margin-top: -8px"><strong>Forgot your password?</strong></a>
         <button class="btn btn-large" type="submit" [disabled]="saving()">{{ saving() ? 'Signing in…' : 'Sign in' }}</button>
       </form>
       <div class="new">

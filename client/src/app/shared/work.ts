@@ -50,6 +50,9 @@ export function workBadge(item: WorkItem): { text: string; tone: Tone } {
   }
 }
 
+/** Colour for a match score. */
+export const matchTone = (score: number): Tone => (score >= 75 ? 'good' : score >= 40 ? 'warn' : 'neutral');
+
 /** What one supervisor said about a log. */
 export function reviewBadge(log: WeeklyLog, by: 'siteReview' | 'facultyReview'): { text: string; tone: Tone } | null {
   if (log[by]) return { text: log[by]!.decision, tone: log[by]!.decision === 'Approved' ? 'good' : 'warn' };

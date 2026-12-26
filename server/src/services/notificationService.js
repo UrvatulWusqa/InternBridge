@@ -1,0 +1,82 @@
+const mongoose = require('mongoose');
+const Notification = require('../models/Notification');
+const RecruiterProfile = require('../models/RecruiterProfile');
+const Company = require('../models/Company');
+const Vacancy = require('../models/Vacancy');
+const { notFound } = require('./errors');
+
+/** Inside a transaction a failure undoes everything. Outside one, a lost notification must not break the action. */
+async function notify(user, message, link, session = null) {
+  if (!user) return;
+  try {
+    await Notification.create([{ user, message, link }], { session });
+  } catch (err) {
+    if (session) throw err;
+    console.error('Notification failed:', err.message);
+  }
+}
+
+const recruiterOf = async (company, session = null) => (await RecruiterProfile.findOne({ company }).session(session))?.user;
+
+/** Tells the other side of an application about its new status. */
+async function applicationChanged(application, to, actor, session) {
+  const vacancy = await Vacancy.findById(application.vacancy, 'title').session(session);
+  if (actor === 'student') {
+    const messages = { Accepted: 'A student accepted your offer', Declined: 'A student declined your offer', Withdrawn: 'A student withdrew an application' };
+    return notify(await recruiterOf(application.company, session), `${messages[to]}: ${vacancy.title}`,
+      `/recruiter/applicants?vacancy=${vacancy._id}`, session);
+  }
+  const company = await Company.findById(application.company, 'name').session(session);
+  const messages = {
+    Shortlisted: `${company.name} shortlisted you`, Offered: `${company.name} sent you an offer`, Rejected: `${company.name} did not choose you`
+  };
+  // An interview has its own message with the time.
+  if (messages[to]) await notify(application.student, `${messages[to]}: ${vacancy.title}`, '/student/applications', session);
+}
+
+/** Who has to know about each new status of an internship. */
+async function internshipChanged(internship, to, session) {
+  const student = (message, link = '/student/internship') => notify(internship.student, message, link, session);
+  const faculty = (message, link) => notify(internship.facultySupervisor, message, link, session);
+  switch (to) {
+    case 'Awaiting supervisor': return student('Your placement was approved');
+    case 'Awaiting agreement':
+      await student('Your faculty supervisor was assigned. Accept the agreement next');
+      return supervisorAssigned(internship, session);
+    case 'Active': return student('Your internship has started. Write a log every week', '/student/logs');
+    case 'Documents due':
+      await student('Your internship has ended. Submit your final documents', '/student/documents');
+      return notify(await recruiterOf(internship.company, session), 'An internship has ended. Evaluate the intern', '/recruiter/interns', session);
+    case 'Under evaluation': return faculty('An intern is ready for your marks', `/faculty/marks/${internship._id}`);
+    case 'Passed': case 'Failed': return student('Your result is ready', '/student/result');
+    case 'Rejected': return student('Your placement was not approved');
+    case 'Cancelled':
+      await student('Your internship was cancelled');
+      return faculty('An internship you supervise was cancelled', `/faculty/interns/${internship._id}`);
+  }
+}
+
+const supervisorAssigned = (internship, session = null) =>
+  notify(internship.facultySupervisor, 'You have a new intern. Accept the agreement', `/faculty/interns/${internship._id}`, session);
+
+async function listNotifications(user) {
+  const [items, unread] = await Promise.all([
+    Notification.find({ user: user._id }).sort({ createdAt: -1 }).limit(50),
+    Notification.countDocuments({ user: user._id, read: false })
+  ]);
+  return { unread, items: items.map((n) => ({ id: n._id, message: n.message, link: n.link, read: n.read, createdAt: n.createdAt })) };
+}
+
+async function markRead(user, id) {
+  const updated = mongoose.isValidObjectId(id)
+    ? await Notification.findOneAndUpdate({ _id: id, user: user._id }, { read: true }) : null;
+  if (!updated) throw notFound('Notification not found');
+  return listNotifications(user);
+}
+
+async function markAllRead(user) {
+  await Notification.updateMany({ user: user._id, read: false }, { read: true });
+  return listNotifications(user);
+}
+
+module.exports = { notify, recruiterOf, applicationChanged, internshipChanged, supervisorAssigned, listNotifications, markRead, markAllRead };

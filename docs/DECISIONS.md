@@ -95,3 +95,21 @@ Answers given after the development guide was written. Where this file and the g
 - **Reminders:** the officer can remind a company by email once a day.
 - There is no background timer, so the email to the company goes out when someone first opens a page that loads the ended internship.
 - All marks and limits are in `server/src/config/marking.js`.
+
+## Phase 5 details
+
+- **At-risk alerts** were left out by choice. Missing and late work is still visible on the dashboards.
+- **Match score:** students and the company both see it. It never blocks an application. A vacancy without required skills has no score and comes last under "Best match".
+- **Interviews are optional.** A shortlisted student can still get an offer directly. Each application has at most one coming interview.
+- **Interview clash:** checked for the company and for the student. Back-to-back is allowed. When the student is busy with another company, the message does not say which one.
+- **Moving on cancels:** an offer, a rejection or a withdrawal cancels an interview that has not happened yet.
+- **Notifications** are shown to students, companies and faculty. The officer has a dashboard with everything that waits instead. The last 50 are listed.
+- **Statistics** count approved placements, so requests that wait, were rejected or were cancelled are not included. The term follows the start date: Spring is January to May, Summer June to August, Fall September to December.
+- **Supervisor suggestion:** compares the expertise with the student's preferred field. Full supervisors are not listed.
+- **Password reset:** the link works once and lasts 24 hours. The page gives the same answer for every email. A new password ends all older logins. Someone who never confirmed their email gets the confirmation link instead.
+
+## Phase 6 details
+
+- **Demo accounts** end in ".example", so the server never sends email to them. Their password comes from `DEMO_PASSWORD` and is not in Git.
+- **The seeded internship** ended yesterday. Its last weekly log is missing, and its reflective summary is a draft, because the evaluation starts and the logs lock as soon as both final documents are in.
+- **A demo officer** on the live site can see real records too, like any officer. Keep `DEMO_PASSWORD` private.

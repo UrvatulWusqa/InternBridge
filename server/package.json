@@ -7,7 +7,8 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "node --test --test-concurrency=4 \"tests/**/*.test.js\"",
-    "create-officer": "node scripts/createOfficer.js"
+    "create-officer": "node scripts/createOfficer.js",
+    "seed-demo": "node scripts/seedDemo.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

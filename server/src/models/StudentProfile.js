@@ -7,7 +7,8 @@ const studentProfileSchema = new Schema(
     contact: String,
     preferredField: String,
     skills: [String],
-    cvFile: Schema.Types.ObjectId
+    cvFile: Schema.Types.ObjectId,
+    interviewChanges: { type: Number, select: false } // Grows with every interview. See lockCalendars in interviewService.
   },
   { timestamps: true }
 );

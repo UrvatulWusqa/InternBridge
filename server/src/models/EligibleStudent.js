@@ -8,6 +8,7 @@ const eligibleStudentSchema = new Schema(
     program: { type: String, required: true, trim: true },
     completedSemesters: { type: Number, required: true, min: 0 },
     cgpa: { type: Number, required: true, min: 0, max: 4 },
+    demo: Boolean, // Made by scripts/seedDemo.js, which may replace it.
     claimedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null }
   },
   { timestamps: true }

@@ -1,6 +1,6 @@
 module.exports = {
   ROLES: ['student', 'recruiter', 'faculty', 'officer'],
-  TOKEN_PURPOSES: ['verify-email', 'invitation'],
+  TOKEN_PURPOSES: ['verify-email', 'invitation', 'reset-password'],
   REGISTRATION_TYPES: ['SECP', 'NTN'],
   TIME_ZONE: 'Asia/Karachi',
   // Cloudflare and Render's own routers stand between the visitor and this server.

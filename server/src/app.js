@@ -41,6 +41,9 @@ function createApp() {
   app.use('/api/internships', require('./routes/internshipRoutes'));
   app.use('/api/logs', require('./routes/workRoutes')('logs'));
   app.use('/api/documents', require('./routes/workRoutes')('documents'));
+  app.use('/api/interviews', require('./routes/interviewRoutes'));
+  app.use('/api/notifications', require('./routes/notificationRoutes'));
+  app.use('/api/stats', require('./routes/statsRoutes'));
   app.use('/api/files', require('./routes/fileRoutes'));
   app.use('/api', () => { throw notFound('This address does not exist'); });
 

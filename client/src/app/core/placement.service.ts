@@ -68,5 +68,6 @@ export class PlacementService {
   setInternshipStatus(id: string, status: string, comment: string): Observable<Internship> {
     return this.api.patch(`/internships/${id}/status`, { status, comment });
   }
-  supervisors(): Observable<Supervisor[]> { return this.api.get('/faculty'); }
+  /** The best suggestions for this internship first. */
+  supervisors(internship: string): Observable<Supervisor[]> { return this.api.get('/faculty', { internship }); }
 }

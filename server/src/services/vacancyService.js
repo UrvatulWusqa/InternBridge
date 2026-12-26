@@ -5,6 +5,8 @@ const Application = require('../models/Application');
 const { checkTransition } = require('./statusService');
 const { companyOf } = require('./peopleService');
 const { uniqueSkills } = require('./profileService');
+const { matchSkills } = require('./matchService');
+const StudentProfile = require('../models/StudentProfile');
 const { today } = require('./dateService');
 const { badRequest, conflict, notFound } = require('./errors');
 
@@ -28,6 +30,8 @@ async function requireApprovedCompany(companyId, session = null) {
   return company;
 }
 
+const skillsOf = async (user) => (await StudentProfile.findOne({ user: user._id }))?.skills;
+
 async function listForStudent(user, { search, mode, sort }) {
   const companies = await Company.find({ status: 'Approved' }, 'name website');
   const names = new Map(companies.map((c) => [String(c._id), c.name]));
@@ -43,7 +47,12 @@ async function listForStudent(user, { search, mode, sort }) {
       [v.title, v.category, names.get(String(v.company)), ...v.requiredSkills].join(' ').toLowerCase().includes(words));
   }
   const applied = new Set((await Application.find({ student: user._id }, 'vacancy')).map((a) => String(a.vacancy)));
-  return vacancies.map((v) => toView(v, { companyName: names.get(String(v.company)), applied: applied.has(String(v._id)) }));
+  const skills = await skillsOf(user);
+  const views = vacancies.map((v) => toView(v, {
+    companyName: names.get(String(v.company)), applied: applied.has(String(v._id)), match: matchSkills(skills, v.requiredSkills)
+  }));
+  // Sorting keeps the order of equal scores, so those stay sorted by deadline.
+  return sort === 'match' ? views.sort((a, b) => (b.match?.score ?? -1) - (a.match?.score ?? -1)) : views;
 }
 
 async function listForRecruiter(user) {
@@ -76,7 +85,8 @@ async function getVacancy(user, id) {
   if (!visible && !application) throw notFound('Vacancy not found');
   const { name, website, _id } = vacancy.company;
   return toView(vacancy, {
-    company: _id, companyName: name, companyWebsite: website, applied: Boolean(application), canApply: Boolean(visible && !application)
+    company: _id, companyName: name, companyWebsite: website, applied: Boolean(application), canApply: Boolean(visible && !application),
+    match: matchSkills(await skillsOf(user), vacancy.requiredSkills)
   });
 }
 

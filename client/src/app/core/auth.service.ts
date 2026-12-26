@@ -61,6 +61,14 @@ export class AuthService {
     return this.api.post('/auth/resend-verification', { email });
   }
 
+  forgotPassword(email: string): Observable<{ message: string }> {
+    return this.api.post('/auth/forgot-password', { email });
+  }
+
+  resetPassword(token: string, password: string): Observable<{ changed: true }> {
+    return this.api.post('/auth/reset-password', { token, password });
+  }
+
   acceptInvite(body: unknown): Observable<{ email: string }> {
     return this.api.post('/auth/accept-invite', body);
   }

@@ -21,7 +21,9 @@ const companySchema = new Schema(
     website: String,
     documentFile: Schema.Types.ObjectId,
     status: { type: String, enum: Object.keys(transitions.company), default: 'Email unverified' },
-    reviewHistory: [reviewSchema]
+    demo: Boolean, // Made by scripts/seedDemo.js, which may replace it.
+    reviewHistory: [reviewSchema],
+    interviewChanges: { type: Number, select: false } // Grows with every interview. See lockCalendars in interviewService.
   },
   { timestamps: true }
 );

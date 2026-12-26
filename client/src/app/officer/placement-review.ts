@@ -72,16 +72,17 @@ const BEFORE_START = ['Pending approval', 'Awaiting supervisor', 'Awaiting agree
               <div class="stack">
                 @if (p.facultySupervisor; as f) { <p><strong>{{ f.name }}</strong> is assigned. Choose someone else to replace them.</p> }
                 <app-list-state [loading]="supervisors.loading()" [error]="supervisors.error()" [empty]="!supervisors.value()?.length"
-                  emptyText="No faculty supervisor has an account yet. Invite one first." (retry)="supervisors.load()" />
+                  emptyText="No other faculty supervisor has a free place. Invite one first." (retry)="supervisors.load()" />
                 @if (supervisors.value()?.length) {
+                  <p class="small">Suggested by expertise first, then by the fewest interns. Supervisors who are full are not listed.</p>
                   <table class="table">
                     <thead><tr><th style="width: 38%">Supervisor</th><th style="width: 38%">Expertise</th><th>Interns</th></tr></thead>
                     <tbody>
                       @for (s of supervisors.value(); track s.id) {
                         <tr>
-                          <td><label class="choice"><input type="radio" name="supervisor" [disabled]="s.interns >= s.maxInterns" [checked]="s.id === supervisor()" (change)="supervisor.set(s.id)" />{{ s.name }}</label></td>
+                          <td><label class="choice"><input type="radio" name="supervisor" [checked]="s.id === supervisor()" (change)="supervisor.set(s.id)" />{{ s.name }}</label></td>
                           <td>{{ s.expertise.join(', ') }}</td>
-                          <td><div>{{ s.interns }} of {{ s.maxInterns }}</div>@if (s.interns >= s.maxInterns) { <div class="sub">Full</div> }</td>
+                          <td><div>{{ s.interns }} of {{ s.maxInterns }}</div>@if (s.match) { <div class="sub">Fits the preferred field</div> }</td>
                         </tr>
                       }
                     </tbody>
@@ -132,7 +133,7 @@ export class PlacementReview implements OnInit {
   readonly id = input.required<string>();
   protected readonly length = lengthText;
   protected readonly placement = signal<Internship | null>(null);
-  protected readonly supervisors = new Loader(() => this.placements.supervisors());
+  protected readonly supervisors = new Loader(() => this.placements.supervisors(this.id()));
   protected readonly supervisor = signal('');
   protected readonly loading = signal(false);
   protected readonly loadError = signal('');

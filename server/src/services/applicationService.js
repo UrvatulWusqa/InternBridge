@@ -9,6 +9,9 @@ const { checkTransition } = require('./statusService');
 const { acceptsApplications, isFull, requireApprovedCompany } = require('./vacancyService');
 const { findStudents, withoutCgpa, companyOf } = require('./peopleService');
 const { sendUpdate } = require('./emailService');
+const Interview = require('../models/Interview');
+const { applicationChanged, notify, recruiterOf } = require('./notificationService');
+const { matchSkills } = require('./matchService');
 const { checkPeriod } = require('./dateService');
 const { badRequest, conflict, notFound } = require('./errors');
 
@@ -22,6 +25,11 @@ async function changeStatus(application, to, { actor, by, comment, set = {}, ses
     { returnDocument: 'after', session, runValidators: true }
   );
   if (!updated) throw conflict('INVALID_STATUS', 'This application was just changed. Please reload the page');
+  // Once the application moves on, an interview that has not happened yet is no longer needed.
+  if (from === 'Interview') {
+    await Interview.updateMany({ application: application._id, status: 'Scheduled', endTime: { $gt: new Date() } }, { status: 'Cancelled' }, { session });
+  }
+  await applicationChanged(application, to, actor, session);
   return updated;
 }
 
@@ -48,11 +56,13 @@ async function toViews(user, applications) {
   const companyById = new Map(companies.map((c) => [String(c._id), c.name]));
   return applications.map((a) => {
     const vacancy = vacancyById.get(String(a.vacancy));
+    const student = withoutCgpa(students.get(String(a.student)));
     return {
       id: a._id, status: a.status, offer: a.offer, appliedAt: a.createdAt, statusHistory: a.statusHistory,
       companyName: companyById.get(String(a.company)),
       vacancy: { id: vacancy._id, title: vacancy.title, mode: vacancy.mode, seats: vacancy.seats, filledSeats: vacancy.filledSeats },
-      student: withoutCgpa(students.get(String(a.student)))
+      student,
+      ...(student && { match: matchSkills(student.skills, vacancy.requiredSkills) })
     };
   });
 }
@@ -91,6 +101,7 @@ async function apply(user, vacancyId) {
       student: user._id, vacancy: vacancy._id, company: vacancy.company._id,
       statusHistory: [{ to: 'Applied', by: user._id }]
     });
+    await notify(await recruiterOf(vacancy.company._id), `New application: ${vacancy.title}`, `/recruiter/applicants?vacancy=${vacancy._id}`);
     return (await toViews(user, [application]))[0];
   } catch (err) {
     if (err.code === 11000) throw conflict('ALREADY_APPLIED', 'You already applied to this vacancy');
@@ -166,5 +177,5 @@ async function updateStatus(user, id, { status, offer, confirmExtraOffer }) {
 }
 
 module.exports = {
-  listApplications, getApplication, apply, updateStatus, withdrawOthers, requireNoInternship, internshipInProgress
+  listApplications, getApplication, apply, updateStatus, withdrawOthers, changeStatus, findForUser, toViews, requireNoInternship, internshipInProgress
 };

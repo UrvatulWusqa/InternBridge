@@ -12,6 +12,7 @@ import { Loader } from '../shared/loader';
 import { PageHeader } from '../shared/page-header';
 import { Panel } from '../shared/panel';
 import { StatusBadge } from '../shared/status-badge';
+import { matchTone } from '../shared/work';
 
 @Component({
   imports: [ReactiveFormsModule, RouterLink, DayPipe, Field, InputDirective, ListState, PageHeader, Panel, StatusBadge],
@@ -24,7 +25,7 @@ import { StatusBadge } from '../shared/status-badge';
           <select appInput formControlName="mode"><option value="">Any mode</option>@for (m of modes; track m) { <option>{{ m }}</option> }</select>
         </app-field>
         <app-field label="Sort by">
-          <select appInput formControlName="sort"><option value="closing">Closing soon</option><option value="newest">Newest</option></select>
+          <select appInput formControlName="sort"><option value="match">Best match</option><option value="closing">Closing soon</option><option value="newest">Newest</option></select>
         </app-field>
       </form>
     </app-panel>
@@ -38,10 +39,14 @@ import { StatusBadge } from '../shared/status-badge';
         <div class="stack" style="gap: 10px">
           <div class="row between">
             <h2 class="title">{{ v.title }}</h2>
-            @if (v.applied) { <app-status-badge status="Applied" /> }
+            <div class="row" style="gap: 8px">
+              @if (v.applied) { <app-status-badge status="Applied" /> }
+              @if (v.match; as m) { <app-status-badge [status]="m.score + '% match'" [tone]="matchTone(m.score)" /> }
+            </div>
           </div>
           <div class="small">{{ v.companyName }} · {{ v.mode }}</div>
           @if (v.requiredSkills.length) { <p><strong>Needs:</strong> {{ v.requiredSkills.join(', ') }}</p> }
+          @if (v.match?.missing?.length) { <p class="small">{{ v.match!.missing.length === 1 ? 'Missing skill' : 'Missing skills' }}: {{ v.match!.missing.join(', ') }}</p> }
           <div class="row between">
             <a class="link" [routerLink]="v._id" [attr.aria-label]="'View ' + v.title">{{ v.applied ? 'View' : 'View and apply' }}</a>
             <span class="small">Apply by {{ v.deadline | day: 'd MMMM y' }}</span>
@@ -57,7 +62,8 @@ import { StatusBadge } from '../shared/status-badge';
 export class VacancyList implements OnInit {
   private readonly placements = inject(PlacementService);
   protected readonly modes = MODES;
-  protected readonly filters = inject(NonNullableFormBuilder).group({ search: '', mode: '', sort: 'closing' });
+  protected readonly matchTone = matchTone;
+  protected readonly filters = inject(NonNullableFormBuilder).group({ search: '', mode: '', sort: 'match' });
   protected readonly list = new Loader(() => this.placements.vacancies(this.filters.getRawValue()));
 
   constructor() {

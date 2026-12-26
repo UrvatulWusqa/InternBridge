@@ -21,7 +21,7 @@ module.exports = {
   listVacancies: reply((req) => vacancyService.listVacancies(req.user, {
     search: typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : '',
     mode: pick(req.query.mode, INTERNSHIP_MODES),
-    sort: pick(req.query.sort, ['closing', 'newest'])
+    sort: pick(req.query.sort, ['match', 'closing', 'newest'])
   })),
   getVacancy: reply((req) => vacancyService.getVacancy(req.user, req.params.id)),
   createVacancy: reply((req) => vacancyService.createVacancy(req.user, req.body), 201),
@@ -46,5 +46,5 @@ module.exports = {
   updateOfficeChecks: reply((req) => internshipService.updateOfficeChecks(req.user, req.params.id, req.body)),
   acceptAgreement: reply((req) => internshipService.acceptAgreement(req.user, req.params.id, req.body?.notEnrolled)),
   updateInternshipStatus: reply((req) => internshipService.updateStatus(req.user, req.params.id, req.body)),
-  listSupervisors: reply(() => internshipService.listSupervisors())
+  listSupervisors: reply((req) => internshipService.suggestSupervisors(id(req.query.internship)))
 };

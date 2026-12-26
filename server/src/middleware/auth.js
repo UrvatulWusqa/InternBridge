@@ -17,6 +17,7 @@ async function authenticate(req, res, next) {
 
   const user = await User.findById(payload.sub);
   if (!user || !user.active || !user.emailVerified) throw unauthorized('This account is not active');
+  if (payload.iat < user.passwordChangedAt) throw unauthorized('Your password was changed. Please sign in again');
   req.user = user;
   next();
 }
