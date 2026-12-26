@@ -78,3 +78,20 @@ Answers given after the development guide was written. Where this file and the g
 
 - **Agreement:** the student, the faculty supervisor and the officer accept in any order. The name, date and time are recorded as the signature. If the supervisor is replaced before the start, the new one has to accept again.
 - **Status changes that depend on a date** happen when an internship is loaded. An internship becomes Active on its start date when everything is complete, and Documents due on the day after its end date.
+- **Late work:** the first submission decides whether a log or document is late, so a later correction never makes it late.
+- **Weekly logs** can be submitted from the first day of their week until the evaluation starts. Each is due on the day after its week. Only full weeks need a log.
+- **Progress reports** follow the same rule for each full 3 weeks. The proposal is due 7 days after the start.
+- **Final report and reflective summary** open in the last 7 days, are due 7 days after the end, and can be replaced until the evaluation starts. The evaluation starts after the end date once both are in, or when the officer starts it.
+- **Reviews:** the site supervisor accepts the proposal, faculty review the progress reports, and both review the logs. Approved work is locked. When one asks for changes and the student submits again, both review the log again.
+- **The company** sees the proposal and the logs, but not the progress reports, the summary or the final report, because the student writes about the company there.
+- **Drafts** are visible only to the student.
+
+## Phase 4 details
+
+- **One company evaluation:** the company evaluates each intern once, after the internship ends, for the full 40 marks. This replaces the guide's average of a mid-internship and a final evaluation. When the internship ends the company gets an email, and the evaluation is due 7 days later. It can be late.
+- **Who sees marks:** the officer sees all marks. The company and the faculty supervisor see only their own. The company sees "Completed" instead of Passed or Failed. The student sees everything, with the comments of both supervisors, once all marks are in.
+- **Work that was never submitted** must get 0 marks. Late work that "does not count" is shown to the markers, but never changes a mark by itself.
+- **Drafts of marks** are private. Submitted marks are locked.
+- **Reminders:** the officer can remind a company by email once a day.
+- There is no background timer, so the email to the company goes out when someone first opens a page that loads the ended internship.
+- All marks and limits are in `server/src/config/marking.js`.

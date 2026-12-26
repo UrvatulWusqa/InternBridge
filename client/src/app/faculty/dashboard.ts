@@ -7,6 +7,7 @@ import { Loader } from '../shared/loader';
 import { PageHeader } from '../shared/page-header';
 import { Panel } from '../shared/panel';
 import { StatusBadge } from '../shared/status-badge';
+import { logsDone, waitingFor } from '../shared/work';
 
 @Component({
   imports: [RouterLink, DayPipe, ListState, PageHeader, Panel, StatusBadge],
@@ -16,14 +17,18 @@ import { StatusBadge } from '../shared/status-badge';
       <app-list-state [loading]="list.loading()" [error]="list.error()" [empty]="!list.value()?.length" emptyText="No interns are assigned to you yet." (retry)="list.load()" />
       @if (list.value()?.length) {
         <table class="table">
-          <thead><tr><th style="width: 26%">Intern</th><th style="width: 28%">Company</th><th style="width: 26%">Dates</th><th>Status</th></tr></thead>
+          <thead><tr><th style="width: 24%">Intern</th><th style="width: 24%">Company</th><th class="number" style="width: 12%">Logs</th><th style="width: 20%">Status</th><th>To do</th></tr></thead>
           <tbody>
             @for (i of list.value(); track i.id) {
               <tr>
                 <th scope="row"><a [routerLink]="['/faculty/interns', i.id]">{{ i.student.name }}</a><div class="sub">{{ i.student.registrationNo }}</div></th>
                 <td><div>{{ i.companyName }}</div><div class="sub">{{ i.role }}</div></td>
-                <td>{{ i.startDate | day: 'd MMM' }} to {{ i.endDate | day }}</td>
+                <td class="number">{{ logsDone(i) }} of {{ i.logs.length }}</td>
                 <td><app-status-badge [status]="i.status" /></td>
+                <td>
+                  @if (i.evaluations.faculty?.open) { <a class="link" [routerLink]="['/faculty/marks', i.id]">Enter marks</a> }
+                  @else if (waitingFor('faculty', [i])[0]; as item) { <a class="link" routerLink="/faculty/reviews" [queryParams]="{ item: item.id }">{{ item.title }}</a> }
+                </td>
               </tr>
             }
           </tbody>
@@ -47,6 +52,8 @@ import { StatusBadge } from '../shared/status-badge';
 })
 export class FacultyDashboard implements OnInit {
   private readonly placements = inject(PlacementService);
+  protected readonly logsDone = logsDone;
+  protected readonly waitingFor = waitingFor;
   protected readonly list = new Loader(() => this.placements.internships());
   protected readonly agreements = computed(() =>
     (this.list.value() ?? []).filter((i) => i.status === 'Awaiting agreement' && !i.agreement.faculty));

@@ -6,9 +6,14 @@ const FacultyProfile = require('../models/FacultyProfile');
 const { IN_PROGRESS } = require('../config/transitions');
 const { MIN_INTERNSHIP_DAYS, eligibility, FREE_EMAIL_DOMAINS } = require('../config/constants');
 const { checkTransition } = require('./statusService');
-const { findStudents, withoutCgpa, findFaculty, companyOf } = require('./peopleService');
+const { findStudents, withoutCgpa, findFaculty, companyOf, recruiterEmail } = require('./peopleService');
 const { requireNoInternship, withdrawOthers, internshipInProgress } = require('./applicationService');
 const { approveHost } = require('./hostService');
+const Document = require('../models/Document');
+const { FINAL } = require('../config/documents');
+const work = require('./workService');
+const { saveEvaluation, evaluationsOf, findResult } = require('./evaluationService');
+const { evaluationDue } = require('./scheduleService');
 const { createToken } = require('./tokenService');
 const { sendInvitation, sendUpdate } = require('./emailService');
 const { checkPeriod, lengthInDays, today } = require('./dateService');
@@ -35,7 +40,21 @@ const READY = {
 const isReady = ({ agreement, consentReceived, registrationReceived }) =>
   !!(agreement?.student && agreement.faculty && agreement.officer && consentReceived && registrationReceived);
 
-/** Makes the changes that depend on the date. There is no background timer, so this runs whenever an internship is loaded. */
+/** Sent once, when the internship ends, because only one request can make that change. */
+async function askForEvaluation(internship) {
+  const student = (await findStudents([internship.student])).get(String(internship.student));
+  const email = await recruiterEmail(internship.company);
+  if (!email) return;
+  await sendUpdate(email, `Please evaluate ${student.name}`,
+    `The internship of ${student.name} has ended. Sign in and open "Interns" to fill in the evaluation form. It is due on ${evaluationDue(internship)}.`);
+}
+
+async function sendResultNotice(internship) {
+  const student = (await findStudents([internship.student])).get(String(internship.student));
+  await sendUpdate(student.email, 'Your internship result is ready', 'All marks are in. Sign in to see your result.');
+}
+
+/** Makes the changes that depend on the date or on finished work. There is no background timer, so this runs whenever an internship is loaded. */
 async function updateByDate(internship) {
   try {
     if (internship.status === 'Awaiting agreement' && internship.startDate <= today() && isReady(internship)) {
@@ -44,6 +63,18 @@ async function updateByDate(internship) {
     }
     if (internship.status === 'Active' && internship.endDate < today()) {
       internship = await changeStatus(internship, 'Documents due', { actor: 'system' });
+      await askForEvaluation(internship);
+    }
+    if (internship.status === 'Documents due') {
+      const ready = await Document.countDocuments({ internship: internship._id, type: { $in: FINAL }, status: { $ne: 'Draft' } });
+      if (ready === FINAL.length) internship = await changeStatus(internship, 'Under evaluation', { actor: 'system' });
+    }
+    if (internship.status === 'Under evaluation') {
+      const { status, ...result } = (await findResult(internship)) ?? {};
+      if (status) {
+        internship = await changeStatus(internship, status, { actor: 'system', set: { result } });
+        await sendResultNotice(internship);
+      }
     }
     return internship;
   } catch (err) {
@@ -62,19 +93,27 @@ async function ownFilter(user) {
   }
 }
 
-async function toViews(user, internships) {
-  const [students, faculty, companies] = await Promise.all([
+async function toViews(user, internships, { full = false } = {}) {
+  const [students, faculty, companies, works, evaluations] = await Promise.all([
+
     findStudents(internships.map((i) => i.student)),
     findFaculty(internships.map((i) => i.facultySupervisor).filter(Boolean)),
-    Company.find({ _id: { $in: internships.map((i) => i.company).filter(Boolean) } }, 'name status')
+    Company.find({ _id: { $in: internships.map((i) => i.company).filter(Boolean) } }, 'name status'),
+    work.workOf(user, internships, full),
+    evaluationsOf(user, internships)
   ]);
   const companyById = new Map(companies.map((c) => [String(c._id), c]));
   return internships.map((i) => {
-    const { __v, _id, company, host, agreement, ...fields } = i.toObject();
+    const { __v, _id, company, host, agreement, result, remindedOn, ...fields } = i.toObject();
     const student = students.get(String(i.student));
     const found = companyById.get(String(company));
     return {
-      ...fields,
+      ...(user.role === 'recruiter' ? hideResult(fields) : fields),
+      ...works.get(String(_id)),
+      evaluations: evaluations.get(String(_id)),
+      // The totals show the marks of the others, so only the officer and the student get them.
+      ...(['officer', 'student'].includes(user.role) && result?.total !== undefined && { result }),
+      ...(user.role === 'officer' && { remindedOn }),
       id: _id,
       student: ['officer', 'student'].includes(user.role) ? student : withoutCgpa(student),
       facultySupervisor: faculty.get(String(i.facultySupervisor)),
@@ -89,6 +128,12 @@ async function toViews(user, internships) {
       ...(user.role === 'officer' && { checks: approvalChecks(i, student, found) })
     };
   });
+}
+
+/** The company learns that the internship is finished, but not whether the student passed. */
+function hideResult(fields) {
+  const hide = (status) => (['Passed', 'Failed'].includes(status) ? 'Completed' : status);
+  return { ...fields, status: hide(fields.status), statusHistory: fields.statusHistory.map((s) => ({ ...s, to: hide(s.to) })) };
 }
 
 /** What the officer has to see as correct before approving. */
@@ -114,7 +159,7 @@ async function findForUser(user, id) {
   return updateByDate(internship);
 }
 
-const viewOne = async (user, internship) => (await toViews(user, [internship]))[0];
+const viewOne = async (user, internship) => (await toViews(user, [internship], { full: true }))[0];
 const getInternship = async (user, id) => viewOne(user, await findForUser(user, id));
 
 async function requestSelfArranged(user, data) {
@@ -282,6 +327,10 @@ async function acceptAgreement(user, id, notEnrolled) {
 
 async function updateStatus(officer, id, { status, comment }) {
   const internship = await findForUser(officer, id);
+  if (status === 'Under evaluation') {
+    // The final documents are missing, but the internship must not stay open forever.
+    return viewOne(officer, await changeStatus(internship, status, { actor: 'officer', by: officer._id, comment }));
+  }
   if (status !== 'Cancelled') {
     checkTransition('internship', internship.status, status, 'officer');
     throw conflict('INVALID_STATUS', 'Use the placement review for this change');
@@ -292,7 +341,74 @@ async function updateStatus(officer, id, { status, comment }) {
   return view;
 }
 
+/** The internship as it is after new work or marks, which may have started the evaluation or completed the result. */
+const reload = async (user, internship) => viewOne(user, await updateByDate(await Internship.findById(internship._id)));
+
+async function submitDocument(user, id, data) {
+  const internship = await findForUser(user, id);
+  await work.saveDocument(internship, { ...data, content: data.content ?? {} });
+  return reload(user, internship);
+}
+
+async function submitFinalReport(user, id, file) {
+  const internship = await findForUser(user, id);
+  await work.saveFinalReport(internship, file);
+  return reload(user, internship);
+}
+
+async function submitLog(user, id, data) {
+  const internship = await findForUser(user, id);
+  await work.createLog(internship, data);
+  return reload(user, internship);
+}
+
+/** Finds a log or document and its internship. Work of someone else looks the same as work that does not exist. */
+async function findWork(user, kind, id) {
+  const record = await work.findRecord(kind, id);
+  return { record, internship: await findForUser(user, record.internship) };
+}
+
+async function changeLog(user, id, data) {
+  const { record, internship } = await findWork(user, 'logs', id);
+  await work.updateLog(internship, record, data);
+  return reload(user, internship);
+}
+
+async function reviewWork(user, kind, id, data) {
+  const { record, internship } = await findWork(user, kind, id);
+  await work.review(user, internship, kind, record, data);
+  const view = await reload(user, internship);
+  if (data.decision === 'Changes asked') await work.notifyChanges(view, kind, record, data.comment);
+  return view;
+}
+
+async function decideLate(user, kind, id, counts) {
+  const { record, internship } = await findWork(user, kind, id);
+  await work.setCounts(internship, kind, record, counts);
+  return reload(user, internship);
+}
+
+async function evaluate(user, id, data) {
+  const internship = await findForUser(user, id);
+  await saveEvaluation(user, internship, data);
+  return reload(user, internship);
+}
+
+/** At most one reminder a day. */
+async function remindCompany(officer, id) {
+  const internship = await findForUser(officer, id);
+  const view = await viewOne(officer, internship);
+  if (view.evaluations.company.submitted || !['Documents due', 'Under evaluation'].includes(internship.status)) {
+    throw conflict('INVALID_STATUS', 'The company has no evaluation to complete');
+  }
+  const updated = await Internship.findOneAndUpdate({ _id: internship._id, remindedOn: { $ne: today() } },
+    { $set: { remindedOn: today() } }, { returnDocument: 'after' });
+  if (!updated) throw conflict('ALREADY_REMINDED', 'The company was already reminded today');
+  await askForEvaluation(updated);
+  return viewOne(officer, updated);
+}
+
 module.exports = {
   listInternships, getInternship, requestSelfArranged, listSupervisors, reviewPlacement, assignSupervisor, updateOfficeChecks,
-  updateStatus, acceptAgreement
+  updateStatus, acceptAgreement, submitDocument, submitFinalReport, submitLog, changeLog, reviewWork, decideLate, evaluate, remindCompany
 };

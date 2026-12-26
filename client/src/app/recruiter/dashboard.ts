@@ -10,6 +10,7 @@ import { Loader } from '../shared/loader';
 import { NextTask } from '../shared/next-task';
 import { PageHeader } from '../shared/page-header';
 import { Panel } from '../shared/panel';
+import { waitingFor } from '../shared/work';
 import { companyStatusText } from './company-status-text';
 
 @Component({
@@ -32,7 +33,7 @@ import { companyStatusText } from './company-status-text';
 export class RecruiterDashboard implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly placements = inject(PlacementService);
-  protected readonly data = new Loader(() => forkJoin({ vacancies: this.placements.vacancies(), applications: this.placements.applications() }));
+  protected readonly data = new Loader(() => forkJoin({ vacancies: this.placements.vacancies(), applications: this.placements.applications(), internships: this.placements.internships() }));
   protected readonly company = computed(() => this.auth.user()?.company);
   protected readonly heading = computed(() => `${greeting()}, ${firstName(this.auth.user()?.name)}`);
 
@@ -45,7 +46,15 @@ export class RecruiterDashboard implements OnInit {
       return { heading: status.title.slice(0, -1), text: status.text, link: '/recruiter/company', action: status.action };
     }
     if (!data) return null;
-    if (!data.vacancies.length) {
+    const evaluate = data.internships.filter((i) => i.evaluations.company?.open);
+    if (evaluate.length) {
+      return { heading: `Evaluate ${evaluate[0].student.name}`, text: 'The internship has ended. The student needs your marks for the result.', link: `/recruiter/interns/${evaluate[0].id}/evaluate`, action: 'Open evaluation' };
+    }
+    const work = waitingFor('recruiter', data.internships).length;
+    if (work) {
+      return { heading: `Review the work of your interns`, text: `${work} ${work === 1 ? 'log or document waits' : 'logs and documents wait'} for you.`, link: '/recruiter/interns', action: 'Review' };
+    }
+    if (!data.vacancies.length && !data.internships.length) {
       return { heading: 'Post your first vacancy', text: 'Your company is approved. Students see a vacancy as soon as you post it.', link: '/recruiter/vacancies/new', action: 'Post a vacancy' };
     }
     const waiting = this.count('Applied');

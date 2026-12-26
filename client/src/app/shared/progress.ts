@@ -4,7 +4,7 @@ import { Steps } from './steps';
 
 const stepOf: Record<InternshipStatus, number> = {
   'Pending approval': -1, 'Awaiting supervisor': 0, 'Awaiting agreement': 2, Active: 3, 'Documents due': 4,
-  'Under evaluation': 5, Passed: 6, Failed: 6, Rejected: -1, Cancelled: -1
+  'Under evaluation': 5, Passed: 6, Failed: 6, Completed: 6, Rejected: -1, Cancelled: -1
 };
 
 /** The seven steps of an internship. */

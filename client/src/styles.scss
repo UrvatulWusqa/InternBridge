@@ -91,7 +91,7 @@ a:hover { color: var(--primary-hover); }
 .btn-large { min-height: 50px; padding: 0 28px; font-size: 17px; }
 .btn:disabled { opacity: 0.6; cursor: default; }
 
-.link {
+.link { text-align: left;
   min-height: 44px;
   padding: 0;
   display: inline-flex;

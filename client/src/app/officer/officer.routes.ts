@@ -7,5 +7,8 @@ export const officerRoutes: Routes = [
   { path: 'companies/:id', title: 'Company review | InternBridge', loadComponent: () => import('./company-review').then((m) => m.CompanyReview) },
   { path: 'placements', title: 'Placements | InternBridge', loadComponent: () => import('./placement-list').then((m) => m.PlacementList) },
   { path: 'placements/:id', title: 'Placement | InternBridge', loadComponent: () => import('./placement-review').then((m) => m.PlacementReview) },
+  { path: 'documents', title: 'Document checks | InternBridge', loadComponent: () => import('./document-checks').then((m) => m.DocumentChecks) },
+  { path: 'marks', title: 'Marks | InternBridge', loadComponent: () => import('../shared/marks-list').then((m) => m.MarksList) },
+  { path: 'marks/:id', title: 'Marks | InternBridge', loadComponent: () => import('../shared/marks-form').then((m) => m.MarksForm) },
   { path: 'invitations', title: 'Invitations | InternBridge', loadComponent: () => import('./invitations').then((m) => m.Invitations) }
 ];

@@ -3,6 +3,8 @@ const Company = require('../models/Company');
 const RecruiterProfile = require('../models/RecruiterProfile');
 const StudentProfile = require('../models/StudentProfile');
 const Application = require('../models/Application');
+const Document = require('../models/Document');
+const Internship = require('../models/Internship');
 const { notFound } = require('./errors');
 
 const bucket = () => new mongoose.mongo.GridFSBucket(mongoose.connection.db, { bucketName: 'files' });
@@ -33,6 +35,13 @@ const accessRules = {
     if (user.role !== 'recruiter') return false;
     const profile = await RecruiterProfile.findOne({ user: user._id });
     return Boolean(profile && (await Company.exists({ _id: profile.company, documentFile: fileId })));
+  },
+  // The student, their faculty supervisor and the officer. The company does not see the report.
+  async 'final-report'(user, fileId) {
+    const document = await Document.findOne({ file: fileId });
+    if (!document || user.role === 'recruiter') return false;
+    if (user.role === 'officer') return true;
+    return Boolean(await Internship.exists({ _id: document.internship, $or: [{ student: user._id }, { facultySupervisor: user._id }] }));
   },
   // The student, the officer, and companies that the student has applied to.
   async cv(user, fileId) {

@@ -20,7 +20,7 @@ if (!process.env.MONGOMS_SYSTEM_BINARY && fs.existsSync(installed)) {
 const { MongoMemoryReplSet } = require('mongodb-memory-server');
 
 const createApp = require('../src/app');
-const { today, addDays } = require('../src/services/dateService');
+const { clock, today, addDays } = require('../src/services/dateService');
 const { connectDatabase } = require('../src/config/database');
 const { hashPassword } = require('../src/services/authService');
 const { outbox } = require('../src/services/emailService');
@@ -148,7 +148,32 @@ async function offered(studentToken, recruiterToken, vacancyId, offer) {
   return id;
 }
 
+/** Moves the clock of the server to noon in Pakistan on another day. Restore it with resetClock. */
+const realNow = clock.now;
+const goTo = (day) => { clock.now = () => Date.parse(`${day}T12:00:00+05:00`); };
+const resetClock = () => { clock.now = realNow; };
+
+// An internship that starts today, with everything accepted.
+async function running(days = 42) {
+  const officerToken = await officer();
+  const { token: recruiterToken } = await approvedRecruiter(officerToken);
+  const { _id } = await vacancy(recruiterToken);
+  const studentToken = await readyStudent();
+  const start = today();
+  const application = await offered(studentToken, recruiterToken, _id, { startDate: start, endDate: addDays(start, days - 1) });
+  await setStatus(studentToken, application, 'Accepted').expect(200);
+  const facultyToken = await faculty(officerToken);
+  const facultySupervisor = String((await User.findOne({ role: 'faculty' }))._id);
+  const id = (await api.get('/api/internships').set(as(studentToken))).body.data[0].id;
+  const url = `/api/internships/${id}`;
+  await api.post(`${url}/review`).set(as(officerToken)).send({ decision: 'Approve', facultySupervisor }).expect(200);
+  for (const token of [studentToken, facultyToken, officerToken]) await api.post(`${url}/agreement/accept`).set(as(token)).send({}).expect(200);
+  await api.patch(`${url}/office-checks`).set(as(officerToken)).send({ consentReceived: true, registrationReceived: true }).expect(200);
+  return { officer: officerToken, recruiter: recruiterToken, student: studentToken, faculty: facultyToken, id, url, start, end: addDays(start, days - 1) };
+}
+
 module.exports = {
+  goTo, resetClock, running,
   approvedRecruiter, vacancyFields, vacancy, readyStudent, offerFields, apply, setStatus, offered,
   api, as, useDatabase, login, officer, listStudent, student, faculty, recruiter, registerRecruiter,
   recruiterFields, lastToken, outbox, PASSWORD, PDF

@@ -6,14 +6,18 @@ import { ApiError } from '../core/api.service';
 import { CompanyService } from '../core/company.service';
 import { Company, Internship, InternshipStatus } from '../core/models';
 import { PlacementService } from '../core/placement.service';
+import { DayPipe } from '../shared/day';
+import { StatusBadge } from '../shared/status-badge';
 import { ListState } from '../shared/list-state';
 import { PageHeader } from '../shared/page-header';
 import { Panel } from '../shared/panel';
 
 interface Task { label: string; who: string; since: string; link: string }
 
+import { lateWork } from './document-checks';
+
 @Component({
-  imports: [DatePipe, RouterLink, ListState, PageHeader, Panel],
+  imports: [DatePipe, RouterLink, ListState, PageHeader, Panel, DayPipe, StatusBadge],
   template: `
     <app-page-header heading="Internship Office" intro="Work waiting for you, oldest first." />
     @if (!loading() && !error()) {
@@ -38,19 +42,37 @@ interface Task { label: string; who: string; since: string; link: string }
         </table>
       }
     </app-panel>
+    @if (overdue().length) {
+      <app-panel heading="Problems to follow up" [flush]="true">
+        <table class="table">
+          <thead><tr><th style="width: 36%">Problem</th><th style="width: 34%">Who</th><th>Details</th></tr></thead>
+          <tbody>
+            @for (i of overdue(); track i.id) {
+              <tr><td><app-status-badge status="Evaluation overdue" tone="warn" /></td>
+                <th scope="row"><a [routerLink]="['/officer/marks', i.id]">{{ i.companyName }}</a><div class="sub">{{ i.student.name }}</div></th>
+                <td>Was due {{ i.evaluations.company?.due | day }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </app-panel>
+    }
   `
 })
 export class OfficerDashboard implements OnInit {
   private readonly companies = inject(CompanyService);
   private readonly placements = inject(PlacementService);
   protected readonly tasks = signal<Task[]>([]);
+  /** Companies that did not evaluate in time. */
+  protected readonly overdue = signal<Internship[]>([]);
   protected readonly cards = computed(() => {
     const count = (label: string) => this.tasks().filter((task) => task.label === label).length;
     return [
       { count: count('Review company'), text: 'companies to review', link: '/officer/companies', action: 'Review' },
       { count: count('Approve placement'), text: 'placements to approve', link: '/officer/placements', action: 'Approve' },
       { count: count('Assign supervisor'), text: 'supervisors to assign', link: '/officer/placements', action: 'Assign' },
-      { count: count('Accept agreement'), text: 'agreements to accept', link: '/officer/placements', action: 'Accept' }
+      { count: count('Accept agreement'), text: 'agreements to accept', link: '/officer/placements', action: 'Accept' },
+      { count: count('Decide late work'), text: 'late submissions', link: '/officer/documents', action: 'Decide' },
+      { count: count('Enter office marks'), text: 'ready for marks', link: '/officer/marks', action: 'Enter marks' }
     ];
   });
   protected readonly loading = signal(true);
@@ -64,7 +86,8 @@ export class OfficerDashboard implements OnInit {
     forkJoin([this.companies.list('Pending review'), this.placements.internships()]).subscribe({
       next: ([companies, internships]) => {
         this.loading.set(false);
-        const tasks = [...companies.map(companyTask), ...internships.filter((i) => i.status in placementTasks && !i.agreement.officer).map(placementTask)];
+        const tasks = [...companies.map(companyTask), ...internships.filter((i) => i.status in placementTasks && !i.agreement.officer).map(placementTask), ...workTasks(internships)];
+        this.overdue.set(internships.filter((i) => i.evaluations.company?.overdue));
         this.tasks.set(tasks.sort((a, b) => a.since.localeCompare(b.since)));
       },
       error: (error: ApiError) => { this.loading.set(false); this.error.set(error.message); }
@@ -90,4 +113,13 @@ function placementTask(internship: Internship): Task {
     label: placementTasks[internship.status]!, who: internship.student.name, link: `/officer/placements/${internship.id}`,
     since: internship.statusHistory.at(-1)?.at ?? internship.createdAt
   };
+}
+
+function workTasks(internships: Internship[]): Task[] {
+  return [
+    ...lateWork(internships).map(({ internship, item }) =>
+      ({ label: 'Decide late work', who: internship.student.name, link: '/officer/documents', since: item.submittedAt! })),
+    ...internships.filter((i) => i.evaluations.office?.open).map((i) =>
+      ({ label: 'Enter office marks', who: i.student.name, link: `/officer/marks/${i.id}`, since: i.statusHistory.at(-1)!.at }))
+  ];
 }

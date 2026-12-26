@@ -38,4 +38,7 @@ async function findFaculty(userIds) {
 /** The company id of a recruiter. */
 const companyOf = async (user) => (await RecruiterProfile.findOne({ user: user._id }))?.company ?? null;
 
-module.exports = { findStudents, withoutCgpa, findFaculty, companyOf };
+/** The email of the account that evaluates the interns of a company. */
+const recruiterEmail = async (company) => (await RecruiterProfile.findOne({ company }).populate('user', 'email'))?.user?.email;
+
+module.exports = { findStudents, withoutCgpa, findFaculty, companyOf, recruiterEmail };

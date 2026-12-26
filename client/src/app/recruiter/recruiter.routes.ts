@@ -7,5 +7,8 @@ export const recruiterRoutes: Routes = [
   { path: 'vacancies/:id', title: 'Vacancy | InternBridge', loadComponent: () => import('./vacancy-form').then((m) => m.VacancyForm) },
   { path: 'applicants', title: 'Applicants | InternBridge', loadComponent: () => import('./applicants').then((m) => m.Applicants) },
   { path: 'applicants/:id/offer', title: 'Make an offer | InternBridge', loadComponent: () => import('./make-offer').then((m) => m.MakeOffer) },
+  { path: 'interns', title: 'Interns | InternBridge', loadComponent: () => import('./interns').then((m) => m.Interns) },
+  { path: 'interns/:id', title: 'Intern | InternBridge', loadComponent: () => import('../shared/intern-details').then((m) => m.InternDetails) },
+  { path: 'interns/:id/evaluate', title: 'Evaluation | InternBridge', loadComponent: () => import('./evaluation-form').then((m) => m.EvaluationForm) },
   { path: 'company', title: 'Company profile | InternBridge', loadComponent: () => import('./company-profile').then((m) => m.CompanyProfile) }
 ];

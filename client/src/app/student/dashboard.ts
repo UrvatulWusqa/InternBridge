@@ -1,6 +1,8 @@
+import { formatDate } from '@angular/common';
 import { Component, OnInit, computed, inject } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../core/auth.service';
+import { WeeklyLog, WorkDocument } from '../core/models';
 import { PlacementService } from '../core/placement.service';
 import { firstName } from '../shared/greeting';
 import { ListState } from '../shared/list-state';
@@ -9,6 +11,7 @@ import { NextTask } from '../shared/next-task';
 import { PageHeader } from '../shared/page-header';
 import { Panel } from '../shared/panel';
 import { Progress } from '../shared/progress';
+import { isLog, submitted, titleOf } from '../shared/work';
 import { internshipText } from './internship-text';
 
 @Component({
@@ -51,6 +54,8 @@ export class StudentDashboard implements OnInit {
     if (this.internship()?.status === 'Awaiting agreement' && !this.internship()!.agreement.student) {
       return { heading: 'Accept the internship agreement', text: 'Your internship cannot start without it.', link: '/student/internship', action: 'Read and accept' };
     }
+    const work = this.nextWork();
+    if (work) return work;
     if (this.internship()) {
       return { heading: 'Follow your placement', text: this.text(), link: '/student/internship', action: 'View internship' };
     }
@@ -63,6 +68,24 @@ export class StudentDashboard implements OnInit {
     }
     return { heading: 'Find an internship', text: 'Apply to a vacancy, or request one that you arranged yourself.', link: '/student/vacancies', action: 'See vacancies' };
   });
+
+  /** The work that is due first, or that a supervisor sent back. */
+  private nextWork() {
+    const internship = this.internship();
+    if (!internship) return null;
+    if (internship.result) return { heading: 'Your result is ready', text: `${internship.result.total} of 100 marks`, link: '/student/result', action: 'View result' };
+    const asked = (item: WeeklyLog | WorkDocument) =>
+      item.status === 'Changes asked' || (isLog(item) && [item.siteReview, item.facultyReview].some((r) => r?.decision === 'Changes asked'));
+    const item = [...internship.logs, ...internship.documents].filter((i) => i.editable && (!submitted(i) || asked(i)))
+      .sort((a, b) => a.due.localeCompare(b.due))[0];
+    if (!item) return null;
+    const due = formatDate(`${item.due}T00:00:00+05:00`, 'd MMMM', 'en-US', '+0500');
+    return {
+      heading: asked(item) ? `Change your ${titleOf(item).toLowerCase()}` : `Submit your ${titleOf(item).toLowerCase()}`,
+      text: asked(item) ? 'A supervisor asked for changes.' : `${item.overdue ? 'It was' : 'It is'} due on ${due}.`,
+      link: isLog(item) ? '/student/logs' : '/student/documents', action: isLog(item) ? 'Open weekly logs' : 'Open documents'
+    };
+  }
 
   ngOnInit(): void { this.data.load(); }
 }

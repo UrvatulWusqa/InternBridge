@@ -226,30 +226,30 @@ At the end of this phase, an intern can submit every document and supervisors ca
 
 **Backend**
 
-- [ ] Add models: documents, weeklyLogs
+- [x] Add models: documents, weeklyLogs
 - [x] Add the agreement with acceptance by student, faculty supervisor and officer
 - [x] Add the officer’s received checks for the paper consent and registration forms
 - [x] Add the date service and work out statuses when an internship is loaded
-- [ ] Add the design proposal, with acceptance by the site supervisor
-- [ ] Add weekly logs with separate site and faculty reviews
-- [ ] Add progress reports and the reflective summary
-- [ ] Add the final report upload, PDF only
-- [ ] Mark late submissions, and let the officer decide whether they count
-- [ ] Let the officer start evaluation when documents are missing
+- [x] Add the design proposal, with acceptance by the site supervisor
+- [x] Add weekly logs with separate site and faculty reviews
+- [x] Add progress reports and the reflective summary
+- [x] Add the final report upload, PDF only
+- [x] Mark late submissions, and let the officer decide whether they count
+- [x] Let the officer start evaluation when documents are missing
 
 **Frontend**
 
-- [ ] Build the shared intern details screen with a timeline
-- [ ] Build one form for each document, using the fields in the guide
-- [ ] Build the weekly log screen for students and the review screens for supervisors
-- [ ] Show each document as Not submitted, Submitted, Late or Reviewed
+- [x] Build the shared intern details screen with a timeline
+- [x] Build one form for each document, using the fields in the guide
+- [x] Build the weekly log screen for students and the review screens for supervisors
+- [x] Show each document as Not submitted, Submitted, Late or Reviewed
 
 **Tests**
 
 - [x] An internship does not start until the agreement and paper form checks are complete
 - [x] A supervisor cannot open an intern who is not assigned to them
-- [ ] A second log for the same week is rejected
-- [ ] Due dates are correct for 6-week and 8-week internships
+- [x] A second log for the same week is rejected
+- [x] Due dates are correct for 6-week and 8-week internships
 
 ## Phase 4: Evaluation
 
@@ -257,30 +257,30 @@ At the end of this phase, a test internship shows the correct total and result.
 
 **Backend**
 
-- [ ] Add the evaluations model with one record per internship and type
-- [ ] Add the 10-criterion company form for the mid-internship and final evaluations
-- [ ] Add the faculty supervisor’s and officer’s marks
-- [ ] Calculate the total, and lock each evaluation once submitted
-- [ ] Hide the result from the student until all marks are in
+- [x] Add the evaluations model with one record per internship and type
+- [x] Add the 10-criterion company form, filled in once after the internship ends
+- [x] Add the faculty supervisor’s and officer’s marks
+- [x] Calculate the total, and lock each evaluation once submitted
+- [x] Hide the result from the student until all marks are in
 
 **Frontend**
 
-- [ ] Build the recruiter’s rating form with a running total
-- [ ] Build the faculty and officer marks forms beside a list of submitted, late and missing work
-- [ ] Build the student’s result screen
+- [x] Build the recruiter’s rating form with a running total
+- [x] Build the faculty and officer marks forms beside a list of submitted, late and missing work
+- [x] Build the student’s result screen
 
 **Tests**
 
-| Mid | Final | Company | Faculty | Office | Total | Result |
-| --- | --- | --- | --- | --- | --- | --- |
-| 32 | 36 | 34 | 33 | 17 | 84 | Pass |
-| 25 | 26 | 25.5 | 24 | 10.5 | 60 | Pass |
-| 25 | 26 | 25.5 | 24 | 10 | 59.5 | Fail |
+| Company | Faculty | Office | Total | Result |
+| --- | --- | --- | --- | --- |
+| 34 | 33 | 17 | 84 | Pass |
+| 26 | 24 | 10 | 60 | Pass |
+| 26 | 23.5 | 10 | 59.5 | Fail |
 
-- [ ] The three examples above give the listed results
-- [ ] A mark above its limit is rejected
-- [ ] A submitted evaluation cannot be changed
-- [ ] A recruiter cannot enter faculty or office marks
+- [x] The three examples above give the listed results
+- [x] A mark above its limit is rejected
+- [x] A submitted evaluation cannot be changed
+- [x] A recruiter cannot enter faculty or office marks
 
 ## Phase 5: Extra features
 

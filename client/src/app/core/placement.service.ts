@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, of, switchMap } from 'rxjs';
 import { ApiService } from './api.service';
 import { Application, Internship, Offer, RecruiterDetails, StudentDetails, Supervisor, Vacancy } from './models';
 
@@ -33,6 +33,29 @@ export class PlacementService {
 
   internships(): Observable<Internship[]> { return this.api.get('/internships'); }
   internship(id: string): Observable<Internship> { return this.api.get(`/internships/${id}`); }
+  /** The student's newest internship with everything they wrote, or null. */
+  myInternship(): Observable<Internship | null> {
+    return this.internships().pipe(switchMap(([newest]) => (newest ? this.internship(newest.id) : of(null))));
+  }
+
+  saveDocument(id: string, body: unknown): Observable<Internship> { return this.api.post(`/internships/${id}/documents`, body); }
+  saveFinalReport(id: string, file: File): Observable<Internship> {
+    const body = new FormData();
+    body.append('file', file);
+    return this.api.post(`/internships/${id}/final-report`, body);
+  }
+  saveLog(id: string, log: string | undefined, body: unknown): Observable<Internship> {
+    return log ? this.api.put(`/logs/${log}`, body) : this.api.post(`/internships/${id}/logs`, body);
+  }
+  reviewWork(kind: 'logs' | 'documents', id: string, decision: string, comment: string): Observable<Internship> {
+    return this.api.post(`/${kind}/${id}/review`, { decision, comment });
+  }
+  setCounts(kind: 'logs' | 'documents', id: string, counts: boolean): Observable<Internship> {
+    return this.api.patch(`/${kind}/${id}/counts`, { counts });
+  }
+  saveEvaluation(id: string, body: unknown): Observable<Internship> { return this.api.post(`/internships/${id}/evaluations`, body); }
+  remindCompany(id: string): Observable<Internship> { return this.api.post(`/internships/${id}/reminder`, {}); }
+
   requestSelfArranged(body: unknown): Observable<Internship> { return this.api.post('/internships/self-arranged', body); }
   reviewPlacement(id: string, body: unknown): Observable<Internship> { return this.api.post(`/internships/${id}/review`, body); }
   assignSupervisor(id: string, facultySupervisor: string): Observable<Internship> {

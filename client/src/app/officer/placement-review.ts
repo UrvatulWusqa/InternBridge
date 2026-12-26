@@ -15,11 +15,12 @@ import { PageHeader } from '../shared/page-header';
 import { Panel } from '../shared/panel';
 import { ReviewHistory } from '../shared/review-history';
 import { StatusBadge } from '../shared/status-badge';
+import { WorkPanels } from '../shared/work-panels';
 
 const BEFORE_START = ['Pending approval', 'Awaiting supervisor', 'Awaiting agreement'];
 
 @Component({
-  imports: [Agreement, ReactiveFormsModule, DayPipe, Field, InputDirective, ListState, PageHeader, Panel, ReviewHistory, StatusBadge],
+  imports: [Agreement, WorkPanels, ReactiveFormsModule, DayPipe, Field, InputDirective, ListState, PageHeader, Panel, ReviewHistory, StatusBadge],
   template: `
     <app-page-header [heading]="'Placement: ' + (placement()?.student?.name ?? '')" backLink="/officer/placements" backText="Placements"
       [intro]="placement() ? placement()!.student.registrationNo + ' · ' + placement()!.student.program : ''">
@@ -65,6 +66,7 @@ const BEFORE_START = ['Pending approval', 'Awaiting supervisor', 'Awaiting agree
             </app-panel>
           }
           @if (p.status === 'Awaiting agreement') { <app-agreement [internship]="p" [stacked]="true" (accepted)="placement.set($event)" /> }
+          @if (!beforeStart() && !['Rejected', 'Cancelled'].includes(p.status)) { <app-work-panels [internship]="p" /> }
           @if (canAssign()) {
             <app-panel heading="Faculty supervisor">
               <div class="stack">

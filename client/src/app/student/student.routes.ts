@@ -8,5 +8,9 @@ export const studentRoutes: Routes = [
   { path: 'vacancies/:id', title: 'Vacancy | InternBridge', loadComponent: () => import('./vacancy-details').then((m) => m.VacancyDetails) },
   { path: 'applications', title: 'Applications | InternBridge', loadComponent: () => import('./applications').then((m) => m.Applications) },
   { path: 'internship', title: 'My internship | InternBridge', loadComponent: () => import('./my-internship').then((m) => m.MyInternship) },
+  { path: 'logs', title: 'Weekly logs | InternBridge', loadComponent: () => import('./weekly-logs').then((m) => m.WeeklyLogs) },
+  { path: 'documents', title: 'Documents | InternBridge', loadComponent: () => import('./documents').then((m) => m.Documents) },
+  { path: 'documents/:type/:number', title: 'Document | InternBridge', loadComponent: () => import('./document-form').then((m) => m.DocumentForm) },
+  { path: 'result', title: 'Result | InternBridge', loadComponent: () => import('./result').then((m) => m.Result) },
   { path: 'profile', title: 'Profile | InternBridge', loadComponent: () => import('./profile').then((m) => m.StudentProfile) }
 ];

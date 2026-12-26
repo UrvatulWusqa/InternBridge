@@ -60,7 +60,25 @@ export type ApplicationStatus =
   | 'Applied' | 'Shortlisted' | 'Interview' | 'Offered' | 'Accepted' | 'Rejected' | 'Declined' | 'Withdrawn';
 export type InternshipStatus =
   | 'Pending approval' | 'Awaiting supervisor' | 'Awaiting agreement' | 'Active' | 'Documents due' | 'Under evaluation'
-  | 'Passed' | 'Failed' | 'Rejected' | 'Cancelled';
+  | 'Passed' | 'Failed' | 'Completed' | 'Rejected' | 'Cancelled';
+
+export interface Review { decision: 'Approved' | 'Changes asked'; comment?: string; at: string }
+/** One log or document of the schedule, with what was submitted for it. */
+export interface WorkItem {
+  id?: string; opens: string; due: string; status: 'Not submitted' | 'Draft' | 'Submitted' | 'Changes asked' | 'Reviewed';
+  submittedAt?: string; late: boolean; overdue: boolean; counts?: boolean; editable?: boolean;
+}
+export type DocumentType = 'proposal' | 'progress' | 'summary' | 'finalReport';
+export interface WorkDocument extends WorkItem {
+  type: DocumentType; number: number; title: string; content?: Record<string, string | string[]>; file?: string; review?: Review;
+}
+export interface WeeklyLog extends WorkItem {
+  week: number; start: string; end: string; tasks?: string; hours?: number; siteReview?: Review; facultyReview?: Review;
+}
+export interface Evaluation {
+  submitted: boolean; open: boolean; max: number; due?: string; overdue?: boolean; scores?: Record<string, number>; total?: number; comments?: string;
+}
+export type EvaluationType = 'company' | 'faculty' | 'office';
 
 export interface RecruiterDetails { name: string; designation: string; phone: string }
 export interface StudentDetails {
@@ -89,6 +107,8 @@ export interface Internship extends Offer {
   id: string; status: InternshipStatus; source: 'Platform' | 'Self-arranged'; role: string; description?: string; companyName: string;
   days: number; student: StudentDetails; facultySupervisor?: { id: string; name: string; designation?: string; email: string };
   agreement: Partial<Record<'student' | 'faculty' | 'officer', { name: string; at: string }>>;
+  documents: WorkDocument[]; logs: WeeklyLog[]; evaluations: Partial<Record<EvaluationType, Evaluation>>;
+  result?: Record<EvaluationType | 'total', number>; remindedOn?: string;
   isSummer: boolean; consentReceived: boolean; registrationReceived: boolean; statusHistory: ReviewEntry[]; createdAt: string;
   host?: {
     companyName: string; website?: string; registrationType?: 'SECP' | 'NTN'; registrationNo?: string;

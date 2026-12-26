@@ -14,6 +14,9 @@ const areas: Record<Role, Area> = {
       { label: 'Vacancies', path: '/student/vacancies' },
       { label: 'Applications', path: '/student/applications' },
       { label: 'My internship', path: '/student/internship' },
+      { label: 'Weekly logs', path: '/student/logs' },
+      { label: 'Documents', path: '/student/documents' },
+      { label: 'Result', path: '/student/result' },
       { label: 'Profile', path: '/student/profile' }
     ]
   },
@@ -23,10 +26,18 @@ const areas: Record<Role, Area> = {
       { label: 'Dashboard', path: '/recruiter' },
       { label: 'Vacancies', path: '/recruiter/vacancies' },
       { label: 'Applicants', path: '/recruiter/applicants' },
+      { label: 'Interns', path: '/recruiter/interns' },
       { label: 'Company profile', path: '/recruiter/company' }
     ]
   },
-  faculty: { name: 'Faculty supervisor', menu: [{ label: 'My interns', path: '/faculty/interns' }] },
+  faculty: {
+    name: 'Faculty supervisor',
+    menu: [
+      { label: 'My interns', path: '/faculty/interns' },
+      { label: 'Reviews', path: '/faculty/reviews' },
+      { label: 'Marks', path: '/faculty/marks' }
+    ]
+  },
   officer: {
     name: 'Internship Office',
     menu: [
@@ -34,6 +45,8 @@ const areas: Record<Role, Area> = {
       { label: 'Student list', path: '/officer/students' },
       { label: 'Companies', path: '/officer/companies' },
       { label: 'Placements', path: '/officer/placements' },
+      { label: 'Document checks', path: '/officer/documents' },
+      { label: 'Marks', path: '/officer/marks' },
       { label: 'Invitations', path: '/officer/invitations' }
     ]
   }

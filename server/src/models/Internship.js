@@ -38,6 +38,9 @@ const internshipSchema = new Schema(
     },
     consentReceived: { type: Boolean, default: false },
     registrationReceived: { type: Boolean, default: false },
+    // Set once, when all three evaluations are in.
+    result: { company: Number, faculty: Number, office: Number, total: Number },
+    remindedOn: String, // The last day the company was reminded to evaluate.
     status: { type: String, enum: Object.keys(transitions.internship), default: 'Pending approval' },
     statusHistory: [statusHistory]
   },
