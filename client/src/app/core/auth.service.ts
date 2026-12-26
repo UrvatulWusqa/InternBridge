@@ -1,0 +1,67 @@
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { Observable, catchError, map, of, tap } from 'rxjs';
+import { ApiService } from './api.service';
+import { CurrentUser, SentEmail } from './models';
+
+const TOKEN_KEY = 'internbridge.token';
+
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private readonly api = inject(ApiService);
+  private readonly router = inject(Router);
+  private readonly currentUser = signal<CurrentUser | null>(null);
+
+  readonly user = this.currentUser.asReadonly();
+  readonly homeUrl = computed(() => (this.currentUser() ? `/${this.currentUser()!.role}` : '/login'));
+
+  /** Session storage keeps each browser tab separate and forgets the login when the tab closes. */
+  get token(): string | null {
+    return sessionStorage.getItem(TOKEN_KEY);
+  }
+
+  /** Runs once before the first page, so a refresh keeps the person signed in. */
+  restore(): Observable<unknown> {
+    return this.token ? this.refresh().pipe(catchError(() => of(null))) : of(null);
+  }
+
+  refresh(): Observable<CurrentUser> {
+    return this.api.get<CurrentUser>('/auth/me').pipe(tap((user) => this.currentUser.set(user)));
+  }
+
+  login(credentials: { email: string; password: string }): Observable<CurrentUser> {
+    return this.api.post<{ token: string; user: CurrentUser }>('/auth/login', credentials).pipe(
+      tap(({ token, user }) => {
+        sessionStorage.setItem(TOKEN_KEY, token);
+        this.currentUser.set(user);
+      }),
+      map(({ user }) => user)
+    );
+  }
+
+  logout(): void {
+    sessionStorage.removeItem(TOKEN_KEY);
+    this.currentUser.set(null);
+    this.router.navigateByUrl('/login');
+  }
+
+  registerStudent(body: unknown): Observable<SentEmail> {
+    return this.api.post('/auth/register/student', body);
+  }
+
+  registerRecruiter(body: FormData): Observable<SentEmail> {
+    return this.api.post('/auth/register/recruiter', body);
+  }
+
+  verifyEmail(token: string): Observable<{ email: string; role: string }> {
+    return this.api.post('/auth/verify-email', { token });
+  }
+
+  resendVerification(email: string): Observable<{ message: string }> {
+    return this.api.post('/auth/resend-verification', { email });
+  }
+
+  acceptInvite(body: unknown): Observable<{ email: string }> {
+    return this.api.post('/auth/accept-invite', body);
+  }
+}
