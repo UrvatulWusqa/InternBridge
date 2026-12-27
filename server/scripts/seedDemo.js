@@ -10,7 +10,7 @@ const { hashPassword } = require('../src/services/authService');
 const { saveFile, deleteFile } = require('../src/services/fileService');
 const { schedule } = require('../src/services/scheduleService');
 const { today, addDays } = require('../src/services/dateService');
-const { progressFields, titles } = require('../src/config/documents');
+const { progressFields, startForms, titles } = require('../src/config/documents');
 
 const load = (name) => require(`../src/models/${name}`);
 const [User, EligibleStudent, StudentProfile, FacultyProfile, RecruiterProfile, Company, Vacancy, Application, Interview, Internship,
@@ -138,15 +138,18 @@ async function createInternship({ officer, student, company, faculty, title, cat
   const history = (...steps) => steps.map((to, i) => ({ from: steps[i - 1], to, at: at(addDays(startDate, i - 12)) }));
   const application = await Application.create({ student: student._id, vacancy: vacancy._id, company: company._id, status: 'Accepted', offer: placement,
     statusHistory: history('Applied', 'Shortlisted', 'Offered', 'Accepted') });
-  const accepted = (by, name) => ({ by, name, at: at(addDays(startDate, -2)) });
   const internship = await Internship.create({ ...placement, student: student._id, source: 'Platform', company: company._id, application: application._id,
-    vacancy: vacancy._id, role: title, facultySupervisor: faculty.user._id, consentReceived: true, registrationReceived: true, status: 'Active',
-    agreement: { student: accepted(student._id, student.name), faculty: accepted(faculty.user._id, faculty.name), officer: accepted(officer._id, 'Internship Office') },
+    vacancy: vacancy._id, role: title, facultySupervisor: faculty.user._id, status: 'Active',
     statusHistory: history('Pending approval', 'Awaiting supervisor', 'Awaiting agreement', 'Active') });
 
   const plan = schedule(internship);
   const approved = (by, day) => ({ by, decision: 'Approved', at: at(day) });
-  const upload = (name, text) => saveFile(pdf(`${name}.pdf`, `${student.name}: ${text}`), { kind: 'work', internship: internship._id });
+  const upload = (name, text, kind = 'work') => saveFile(pdf(`${name}.pdf`, `${student.name}: ${text}`), { kind, internship: internship._id });
+  for (const [key, title] of Object.entries(startForms)) {
+    const signed = addDays(startDate, -2);
+    internship.set(`forms.${key}`, { file: await upload(key, `invented ${title.toLowerCase()}`, 'form'), at: at(signed), review: approved(officer._id, signed) });
+  }
+  await internship.save();
   await WeeklyLog.create(await Promise.all(logs.map(async ({ tasks, reviewed }, i) => {
     const { week, end } = plan.logs[i];
     return { internship: internship._id, week, file: await upload(`week-${week}-log`, `Week ${week}. ${tasks}. 40 hours.`), status: 'Submitted', submittedAt: at(end),

@@ -1,5 +1,5 @@
 import { formatDate } from '@angular/common';
-import { FormKey, Internship, Role, WeeklyLog, WorkDocument, WorkItem } from '../core/models';
+import { FormKey, Internship, Role, StartForm, WeeklyLog, WorkDocument, WorkItem } from '../core/models';
 import { today } from './day';
 import { Tone } from './status-badge';
 
@@ -8,6 +8,12 @@ export const progressFields = [
   { key: 'workDone', label: 'Work done' }, { key: 'problems', label: 'Problems faced' }, { key: 'plan', label: 'Plan for the next period' }
 ];
 export const formTitles: Record<FormKey, string> = { agreement: 'Internship agreement', registration: 'Course registration form' };
+/** The submitted forms that the officer has not checked yet. */
+export const formsToCheck = (internship: Internship): FormKey[] => internship.status !== 'Awaiting agreement' ? []
+  : (Object.keys(formTitles) as FormKey[]).filter((key) => internship.forms?.[key] && !internship.forms[key]!.review);
+/** What the student still has to upload, or upload again. */
+export const formsToUpload = (internship: Internship): FormKey[] => internship.status !== 'Awaiting agreement' ? []
+  : (Object.keys(formTitles) as FormKey[]).filter((key) => !internship.forms?.[key] || internship.forms[key]!.review?.decision === 'Changes asked');
 
 const short = (value: string) => formatDate(value.length === 10 ? `${value}T00:00:00+05:00` : value, 'd MMM', 'en-US', '+0500');
 export const isLog = (item: WorkItem): item is WeeklyLog => 'week' in item;
@@ -15,6 +21,12 @@ export const kindOf = (item: WorkItem): 'logs' | 'documents' => (isLog(item) ? '
 export const titleOf = (item: WeeklyLog | WorkDocument): string => (isLog(item) ? `Week ${item.week} log` : item.title);
 export const submitted = (item: WorkItem): boolean => !!item.submittedAt;
 export const logsDone = (internship: Internship): number => internship.logs.filter(submitted).length;
+
+export function formBadge(form?: StartForm): { text: string; tone: Tone } {
+  if (!form) return { text: 'Not submitted', tone: 'neutral' };
+  if (form.review) return { text: form.review.decision, tone: form.review.decision === 'Approved' ? 'good' : 'warn' };
+  return { text: `Submitted ${short(form.at)}`, tone: 'info' };
+}
 
 /** Words and colour for a document, such as "Submitted 2 Dec, late". */
 export function workBadge(item: WorkItem): { text: string; tone: Tone } {

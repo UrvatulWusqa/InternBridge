@@ -58,7 +58,7 @@ Answers given after the development guide was written. Where this file and the g
 
 - **Self-arranged host that already has an account:** the officer links the placement to that company, and its existing account evaluates the student.
 - **Invited host contact:** can do everything an approved company can, including posting vacancies, because the officer checked the company.
-- **Summer internship:** the officer marks it at approval. The student declares "not enrolled in other courses" in the agreement, and the internship cannot start without it.
+- **Summer internship:** the officer marks it at approval. The student declares "not enrolled in other courses" in the agreement, and the internship cannot start without it. (The way to declare it changed later, see "Agreement and registration form".)
 - **Open applications during a self-arranged request:** they stay open, but the student cannot accept an offer while the request is waiting. Approval withdraws them.
 - **Offers** must include the start and end dates, weekly hours, mode and site supervisor, and last at least 42 days.
 - **Seats** can never be reduced below the number already filled.
@@ -71,12 +71,12 @@ Answers given after the development guide was written. Where this file and the g
 - An offer from a suspended company cannot be accepted until the company is approved again.
 - "Approve and assign" does both steps at once. A faculty supervisor who is full cannot be chosen.
 - The host company of a self-arranged request is created only when the officer approves the placement, so refused requests leave nothing behind.
-- The officer can mark the paper forms as received from the placement screen.
+- The officer can mark the paper forms as received from the placement screen. (Replaced later, see "Agreement and registration form".)
 - Match scores, interviews and supervisor suggestions belong to Phase 5. Until then, a shortlisted student can get an offer directly.
 
 ## Phase 3 details
 
-- **Agreement:** the student, the faculty supervisor and the officer accept in any order. The name, date and time are recorded as the signature. If the supervisor is replaced before the start, the new one has to accept again.
+- **Agreement:** the student, the faculty supervisor and the officer accept in any order. The name, date and time are recorded as the signature. If the supervisor is replaced before the start, the new one has to accept again. (Replaced later, see "Agreement and registration form".)
 - **Status changes that depend on a date** happen when an internship is loaded. An internship becomes Active on its start date when everything is complete, and Documents due on the day after its end date.
 - **Late work:** the first submission decides whether a log or document is late, so a later correction never makes it late.
 - **Weekly logs** can be submitted from the first day of their week until the evaluation starts. Each is due on the day after its week. Only full weeks need a log.
@@ -137,7 +137,14 @@ Answers given after the development guide was written. Where this file and the g
 - **Progress reports** are still written online, because the university has no template for them.
 - **Weekly logs:** the activity log template has one row for each week, so the student uploads the same growing file every week. Each week keeps its own due date and its own two reviews. Hours are now only inside the PDF.
 - **Drafts** exist only for progress reports. An upload is submitted at once and can be replaced until a supervisor approves it or the evaluation starts.
-- **Agreement and registration form:** the student can upload a copy, but it is optional. The three online acceptances and the two ticks of the officer still decide the start. After the start a missing copy can be added, but not replaced. The company never sees these copies, because they show the CGPA.
+- **Agreement and registration form:** the student downloads the template, fills it in, collects the signatures and uploads a PDF. This replaces the online acceptance by three people and the two "paper form received" ticks, which the guide and the earlier rules above describe.
+  - Both uploads open once the faculty supervisor is assigned, because the agreement needs that person's signature.
+  - The officer sees a form only after the student has submitted it. The officer then reads it in the page, and approves it or asks for changes with a comment.
+  - The internship starts on its start date, once both forms are approved. If the last approval comes later, it starts at once with its original dates.
+  - A form can be replaced until it is approved. If the supervisor is replaced before the start, the student uploads the agreement again.
+  - There is no separate consent form, because the university gave no template for one. The student's signature on the agreement is the consent.
+  - For a summer internship, the student writes "not enrolled in other courses" on the agreement, and the officer checks it. This replaces the tick box.
+  - The company never sees these forms, because they show the CGPA.
 - **Who opens an uploaded file:** the student, their faculty supervisor and the officer. The company opens only the proposal and the logs of its own interns.
 - **Template files** are uploaded by the officer and stored in the database, not in Git. Only .docx is accepted. Everyone who is signed in can download them.
 - **All earlier data was deleted** from the live database on 27 December 2026 at the owner's request, after a backup outside Git. Only the officer, the student list and the templates were kept. No record with online text was left, so the code for it was removed.

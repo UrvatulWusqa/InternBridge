@@ -22,7 +22,7 @@ const BODIES = [
   { registrationNo: ['FA23-BCS-001'], email: ['a@b.example'], password: ['12345678'] }, { registrationNo: 7, email: 7, password: 7, purpose: 7, token: 7 },
   { title: 'T', status: 'Draft', requiredSkills: 'x', seats: 'many', deadline: 'soon' }, { title: 'T', status: 'Draft', requiredSkills: [null, {}], seats: -1 },
   { application: { $ne: 1 }, date: '2027-02-31', start: '10:00', end: '11:00', mode: 'x', locationOrLink: ' ' }, { contact: '0300 0000000', preferredField: 'x', skills: { 0: 'a' } },
-  { counts: 'true' }, { facultySupervisor: { $ne: null } }, { consentReceived: 'yes' }, { name: 'x'.repeat(5000), text: '\u0000' }
+  { counts: 'true' }, { facultySupervisor: { $ne: null } }, { decision: 'Approved', file: { $ne: null } }, { decision: 'Approved', file: '000000000000000000000000' }, { name: 'x'.repeat(5000), text: '\u0000' }
 ];
 const IDS = ['x', '%00', '000000000000000000000000', '[object Object]', '..%2f..'];
 
@@ -37,7 +37,7 @@ test('no malformed request can crash the server', async () => {
     'post auth/renew-link', 'post auth/resend-verification', 'post auth/forgot-password', 'post auth/reset-password', 'post auth/accept-invite',
     'get companies', 'get companies/:id', 'put companies/:id', 'post companies/:id/review', 'get eligible-students', 'post eligible-students/import',
     'get faculty', 'get files/:id', 'get internships', 'post internships/self-arranged', 'get internships/:id', 'post internships/:id/review',
-    'patch internships/:id/supervisor', 'patch internships/:id/office-checks', 'post internships/:id/agreement/accept', 'patch internships/:id/status',
+    'patch internships/:id/supervisor', 'post internships/:id/forms/agreement/review', 'post internships/:id/forms/constructor/review', 'patch internships/:id/status',
     'post internships/:id/documents', 'post internships/:id/uploads/summary', 'post internships/:id/uploads/constructor', 'get templates', 'post templates/:id', 'post internships/:id/logs', 'post internships/:id/evaluations', 'post internships/:id/reminder',
     'put logs/:id', 'post logs/:id/review', 'patch logs/:id/counts', 'post documents/:id/review', 'patch documents/:id/counts',
     'get interviews', 'post interviews', 'patch interviews/:id', 'get invitations', 'post invitations', 'get notifications', 'patch notifications/:id/read',

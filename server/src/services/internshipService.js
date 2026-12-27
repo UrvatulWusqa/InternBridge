@@ -12,7 +12,7 @@ const { approveHost } = require('./hostService');
 const Document = require('../models/Document');
 const StudentProfile = require('../models/StudentProfile');
 const { fitsField } = require('./matchService');
-const { internshipChanged, supervisorAssigned, notify } = require('./notificationService');
+const { internshipChanged, supervisorAssigned, notify, notifyOfficers } = require('./notificationService');
 const { FINAL, UPLOADED, startForms } = require('../config/documents');
 const work = require('./workService');
 const { saveEvaluation, evaluationsOf, findResult } = require('./evaluationService');
@@ -36,13 +36,10 @@ async function changeStatus(internship, to, { actor, by, comment, set = {}, wher
   return updated;
 }
 
-// Everything that must be complete before an internship can start.
-const READY = {
-  'agreement.student': { $exists: true }, 'agreement.faculty': { $exists: true }, 'agreement.officer': { $exists: true },
-  consentReceived: true, registrationReceived: true
-};
-const isReady = ({ agreement, consentReceived, registrationReceived }) =>
-  !!(agreement?.student && agreement.faculty && agreement.officer && consentReceived && registrationReceived);
+// The officer must have approved both uploaded forms before an internship can start.
+const formKeys = Object.keys(startForms);
+const READY = Object.fromEntries(formKeys.map((key) => [`forms.${key}.review.decision`, 'Approved']));
+const isReady = ({ forms }) => formKeys.every((key) => forms?.[key]?.review?.decision === 'Approved');
 
 /** Sent once, when the internship ends, because only one request can make that change. */
 async function askForEvaluation(internship) {
@@ -114,7 +111,7 @@ async function toViews(user, internships, { full = false } = {}) {
   ]);
   const companyById = new Map(companies.map((c) => [String(c._id), c]));
   return internships.map((i) => {
-    const { __v, _id, company, host, agreement, forms, result, remindedOn, ...fields } = i.toObject();
+    const { __v, _id, company, host, forms, result, remindedOn, ...fields } = i.toObject();
     const student = students.get(String(i.student));
     const found = companyById.get(String(company));
     return {
@@ -128,10 +125,8 @@ async function toViews(user, internships, { full = false } = {}) {
       student: ['officer', 'student'].includes(user.role) ? student : withoutCgpa(student),
       facultySupervisor: faculty.get(String(i.facultySupervisor)),
       companyName: found?.name ?? host?.companyName,
-      agreement: Object.fromEntries(['student', 'faculty', 'officer'].filter((party) => agreement?.[party])
-        .map((party) => [party, { name: agreement[party].name, at: agreement[party].at }])),
       days: lengthInDays(i.startDate, i.endDate),
-      ...(user.role !== 'recruiter' && { forms: forms ?? {} }), // They show the CGPA.
+      ...(user.role !== 'recruiter' && { forms: work.shownForms(forms) }), // They show the CGPA.
       // Only the student who wrote the request and the officer who checks it need the host's details.
       ...(['officer', 'student'].includes(user.role) && i.source === 'Self-arranged' && {
         host: { ...host, freeEmail: FREE_EMAIL_DOMAINS.includes(host.contactEmail.split('@')[1]) }
@@ -311,44 +306,31 @@ async function assignSupervisor(officer, id, facultySupervisor) {
     throw conflict('INVALID_STATUS', `A supervisor cannot be assigned while the placement is "${internship.status}"`);
   }
   await requireFreeSupervisor(facultySupervisor);
+  // An agreement that was already uploaded has the name and signature of the old supervisor, so the student sends a new one.
+  const outdated = internship.status === 'Awaiting agreement' && internship.forms?.agreement;
+  const comment = 'Your faculty supervisor changed. Upload the agreement again, signed by the new supervisor.';
   const updated = await Internship.findOneAndUpdate({ _id: internship._id, status: internship.status },
-    // The new supervisor has to accept the agreement too, if it is still open.
-    { $set: { facultySupervisor }, ...(internship.status === 'Awaiting agreement' && { $unset: { 'agreement.faculty': 1 } }) },
+    { $set: { facultySupervisor, ...(outdated && { 'forms.agreement.review': { by: officer._id, decision: 'Changes asked', comment, at: new Date() } }) } },
     { returnDocument: 'after' });
   if (!updated) throw conflict('INVALID_STATUS', 'This placement was just changed. Please reload the page');
   await supervisorAssigned(updated);
+  if (outdated) await notify(updated.student, comment, '/student/documents');
   return viewOne(officer, updated);
 }
 
-async function updateOfficeChecks(officer, id, data) {
+/** The officer approves an uploaded form or asks for changes. */
+async function reviewForm(officer, id, type, data) {
+  if (!Object.hasOwn(startForms, type)) throw notFound('Form not found');
   const internship = await findForUser(officer, id);
-  if (!['Pending approval', 'Awaiting supervisor', 'Awaiting agreement'].includes(internship.status)) {
-    throw conflict('LOCKED', 'The paper forms cannot change after the internship has started');
+  await work.reviewForm(officer, internship, type, data);
+  const view = await reload(officer, internship); // The last approval may start the internship.
+  const asked = data.decision === 'Changes asked';
+  await notify(internship.student, `${startForms[type]}: ${asked ? 'changes asked' : 'approved'}`, '/student/documents');
+  if (asked) {
+    await sendUpdate(view.student.email, `${startForms[type]}: changes asked`,
+      `The Internship Office asks you to change this form and upload it again: ${data.comment}`);
   }
-  const updated = await Internship.findOneAndUpdate({ _id: internship._id, status: internship.status }, { $set: data }, { returnDocument: 'after' });
-  if (!updated) throw conflict('INVALID_STATUS', 'This placement was just changed. Please reload the page');
-  return viewOne(officer, await updateByDate(updated)); // The last form may start the internship.
-}
-
-/** The student, the faculty supervisor and the officer each accept once, in any order. */
-async function acceptAgreement(user, id, notEnrolled) {
-  const internship = await findForUser(user, id);
-  if (internship.status !== 'Awaiting agreement') throw conflict('INVALID_STATUS', 'This agreement is not open for acceptance');
-  if (internship.agreement?.[user.role]) throw conflict('ALREADY_ACCEPTED', 'You already accepted this agreement');
-  const declares = user.role === 'student' && internship.isSummer;
-  if (declares && notEnrolled !== true) {
-    throw badRequest('INVALID_INPUT', 'Confirm the summer declaration', { notEnrolled: 'Confirm that you are not enrolled in other courses' });
-  }
-  const view = await viewOne(user, internship);
-  const names = { student: view.student.name, faculty: view.facultySupervisor?.name, officer: 'Internship Office' };
-  const field = `agreement.${user.role}`;
-  const updated = await Internship.findOneAndUpdate(
-    // The supervisor may have been replaced a moment ago, so ownership is part of the update.
-    { _id: internship._id, status: 'Awaiting agreement', [field]: { $exists: false }, ...(await ownFilter(user)) },
-    { $set: { [field]: { by: user._id, name: names[user.role], at: new Date() }, ...(declares && { 'agreement.notEnrolled': true }) } },
-    { returnDocument: 'after' });
-  if (!updated) throw conflict('INVALID_STATUS', 'This placement was just changed. Please reload the page');
-  return viewOne(user, await updateByDate(updated));
+  return view;
 }
 
 async function updateStatus(officer, id, { status, comment }) {
@@ -379,8 +361,13 @@ async function submitDocument(user, id, data) {
 
 async function submitUpload(user, id, type, file) {
   const internship = await findForUser(user, id);
-  if (Object.hasOwn(startForms, type)) await work.uploadForm(internship, type, file);
-  else if (UPLOADED.includes(type)) await work.uploadDocument(internship, type, file);
+  if (Object.hasOwn(startForms, type)) {
+    await work.uploadForm(internship, type, file);
+    const view = await reload(user, internship);
+    await notifyOfficers(`${view.student.name} submitted a form: ${startForms[type]}`, `/officer/placements/${internship._id}`);
+    return view;
+  }
+  if (UPLOADED.includes(type)) await work.uploadDocument(internship, type, file);
   else throw notFound('This document is not an upload');
   return reload(user, internship);
 }
@@ -440,6 +427,6 @@ async function remindCompany(officer, id) {
 }
 
 module.exports = {
-  listInternships, getInternship, requestSelfArranged, suggestSupervisors, refreshAll, reviewPlacement, assignSupervisor, updateOfficeChecks,
-  updateStatus, acceptAgreement, submitDocument, submitUpload, submitLog, changeLog, reviewWork, decideLate, evaluate, remindCompany
+  listInternships, getInternship, requestSelfArranged, suggestSupervisors, refreshAll, reviewPlacement, assignSupervisor, reviewForm,
+  updateStatus, submitDocument, submitUpload, submitLog, changeLog, reviewWork, decideLate, evaluate, remindCompany
 };

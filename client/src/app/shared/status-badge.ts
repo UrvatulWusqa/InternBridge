@@ -17,6 +17,7 @@ const tones: Record<string, Tone> = {
   styles: `
     :host { display: inline-flex; }
     span { padding: 3px 10px; border-radius: 6px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+    :host-context(td) span { white-space: normal; } /* A long status must fit a narrow column. */
     .good { background: var(--good-bg); color: var(--good); }
     .warn { background: var(--warn-bg); color: var(--warn); }
     .bad { background: var(--bad-bg); color: var(--bad); }

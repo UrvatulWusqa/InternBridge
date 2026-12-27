@@ -48,7 +48,7 @@ async function internshipChanged(internship, to, session) {
   switch (to) {
     case 'Awaiting supervisor': return student('Your placement was approved');
     case 'Awaiting agreement':
-      await student('Your faculty supervisor was assigned. Accept the agreement next');
+      await student('Your faculty supervisor was assigned. Upload your signed forms next', '/student/documents');
       return supervisorAssigned(internship, session);
     case 'Active': return student('Your internship has started. Upload a log every week', '/student/logs');
     case 'Documents due':
@@ -64,7 +64,7 @@ async function internshipChanged(internship, to, session) {
 }
 
 const supervisorAssigned = (internship, session = null) =>
-  notify(internship.facultySupervisor, 'You have a new intern. Accept the agreement', `/faculty/interns/${internship._id}`, session);
+  notify(internship.facultySupervisor, 'You have a new intern. Sign their agreement form', `/faculty/interns/${internship._id}`, session);
 
 async function listNotifications(user) {
   const [items, unread] = await Promise.all([

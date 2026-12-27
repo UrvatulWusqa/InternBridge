@@ -3,12 +3,11 @@ import { RouterLink } from '@angular/router';
 import { FormKey, Internship } from '../core/models';
 import { Panel } from '../shared/panel';
 
-const BEFORE_START = ['Pending approval', 'Awaiting supervisor', 'Awaiting agreement'];
 const STARTED = ['Active', 'Documents due', 'Under evaluation', 'Passed', 'Failed'];
 export const hasStarted = (internship: Internship | null): boolean => STARTED.includes(internship?.status ?? '');
-/** After the start, a missing form can still be added but not replaced. */
+/** The forms open once a supervisor is assigned, because the agreement needs that person's signature. */
 export const canUploadForm = (internship: Internship | null, key: FormKey): boolean =>
-  !!internship && (BEFORE_START.includes(internship.status) || (['Active', 'Documents due'].includes(internship.status) && !internship.forms?.[key]));
+  internship?.status === 'Awaiting agreement' && internship.forms?.[key]?.review?.decision !== 'Approved';
 
 /** Shown on the pages for logs, documents and the result before the internship has started. */
 @Component({

@@ -16,7 +16,7 @@ import { PageHeader } from '../shared/page-header';
 import { Panel } from '../shared/panel';
 import { Progress } from '../shared/progress';
 import { StatusBadge } from '../shared/status-badge';
-import { isLog, submitted, titleOf } from '../shared/work';
+import { formTitles, formsToUpload, isLog, submitted, titleOf } from '../shared/work';
 import { internshipText } from './internship-text';
 
 @Component({
@@ -103,8 +103,11 @@ export class StudentDashboard implements OnInit {
   /** The one thing to do next. */
   protected readonly task = computed(() => {
     const { profile, applications } = this.data.value()!;
-    if (this.internship()?.status === 'Awaiting agreement' && !this.internship()!.agreement.student) {
-      return { heading: 'Accept the internship agreement', text: 'Your internship cannot start without it.', link: '/student/internship', action: 'Read and accept' };
+    const form = this.internship() && formsToUpload(this.internship()!)[0];
+    if (form) {
+      const asked = !!this.internship()!.forms?.[form];
+      return { heading: `${asked ? 'Change' : 'Upload'} your ${formTitles[form].toLowerCase()}`,
+        text: asked ? 'The Internship Office asked for changes.' : 'Your internship cannot start without it.', link: `/student/documents/${form}`, action: 'Open form' };
     }
     const work = this.nextWork();
     if (work) return work;

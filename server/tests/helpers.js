@@ -6,6 +6,7 @@ process.env.MAX_UPLOAD_MB = '1';
 // The laptop's time zone must never matter, so the tests run in a distant one.
 process.env.TZ = 'America/Los_Angeles';
 
+const assert = require('node:assert/strict');
 const fs = require('fs');
 const { before, after, beforeEach } = require('node:test');
 const mongoose = require('mongoose');
@@ -161,7 +162,7 @@ const realNow = clock.now;
 const goTo = (day) => { clock.now = () => Date.parse(`${day}T12:00:00+05:00`); };
 const resetClock = () => { clock.now = realNow; };
 
-// An internship that starts today, with everything accepted.
+// An internship that starts today, with both forms approved.
 async function running(days = 42) {
   const officerToken = await officer();
   const { token: recruiterToken } = await approvedRecruiter(officerToken);
@@ -175,18 +176,28 @@ async function running(days = 42) {
   const id = (await api.get('/api/internships').set(as(studentToken))).body.data[0].id;
   const url = `/api/internships/${id}`;
   await api.post(`${url}/review`).set(as(officerToken)).send({ decision: 'Approve', facultySupervisor }).expect(200);
-  for (const token of [studentToken, facultyToken, officerToken]) await api.post(`${url}/agreement/accept`).set(as(token)).send({}).expect(200);
-  await api.patch(`${url}/office-checks`).set(as(officerToken)).send({ consentReceived: true, registrationReceived: true }).expect(200);
+  for (const type of ['agreement', 'registration']) await approveForm({ url, student: studentToken, officer: officerToken }, type);
   return { officer: officerToken, recruiter: recruiterToken, student: studentToken, faculty: facultyToken, id, url, start, end: addDays(start, days - 1) };
 }
 
 const upload = (token, url, name = 'work.pdf', file = PDF) => api.post(url).set(as(token)).attach('file', file, name);
 /** Uploads a document or a form of a running internship, such as 'proposal'. */
 const sendFile = (i, type, token = i.student) => upload(token, `${i.url}/uploads/${type}`);
+/** The officer decides about the form as it is now. */
+async function reviewForm(i, type, body = {}, token = i.officer) {
+  const { file } = (await api.get(i.url).set(as(i.officer))).body.data.forms[type] ?? {};
+  return api.post(`${i.url}/forms/${type}/review`).set(as(token)).send({ decision: 'Approved', file, ...body });
+}
+async function approveForm(i, type) {
+  await sendFile(i, type).expect(200);
+  const res = await reviewForm(i, type);
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  return res.body.data;
+}
 const sendLog = (i, week, token = i.student) => upload(token, `${i.url}/logs`).field('week', String(week));
 
 module.exports = {
-  upload, sendFile, sendLog, DOCX, mails, goTo, resetClock, running,
+  upload, sendFile, reviewForm, approveForm, sendLog, DOCX, mails, goTo, resetClock, running,
   approvedRecruiter, vacancyFields, vacancy, readyStudent, offerFields, apply, setStatus, offered,
   api, as, useDatabase, login, officer, listStudent, student, faculty, recruiter, registerRecruiter,
   recruiterFields, lastToken, outbox, PASSWORD, PDF

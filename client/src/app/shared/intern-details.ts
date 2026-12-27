@@ -1,8 +1,8 @@
 import { Component, OnInit, computed, inject, input } from '@angular/core';
 import { AuthService } from '../core/auth.service';
 import { PlacementService } from '../core/placement.service';
-import { Agreement } from './agreement';
 import { DayPipe } from './day';
+import { FormList } from './form-list';
 import { ListState } from './list-state';
 import { Loader } from './loader';
 import { PageHeader } from './page-header';
@@ -14,7 +14,7 @@ import { WorkPanels } from './work-panels';
 
 /** One intern, for the faculty supervisor and the company. The API decides what each of them receives. */
 @Component({
-  imports: [Agreement, DayPipe, ListState, PageHeader, Panel, Progress, StatusBadge, WorkPanels],
+  imports: [DayPipe, FormList, ListState, PageHeader, Panel, Progress, StatusBadge, WorkPanels],
   template: `
     <app-page-header [heading]="intern.value()?.student?.name ?? 'Intern'" [backLink]="isFaculty() ? '/faculty/interns' : '/recruiter/interns'"
       [backText]="isFaculty() ? 'My interns' : 'Interns'" [intro]="intern.value() ? intern.value()!.role + ' at ' + intern.value()!.companyName : ''">
@@ -23,7 +23,14 @@ import { WorkPanels } from './work-panels';
     <app-list-state [loading]="intern.loading()" [error]="intern.error()" (retry)="intern.load()" />
     @if (intern.value(); as i) {
       <app-panel heading="Progress"><app-progress [status]="i.status" /></app-panel>
-      @if (isFaculty() && i.status === 'Awaiting agreement') { <app-agreement [internship]="i" (accepted)="intern.value.set($event)" /> }
+      @if (isFaculty() && i.status === 'Awaiting agreement') { 
+        <app-panel heading="Forms before the start">
+          <div class="stack">
+            <p>The student fills in the agreement, gets your signature on it, and uploads it. The Internship Office then checks both forms.</p>
+            <app-form-list [internship]="i" />
+          </div>
+        </app-panel>
+      }
       <div class="with-side">
         @if (started()) { <app-work-panels [internship]="i" /> }
         @else { <app-panel heading="Work"><p class="muted">Logs and documents appear here once the internship has started.</p></app-panel> }

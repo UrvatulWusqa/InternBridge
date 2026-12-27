@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const mongoose = require('mongoose');
 const h = require('./helpers');
 
-const { api, as, upload, sendFile, DOCX, PDF } = h;
+const { api, as, upload, DOCX, PDF } = h;
 h.useDatabase();
 afterEach(h.resetClock);
 
@@ -44,32 +44,4 @@ test('only Word files are accepted as templates', async () => {
   await send(officer, 'constructor').expect(404);
   await api.post('/api/templates/log').set(as(officer)).expect(400);
   assert.equal(await files(), 0);
-});
-
-test('the agreement and registration copies are optional, open before the start, and hidden from the company', async () => {
-  const officer = await h.officer();
-  const { token: recruiter } = await h.approvedRecruiter(officer);
-  const student = await h.readyStudent();
-  await h.setStatus(student, await h.offered(student, recruiter, (await h.vacancy(recruiter))._id), 'Accepted').expect(200);
-  const { id } = (await api.get('/api/internships').set(as(student))).body.data[0];
-  const i = { url: `/api/internships/${id}`, student };
-
-  const first = (await sendFile(i, 'agreement').expect(200)).body.data;
-  assert.equal(first.status, 'Pending approval');
-  const { agreement } = (await sendFile(i, 'agreement').expect(200)).body.data.forms; // Replaced before the start
-  await api.get(`/api/files/${first.forms.agreement.file}`).set(as(student)).expect(404);
-  for (const token of [student, officer]) await api.get(`/api/files/${agreement.file}`).set(as(token)).expect(200);
-  for (const token of [recruiter, await h.faculty(officer), await h.readyStudent(2)]) await api.get(`/api/files/${agreement.file}`).set(as(token)).expect(404);
-  assert.equal((await api.get(i.url).set(as(recruiter)).expect(200)).body.data.forms, undefined);
-});
-
-test('an internship starts without the copies, and after the start a copy can be added once', async () => {
-  const i = await h.running();
-  const view = (await api.get(i.url).set(as(i.student)).expect(200)).body.data;
-  assert.deepEqual([view.status, view.forms], ['Active', {}]);
-  const { file } = (await sendFile(i, 'registration').expect(200)).body.data.forms.registration;
-  assert.equal((await sendFile(i, 'registration').expect(409)).body.error.code, 'LOCKED');
-  for (const token of [i.student, i.faculty, i.officer]) await api.get(`/api/files/${file}`).set(as(token)).expect(200);
-  await api.patch(`${i.url}/status`).set(as(i.officer)).send({ status: 'Cancelled', comment: 'Closed' }).expect(200);
-  await sendFile(i, 'agreement').expect(409);
 });

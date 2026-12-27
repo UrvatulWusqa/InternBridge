@@ -2,27 +2,27 @@ import { Component, OnInit, computed, inject, input, signal } from '@angular/cor
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { ApiError } from '../core/api.service';
-import { Internship } from '../core/models';
+import { FormKey, Internship } from '../core/models';
 import { PlacementService } from '../core/placement.service';
-import { Agreement } from '../shared/agreement';
 import { ConfirmService } from '../shared/confirm-dialog';
 import { DayPipe, lengthText } from '../shared/day';
 import { Field, InputDirective } from '../shared/field';
 import { showServerErrors } from '../shared/form-errors';
-import { FormCopies } from '../shared/form-copies';
+import { FormList } from '../shared/form-list';
 import { ListState } from '../shared/list-state';
 import { Loader } from '../shared/loader';
 import { PageHeader } from '../shared/page-header';
 import { Panel } from '../shared/panel';
 import { ReviewHistory } from '../shared/review-history';
 import { StatusBadge } from '../shared/status-badge';
-import { hasWork } from '../shared/work';
+import { formTitles, formsToCheck, hasWork } from '../shared/work';
 import { WorkPanels } from '../shared/work-panels';
+import { FormReview } from './form-review';
 
 const BEFORE_START = ['Pending approval', 'Awaiting supervisor', 'Awaiting agreement'];
 
 @Component({
-  imports: [Agreement, FormCopies, WorkPanels, ReactiveFormsModule, DayPipe, Field, InputDirective, ListState, PageHeader, Panel, ReviewHistory, StatusBadge],
+  imports: [FormList, FormReview, WorkPanels, ReactiveFormsModule, DayPipe, Field, InputDirective, ListState, PageHeader, Panel, ReviewHistory, StatusBadge],
   template: `
     <app-page-header [heading]="'Placement: ' + (placement()?.student?.name ?? '')" backLink="/officer/placements" backText="Placements"
       [intro]="placement() ? placement()!.student.registrationNo + ' · ' + placement()!.student.program : ''">
@@ -67,7 +67,7 @@ const BEFORE_START = ['Pending approval', 'Awaiting supervisor', 'Awaiting agree
               </div>
             </app-panel>
           }
-          @if (p.status === 'Awaiting agreement') { <app-agreement [internship]="p" [stacked]="true" (accepted)="placement.set($event)" /> }
+          @for (key of formsToCheck(p); track key) { <app-form-review [internship]="p" [type]="key" (reviewed)="formReviewed($event, key)" /> }
           @if (hasWork(p)) { <app-work-panels [internship]="p" /> }
           @if (canAssign()) {
             <app-panel heading="Faculty supervisor">
@@ -116,14 +116,14 @@ const BEFORE_START = ['Pending approval', 'Awaiting supervisor', 'Awaiting agree
               @if (!pending()) { <div>Summer internship <app-status-badge [status]="p.isSummer ? 'Yes' : 'No'" /></div> }
             </div>
           </app-panel>
-          <app-panel heading="Paper forms">
-            <div class="stack" style="gap: 8px">
-              <label class="choice"><input type="checkbox" [disabled]="!beforeStart()" [checked]="p.consentReceived" (change)="check('consentReceived', !p.consentReceived)" />Consent form received</label>
-              <label class="choice"><input type="checkbox" [disabled]="!beforeStart()" [checked]="p.registrationReceived" (change)="check('registrationReceived', !p.registrationReceived)" />Course registration form received</label>
-              <p class="small">The internship cannot start until both are received.</p>
-              @if (beforeStart()) { <div><strong>Copies from the student</strong><app-form-copies [internship]="p" /></div> }
-            </div>
-          </app-panel>
+          @if (!pending() && !hasWork(p)) {
+            <app-panel heading="Forms from the student">
+              <div class="stack" style="gap: 12px">
+                <app-form-list [internship]="p" />
+                @if (canAssign()) { <p class="small">Each form appears on this page once the student has submitted it. The internship cannot start until you approve both.</p> }
+              </div>
+            </app-panel>
+          }
           <app-panel heading="History"><app-review-history [entries]="p.statusHistory" /></app-panel>
         </div>
       </div>
@@ -136,6 +136,7 @@ export class PlacementReview implements OnInit {
   readonly id = input.required<string>();
   protected readonly length = lengthText;
   protected readonly hasWork = hasWork;
+  protected readonly formsToCheck = formsToCheck;
   protected readonly placement = signal<Internship | null>(null);
   protected readonly supervisors = new Loader(() => this.placements.supervisors(this.id()));
   protected readonly supervisor = signal('');
@@ -145,7 +146,6 @@ export class PlacementReview implements OnInit {
   protected readonly message = signal('');
   protected readonly error = signal('');
   protected readonly pending = computed(() => this.placement()?.status === 'Pending approval');
-  protected readonly beforeStart = computed(() => BEFORE_START.includes(this.placement()?.status ?? ''));
   protected readonly canAssign = computed(() => [...BEFORE_START, 'Active', 'Documents due'].includes(this.placement()?.status ?? ''));
   protected readonly canCancel = computed(() => this.canAssign() && !this.pending());
   protected readonly form = inject(NonNullableFormBuilder).group({ registrationType: 'SECP', registrationNo: '', isSummer: false });
@@ -195,8 +195,10 @@ export class PlacementReview implements OnInit {
     this.save(this.placements.assignSupervisor(this.id(), this.supervisor()), (p) => `${p.facultySupervisor?.name} is now the supervisor.`);
   }
 
-  protected check(field: 'consentReceived' | 'registrationReceived', value: boolean): void {
-    this.save(this.placements.saveOfficeChecks(this.id(), { [field]: value }), () => 'The paper forms were updated.');
+  protected formReviewed(placement: Internship, key: FormKey): void {
+    this.error.set('');
+    this.placement.set(placement);
+    this.message.set(`${formTitles[key]}: ${placement.forms![key]!.review!.decision === 'Approved' ? 'approved' : 'changes asked'}.`);
   }
 
   private save(request: Observable<Internship>, done: (placement: Internship) => string): void {

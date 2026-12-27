@@ -6,7 +6,7 @@ module.exports = {
   progressFields: ['workDone', 'problems', 'plan'],
   // The student fills in the Word template and uploads it as a PDF.
   UPLOADED: ['proposal', 'summary', 'finalReport'],
-  // Optional copies of the forms from before the start. They never decide whether the internship can start.
+  // Uploaded before the start. The internship cannot start until the officer has approved both.
   startForms: { agreement: 'Internship agreement', registration: 'Course registration form' },
   // The Word files that the officer provides.
   templates: {

@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiError } from '../core/api.service';
@@ -13,12 +12,12 @@ import { PageHeader } from '../shared/page-header';
 import { Panel } from '../shared/panel';
 import { StatusBadge } from '../shared/status-badge';
 import { TemplateLink } from '../shared/template-link';
-import { formTitles, submitted } from '../shared/work';
+import { formBadge, formTitles, submitted } from '../shared/work';
 import { WorkViewer } from '../shared/work-dialog';
 import { NoWork, canUploadForm, hasStarted } from './no-work';
 
 @Component({
-  imports: [DatePipe, RouterLink, DayPipe, ListState, NoWork, PageHeader, Panel, StatusBadge, TemplateLink],
+  imports: [RouterLink, DayPipe, ListState, NoWork, PageHeader, Panel, StatusBadge, TemplateLink],
   template: `
     <app-page-header heading="Documents" intro="Download each template, fill it in, and upload it as a PDF." />
     <app-list-state [loading]="internship.loading()" [error]="internship.error()" (retry)="internship.load()" />
@@ -32,13 +31,14 @@ import { NoWork, canUploadForm, hasStarted } from './no-work';
           <tbody>
             @for (key of formKeys; track key) {
               <tr>
-                <th scope="row">{{ formTitles[key] }}<div class="sub">Optional copy</div></th>
+                <th scope="row">{{ formTitles[key] }}</th>
                 <td data-label="Template"><app-template-link [template]="template(key)" /></td>
                 <td data-label="Due">{{ i.startDate | day }}</td>
-                <td data-label="Status">@if (i.forms?.[key]; as form) { <app-status-badge [status]="'Uploaded ' + (form.at | date: 'd MMM')" tone="good" /> } @else { <app-status-badge status="Not uploaded" tone="neutral" /> }</td>
+                <td data-label="Status"><app-status-badge [status]="formBadge(i.forms?.[key]).text" [tone]="formBadge(i.forms?.[key]).tone" /></td>
                 <td><div class="actions">
                   @if (i.forms?.[key]; as form) { <button class="link" type="button" [attr.aria-label]="'View ' + formTitles[key]" (click)="open(form.file, key)">View</button> }
                   @if (canUpload(i, key)) { <a class="link" [routerLink]="key" [attr.aria-label]="(i.forms?.[key] ? 'Replace ' : 'Upload ') + formTitles[key]">{{ i.forms?.[key] ? 'Replace' : 'Upload' }}</a> }
+                  @else if (['Pending approval', 'Awaiting supervisor'].includes(i.status)) { <span class="small">Opens when your supervisor is assigned</span> }
                 </div></td>
               </tr>
             }
@@ -76,6 +76,7 @@ export class Documents implements OnInit {
   protected readonly submitted = submitted;
   protected readonly canUpload = canUploadForm;
   protected readonly formTitles = formTitles;
+  protected readonly formBadge = formBadge;
   protected readonly formKeys = Object.keys(formTitles) as FormKey[];
   protected readonly internship = new Loader(() => this.placements.myInternship());
   protected readonly templates = new Loader(() => this.templateService.list());

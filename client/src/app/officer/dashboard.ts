@@ -14,6 +14,7 @@ import { Panel } from '../shared/panel';
 
 interface Task { label: string; who: string; since: string; link: string }
 
+import { formsToCheck } from '../shared/work';
 import { lateWork } from './document-checks';
 
 @Component({
@@ -70,7 +71,7 @@ export class OfficerDashboard implements OnInit {
       { count: count('Review company'), text: 'companies to review', link: '/officer/companies', action: 'Review' },
       { count: count('Approve placement'), text: 'placements to approve', link: '/officer/placements', action: 'Approve' },
       { count: count('Assign supervisor'), text: 'supervisors to assign', link: '/officer/placements', action: 'Assign' },
-      { count: count('Accept agreement'), text: 'agreements to accept', link: '/officer/placements', action: 'Accept' },
+      { count: count('Check forms'), text: 'students with forms to check', link: '/officer/placements', action: 'Check' },
       { count: count('Decide late work'), text: 'late submissions', link: '/officer/documents', action: 'Decide' },
       { count: count('Enter office marks'), text: 'ready for marks', link: '/officer/marks', action: 'Enter marks' }
     ];
@@ -86,7 +87,7 @@ export class OfficerDashboard implements OnInit {
     forkJoin([this.companies.list('Pending review'), this.placements.internships()]).subscribe({
       next: ([companies, internships]) => {
         this.loading.set(false);
-        const tasks = [...companies.map(companyTask), ...internships.filter((i) => i.status in placementTasks && !i.agreement.officer).map(placementTask), ...workTasks(internships)];
+        const tasks = [...companies.map(companyTask), ...internships.filter((i) => i.status in placementTasks).map(placementTask), ...formTasks(internships), ...workTasks(internships)];
         this.overdue.set(internships.filter((i) => i.evaluations.company?.overdue));
         this.tasks.set(tasks.sort((a, b) => a.since.localeCompare(b.since)));
       },
@@ -104,8 +105,7 @@ function companyTask(company: Company): Task {
 }
 
 const placementTasks: Partial<Record<InternshipStatus, string>> = {
-  'Pending approval': 'Approve placement', 'Awaiting supervisor': 'Assign supervisor',
-  'Awaiting agreement': 'Accept agreement'
+  'Pending approval': 'Approve placement', 'Awaiting supervisor': 'Assign supervisor'
 };
 
 function placementTask(internship: Internship): Task {
@@ -114,6 +114,11 @@ function placementTask(internship: Internship): Task {
     since: internship.statusHistory.at(-1)?.at ?? internship.createdAt
   };
 }
+
+/** Forms that a student submitted and nobody has checked. */
+const formTasks = (internships: Internship[]): Task[] => internships.filter((i) => formsToCheck(i).length).map((i) => ({
+  label: 'Check forms', who: i.student.name, link: `/officer/placements/${i.id}`, since: formsToCheck(i).map((key) => i.forms![key]!.at).sort()[0]
+}));
 
 function workTasks(internships: Internship[]): Task[] {
   return [

@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, of, switchMap } from 'rxjs';
 import { ApiService } from './api.service';
-import { Application, Internship, Offer, RecruiterDetails, StudentDetails, Supervisor, Vacancy } from './models';
+import { Application, Internship, Offer, RecruiterDetails, StudentDetails, Supervisor, Vacancy, FormKey } from './models';
 
 /** Profiles, vacancies, applications and placements. */
 @Injectable({ providedIn: 'root' })
@@ -67,9 +67,9 @@ export class PlacementService {
   assignSupervisor(id: string, facultySupervisor: string): Observable<Internship> {
     return this.api.patch(`/internships/${id}/supervisor`, { facultySupervisor });
   }
-  saveOfficeChecks(id: string, body: unknown): Observable<Internship> { return this.api.patch(`/internships/${id}/office-checks`, body); }
-  acceptAgreement(id: string, notEnrolled: boolean): Observable<Internship> {
-    return this.api.post(`/internships/${id}/agreement/accept`, { notEnrolled });
+  /** `file` is the PDF that the officer read, so a newer one is never approved by mistake. */
+  reviewForm(id: string, type: FormKey, file: string, decision: string, comment: string): Observable<Internship> {
+    return this.api.post(`/internships/${id}/forms/${type}/review`, { file, decision, comment });
   }
   setInternshipStatus(id: string, status: string, comment: string): Observable<Internship> {
     return this.api.patch(`/internships/${id}/status`, { status, comment });

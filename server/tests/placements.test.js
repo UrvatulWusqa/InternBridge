@@ -124,14 +124,6 @@ describe('platform placement', () => {
     await Internship.updateOne({ _id: id }, { status: 'Under evaluation' });
     await change('Cancelled').expect(409);
   });
-
-  test('the officer records the paper forms', async () => {
-    const { officer, id } = await placement();
-    const res = await api.patch(`/api/internships/${id}/office-checks`).set(as(officer)).send({ consentReceived: true, status: 'Active' }).expect(200);
-    assert.equal(res.body.data.consentReceived, true);
-    assert.equal(res.body.data.registrationReceived, false);
-    assert.equal(res.body.data.status, 'Pending approval');
-  });
 });
 
 describe('self-arranged placement', () => {

@@ -4,11 +4,14 @@ const transitions = require('../config/transitions');
 const statusHistory = require('./statusHistory');
 const placementFields = require('./placementFields');
 
-// Who accepted the agreement, and when. This replaces a signature.
-const acceptance = new Schema({ by: { type: Schema.Types.ObjectId, ref: 'User' }, name: String, at: Date }, { _id: false });
-
-// A PDF copy of a form that the student uploaded.
-const formCopy = new Schema({ file: Schema.Types.ObjectId, at: Date }, { _id: false });
+// A form that the student filled in, signed and uploaded as a PDF, and what the officer decided.
+const form = new Schema({
+  file: Schema.Types.ObjectId,
+  at: Date,
+  review: {
+    type: new Schema({ by: { type: Schema.Types.ObjectId, ref: 'User' }, decision: { type: String, enum: ['Approved', 'Changes asked'] }, comment: String, at: Date }, { _id: false })
+  }
+}, { _id: false });
 
 const internshipSchema = new Schema(
   {
@@ -32,16 +35,8 @@ const internshipSchema = new Schema(
     ...placementFields,
     facultySupervisor: { type: Schema.Types.ObjectId, ref: 'User', index: true },
     isSummer: { type: Boolean, default: false },
-    agreement: {
-      student: acceptance,
-      faculty: acceptance,
-      officer: acceptance,
-      // The student's declaration for a summer internship.
-      notEnrolled: Boolean
-    },
-    forms: { agreement: formCopy, registration: formCopy },
-    consentReceived: { type: Boolean, default: false },
-    registrationReceived: { type: Boolean, default: false },
+    // Both must be approved before the internship can start.
+    forms: { agreement: form, registration: form },
     // Set once, when all three evaluations are in.
     result: { company: Number, faculty: Number, office: Number, total: Number },
     remindedOn: String, // The last day the company was reminded to evaluate.

@@ -1,30 +1,31 @@
-import { DatePipe } from '@angular/common';
 import { Component, inject, input, signal } from '@angular/core';
 import { ApiError } from '../core/api.service';
 import { FileService } from '../core/file.service';
 import { FormKey, Internship } from '../core/models';
-import { formTitles } from './work';
+import { StatusBadge } from './status-badge';
+import { formBadge, formTitles } from './work';
 
-/** The copies of the agreement and registration form that the student uploaded, for the officer and the faculty supervisor. */
+/** The forms from before the start and how far they are. A form can be opened once the student has submitted it. */
 @Component({
-  selector: 'app-form-copies',
-  imports: [DatePipe],
+  selector: 'app-form-list',
+  imports: [StatusBadge],
   template: `
-    @for (key of keys; track key) {
-      <div>
-        @if (internship().forms?.[key]; as form) {
-          <button class="link" type="button" (click)="open(form.file, key)">{{ titles[key] }}</button><div class="small">Uploaded {{ form.at | date: 'd MMM y' }}</div>
-        } @else { {{ titles[key] }} <div class="small">Not uploaded</div> }
-      </div>
-    }
+    <div class="checks">
+      @for (key of keys; track key) {
+        <div>
+          @if (internship().forms?.[key]; as form) { <button class="link" type="button" (click)="open(form.file, key)">{{ titles[key] }}</button> } @else { {{ titles[key] }} }
+          <app-status-badge [status]="badge(internship().forms?.[key]).text" [tone]="badge(internship().forms?.[key]).tone" />
+        </div>
+      }
+    </div>
     @if (error()) { <div class="notice bad" role="alert">{{ error() }}</div> }
-  `,
-  styles: `:host { display: grid; gap: 12px; }`
+  `
 })
-export class FormCopies {
+export class FormList {
   private readonly files = inject(FileService);
   readonly internship = input.required<Internship>();
   protected readonly titles = formTitles;
+  protected readonly badge = formBadge;
   protected readonly keys = Object.keys(formTitles) as FormKey[];
   protected readonly error = signal('');
 

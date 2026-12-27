@@ -1,6 +1,6 @@
 import { Component, inject, input } from '@angular/core';
 import { Internship } from '../core/models';
-import { FormCopies } from './form-copies';
+import { FormList } from './form-list';
 import { Panel } from './panel';
 import { StatusBadge } from './status-badge';
 import { reviewBadge, submitted, workBadge } from './work';
@@ -9,7 +9,7 @@ import { WorkViewer } from './work-dialog';
 /** Weekly logs and documents of one intern, for the supervisors and the officer. */
 @Component({
   selector: 'app-work-panels',
-  imports: [FormCopies, Panel, StatusBadge],
+  imports: [FormList, Panel, StatusBadge],
   template: `
     <div class="stack-wide">
       <app-panel heading="Weekly logs" [flush]="true">
@@ -36,7 +36,7 @@ import { WorkViewer } from './work-dialog';
           }
         </div>
       </app-panel>
-      @if (internship().forms) { <app-panel heading="Forms from before the start"><app-form-copies [internship]="internship()" /></app-panel> }
+      @if (internship().forms) { <app-panel heading="Forms from before the start"><app-form-list [internship]="internship()" /></app-panel> }
     </div>
   `
 })

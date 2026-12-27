@@ -80,8 +80,9 @@ export interface WorkDocument extends WorkItem {
 export interface WeeklyLog extends WorkItem {
   week: number; start: string; end: string; file?: string; siteReview?: Review; facultyReview?: Review;
 }
-/** The forms from before the start, of which the student can upload a copy. */
+/** The signed forms that the student uploads before the start. */
 export type FormKey = 'agreement' | 'registration';
+export interface StartForm { file: string; at: string; review?: Review }
 /** A blank Word form. Without a file, the office has not added it yet. */
 export interface Template { key: string; title: string; file?: string; name?: string; updatedAt?: string }
 export interface Evaluation {
@@ -115,11 +116,10 @@ export interface Supervisor { match?: boolean; id: string; name: string; designa
 export interface Internship extends Offer {
   id: string; status: InternshipStatus; source: 'Platform' | 'Self-arranged'; role: string; description?: string; companyName: string;
   days: number; student: StudentDetails; facultySupervisor?: { id: string; name: string; designation?: string; email: string };
-  agreement: Partial<Record<'student' | 'faculty' | 'officer', { name: string; at: string }>>;
-  forms?: Partial<Record<FormKey, { file: string; at: string }>>;
+  forms?: Partial<Record<FormKey, StartForm>>;
   documents: WorkDocument[]; logs: WeeklyLog[]; evaluations: Partial<Record<EvaluationType, Evaluation>>;
   result?: Record<EvaluationType | 'total', number>; remindedOn?: string;
-  isSummer: boolean; consentReceived: boolean; registrationReceived: boolean; statusHistory: ReviewEntry[]; createdAt: string;
+  isSummer: boolean; statusHistory: ReviewEntry[]; createdAt: string;
   host?: {
     companyName: string; website?: string; registrationType?: 'SECP' | 'NTN'; registrationNo?: string;
     contactName: string; contactEmail: string; freeEmail: boolean;

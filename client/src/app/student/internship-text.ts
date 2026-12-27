@@ -4,7 +4,7 @@ import { InternshipStatus } from '../core/models';
 export const internshipText: Record<InternshipStatus, { title: string; text: string }> = {
   'Pending approval': { title: 'Waiting for approval.', text: 'The Internship Office is checking your placement. Do not start before it is approved.' },
   'Awaiting supervisor': { title: 'Approved.', text: 'The Internship Office will assign your faculty supervisor next.' },
-  'Awaiting agreement': { title: 'Supervisor assigned.', text: 'The agreement and both paper forms are needed before you start.' },
+  'Awaiting agreement': { title: 'Supervisor assigned.', text: 'The Internship Office must approve your signed agreement and registration form before you start.' },
   Active: { title: 'Your internship is running.', text: 'Upload a log every week.' },
   'Documents due': { title: 'Your internship has ended.', text: 'Submit your final documents.' },
   'Under evaluation': { title: 'Your work is being marked.', text: 'The result appears when all marks are in.' },

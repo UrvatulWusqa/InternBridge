@@ -11,7 +11,6 @@ const { badRequest, conflict, forbidden, notFound } = require('./errors');
 
 // The student can submit work in these statuses, late or not.
 const SUBMITTING = ['Active', 'Documents due'];
-const BEFORE_START = ['Pending approval', 'Awaiting supervisor', 'Awaiting agreement'];
 const now = () => new Date(clock.now());
 
 /** An approved log is final, unless the other supervisor asked for changes. */
@@ -20,6 +19,9 @@ const isLogLocked = ({ siteReview, facultyReview }) => {
   return decisions.includes('Approved') && !decisions.includes('Changes asked');
 };
 const shownReview = (review) => (review ? { decision: review.decision, comment: review.comment, at: review.at } : undefined);
+/** The uploaded forms, without the id of the officer. */
+const shownForms = (forms = {}) => Object.fromEntries(Object.entries(forms).filter(([, form]) => form?.file)
+  .map(([key, { file, at, review }]) => [key, { file, at, review: shownReview(review) }]));
 
 /** One line of the schedule together with what was submitted for it. Drafts are private to the student. */
 function toItem(user, internship, planned, record, { locked, details }) {
@@ -118,18 +120,29 @@ async function withFile(internship, upload, kind, save) {
 const uploadDocument = (internship, type, upload) =>
   withFile(internship, upload, 'work', (file) => saveDocument(internship, { type, file }));
 
-/** A copy of the agreement or the registration form. After the start, a missing one can be added but not replaced. */
+/** The filled agreement or registration form. It can be replaced until the officer approves it. */
 function uploadForm(internship, type, upload) {
-  const field = `forms.${type}`;
-  const started = SUBMITTING.includes(internship.status);
-  if (!started && !BEFORE_START.includes(internship.status)) throw conflict('NOT_OPEN', 'Forms can no longer be uploaded for this internship');
+  if (['Pending approval', 'Awaiting supervisor'].includes(internship.status)) {
+    throw conflict('NOT_OPEN', 'You can upload this once your faculty supervisor is assigned');
+  }
+  if (internship.status !== 'Awaiting agreement') throw conflict('NOT_OPEN', 'This form can no longer be uploaded');
   return withFile(internship, upload, 'form', async (file) => {
     const old = await Internship.findOneAndUpdate(
-      { _id: internship._id, status: internship.status, ...(started && { [field]: { $exists: false } }) },
-      { $set: { [field]: { file, at: now() } } });
-    if (!old) throw conflict('LOCKED', 'This form cannot change after the internship has started');
+      { _id: internship._id, status: 'Awaiting agreement', [`forms.${type}.review.decision`]: { $ne: 'Approved' } },
+      { $set: { [`forms.${type}`]: { file, at: now() } } }); // This also removes the old review.
+    if (!old) throw conflict('LOCKED', 'The Internship Office already approved this form, so it cannot change');
     return old.forms?.[type];
   });
+}
+
+async function reviewForm(officer, internship, type, { decision, comment, file }) {
+  if (decision === 'Changes asked' && !comment) throw badRequest('INVALID_INPUT', 'Say what should change', { comment: 'Tell the student what to change' });
+  const field = `forms.${type}`;
+  // The file must be the one that the officer read, because the student may have replaced it just now.
+  const updated = await Internship.findOneAndUpdate(
+    { _id: internship._id, status: 'Awaiting agreement', [`${field}.file`]: file, [`${field}.review`]: { $exists: false } },
+    { $set: { [`${field}.review`]: { by: officer._id, decision, comment, at: now() } } });
+  if (!updated) throw conflict('INVALID_STATUS', 'This form was already reviewed or just changed. Please reload the page');
 }
 
 function createLog(internship, week, upload) {
@@ -205,5 +218,5 @@ const notifyChanges = (view, kind, record, comment) =>
   sendUpdate(view.student.email, `${nameOf(kind, record)}: changes asked`, `Your supervisor asks you to change this and submit it again: ${comment}`);
 
 module.exports = {
-  workOf, submittedKinds, saveDocument, uploadDocument, uploadForm, createLog, updateLog, findRecord, review, setCounts, notifyChanges, nameOf
+  workOf, submittedKinds, saveDocument, uploadDocument, uploadForm, reviewForm, shownForms, createLog, updateLog, findRecord, review, setCounts, notifyChanges, nameOf
 };

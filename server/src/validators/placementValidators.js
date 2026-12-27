@@ -68,6 +68,5 @@ module.exports = {
     companyRegistration()[1].optional({ values: 'falsy' })
   ],
   supervisor: [body('facultySupervisor').isMongoId().withMessage('Choose a faculty supervisor')],
-  officeChecks: [flag('consentReceived'), flag('registrationReceived')],
   internshipStatus: [body('status').isString().withMessage('Choose a status'), optionalText('comment', 1000)]
 };
