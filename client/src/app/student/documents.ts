@@ -35,7 +35,7 @@ import { NoWork, canUploadForm, hasStarted } from './no-work';
                 <td data-label="Template"><app-template-link [template]="template(key)" /></td>
                 <td data-label="Due">{{ i.startDate | day }}</td>
                 <td data-label="Status"><app-status-badge [status]="formBadge(i.forms?.[key]).text" [tone]="formBadge(i.forms?.[key]).tone" />
-                  @if (i.forms?.[key]?.review?.comment; as reason) { <div class="sub">Reason: {{ reason }}</div> }</td>
+                  @if (disapproved(i.forms?.[key])) { <div class="sub">Reason: {{ i.forms![key]!.review!.comment }}</div> }</td>
                 <td><div class="actions">
                   @if (i.forms?.[key]; as form) { <button class="link" type="button" [attr.aria-label]="'View ' + formTitles[key]" (click)="open(form.file, key)">View</button> }
                   @if (canUpload(i, key)) { <a class="link" [routerLink]="key" [attr.aria-label]="(disapproved(i.forms?.[key]) ? 'Upload again: ' : i.forms?.[key] ? 'Replace ' : 'Upload ') + formTitles[key]">{{ disapproved(i.forms?.[key]) ? 'Upload again' : i.forms?.[key] ? 'Replace' : 'Upload' }}</a> }
