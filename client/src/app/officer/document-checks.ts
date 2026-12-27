@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiError } from '../core/api.service';
@@ -10,39 +11,36 @@ import { Loader } from '../shared/loader';
 import { PageHeader } from '../shared/page-header';
 import { Panel } from '../shared/panel';
 import { StatusBadge } from '../shared/status-badge';
-import { checkBadge, hasWork, isLog, kindOf, submitted, submittedText, titleOf } from '../shared/work';
+import { checkBadge, hasWork, isLog, submitted, submittedText, titleOf } from '../shared/work';
 import { WorkViewer } from '../shared/work-dialog';
 
-/** Late work that still needs a decision. */
-export const lateWork = (internships: Internship[]) => internships
+/** Work that came in after its due date, for internships that have no result yet. */
+const lateWork = (internships: Internship[]) => internships
   .filter((i) => ['Active', 'Documents due', 'Under evaluation'].includes(i.status))
   .flatMap((internship) => [...internship.logs, ...internship.documents]
-    .filter((item) => item.late && item.counts === undefined).map((item) => ({ internship, item, title: titleOf(item) })));
+    .filter((item) => item.late).map((item) => ({ internship, item, title: titleOf(item) })));
 
 @Component({
-  imports: [RouterLink, DayPipe, ListState, PageHeader, Panel, StatusBadge],
+  imports: [DatePipe, RouterLink, DayPipe, ListState, PageHeader, Panel, StatusBadge],
   template: `
-    <app-page-header heading="Document checks" intro="Late work is accepted, but you decide whether it counts." />
+    <app-page-header heading="Document checks" intro="Late work is accepted and marked as submitted late." />
     @if (error()) { <div class="notice bad" role="alert">{{ error() }}</div> }
     @if (moved(); as m) {
       <div class="notice good" role="status">The internship of {{ m.student.name }} moved to Marks. The submitted documents and logs are there too.
         <a class="link" [routerLink]="['/officer/marks', m.id]">Open in Marks</a></div>
     }
-    <app-panel heading="Late submissions to decide" [flush]="true">
-      <app-list-state [loading]="!list.value() && list.loading()" [error]="list.error()" [empty]="!late().length" emptyText="No late work waits for a decision." (retry)="list.load()" />
+    <app-panel heading="Submitted late" [flush]="true">
+      <app-list-state [loading]="!list.value() && list.loading()" [error]="list.error()" [empty]="!late().length" emptyText="No work was submitted late." (retry)="list.load()" />
       @if (late().length) {
         <table class="table">
-          <thead><tr><th style="width: 26%">Student</th><th style="width: 24%">Document</th><th style="width: 14%">Late by</th><th></th></tr></thead>
+          <thead><tr><th style="width: 26%">Student</th><th style="width: 34%">Document</th><th style="width: 22%">Submitted</th><th>Late by</th></tr></thead>
           <tbody>
             @for (l of late(); track l.item.id) {
               <tr>
                 <th scope="row"><div>{{ l.internship.student.name }}</div><div class="sub">{{ l.internship.student.registrationNo }}</div></th>
                 <td data-label="Document"><button class="link" type="button" (click)="open(l.internship, l.item)">{{ l.title }}</button></td>
-                <td data-label="Late by">{{ lateBy(l.item) }}</td>
-                <td><div class="row" style="gap: 8px">
-                  <button class="btn btn-outline" type="button" [disabled]="saving()" (click)="decide(l.item, true)">Counts</button>
-                  <button class="btn btn-outline" type="button" [disabled]="saving()" (click)="decide(l.item, false)">Does not count</button>
-                </div></td>
+                <td data-label="Submitted">{{ l.item.submittedAt | date: 'd MMM y' }}</td>
+                <td data-label="Late by"><app-status-badge [status]="lateBy(l.item)" tone="warn" /></td>
               </tr>
             }
           </tbody>
@@ -121,10 +119,6 @@ export class DocumentChecks implements OnInit {
     });
   }
 
-  protected decide(item: WeeklyLog | WorkDocument, counts: boolean): void {
-    this.save(this.placements.setCounts(kindOf(item), item.id!, counts));
-  }
-
   protected start(internship: Internship): void {
     this.confirm.ask({
       title: `Start the evaluation of ${internship.student.name}?`,
@@ -138,7 +132,7 @@ export class DocumentChecks implements OnInit {
     }).subscribe(() => this.save(this.placements.setInternshipStatus(internship.id, 'Under evaluation', ''), internship));
   }
 
-  private save(request: ReturnType<PlacementService['setCounts']>, moved: Internship | null = null): void {
+  private save(request: ReturnType<PlacementService['setInternshipStatus']>, moved: Internship | null = null): void {
     this.saving.set(true);
     this.moved.set(null);
     this.error.set('');

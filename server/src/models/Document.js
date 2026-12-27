@@ -10,8 +10,7 @@ const documentSchema = new Schema(
     file: Schema.Types.ObjectId, // The PDF of every other document
     status: { type: String, enum: ['Draft', 'Submitted', 'Changes asked', 'Reviewed'], required: true },
     submittedAt: Date, // The first submission decides whether the document is late.
-    review,
-    counts: Boolean // For late work only. The officer decides.
+    review
   },
   { timestamps: true }
 );

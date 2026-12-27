@@ -28,7 +28,7 @@ Answers given after the development guide was written. Where this file and the g
 ## Smaller choices
 
 - Six weeks means 42 days, counting both the start and the end date. A 6-week internship has 6 weekly logs and 2 progress reports.
-- Late documents and logs carry a "counts / does not count" field set by the officer. It informs the markers and never changes marks.
+- Late documents and logs are accepted and only marked as "Submitted late". There is no "counts / does not count" decision. This replaces the guide, and an earlier version that had it.
 - A rejected company cannot reapply.
 - The complaints form in the Student Guide is not part of the system.
 
@@ -90,7 +90,7 @@ Answers given after the development guide was written. Where this file and the g
 
 - **One company evaluation:** the company evaluates each intern once, after the internship ends, for the full 40 marks. This replaces the guide's average of a mid-internship and a final evaluation. When the internship ends the company gets an email, and the evaluation is due 7 days later. It can be late.
 - **Who sees marks:** the officer sees all marks. The company and the faculty supervisor see only their own. The company sees "Completed" instead of Passed or Failed. The student sees everything, with the comments of both supervisors, once all marks are in.
-- **Work that was never submitted** must get 0 marks. Late work that "does not count" is shown to the markers, but never changes a mark by itself.
+- **Work that was never submitted** must get 0 marks. Late work is shown to the markers as submitted late, but never changes a mark by itself.
 - **Drafts of marks** are private. Submitted marks are locked.
 - **Reminders:** the officer can remind a company by email once a day.
 - There is no background timer, so the email to the company goes out when someone first opens a page that loads the ended internship.
@@ -160,4 +160,5 @@ Answers given after the development guide was written. Where this file and the g
 - **Browsers without a PDF viewer**, such as many on Android phones, show a message instead of an empty preview. The link to open the PDF works there too.
 - **Notifications** load by themselves every 15 seconds while the tab is visible, and at once when the person returns to it. When the officer decides about a form, the notification to the student contains the comment.
 - **Notifications for the officer:** a company signs up or answers a request, an invited person accepts, a placement waits for approval, a student submits a form, a supervisor reviews a proposal or progress report, a company or faculty supervisor submits marks, and an intern is ready for the office marks. Reviews of weekly logs are left out, because there are two a week for every intern.
+- **Checks before a company is approved:** the checklist does not block the approval. Every check is saved with the approval as done or not done, and the officer sees them on the company's page afterwards. The company does not see them. Companies approved earlier, or together with a self-arranged placement, have no saved checks, and the page says so.
 - **Statistics page:** four totals (not started, running, finishing, completed), columns for the statuses in the order of the process, bars for the companies and a doughnut for the modes. Pointing at a part shows its share. With more than 8 companies, the smallest are shown together.

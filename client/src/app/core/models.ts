@@ -17,7 +17,7 @@ export type RequestKey = 'document' | 'additionalDocument' | 'registrationNo' | 
 export interface RequestItem {
   key: RequestKey; label: string; detail?: string; note?: string; answer?: string; old?: string; file?: string; oldFile?: string;
 }
-export interface ReviewEntry { from: string; to: string; comment?: string; at: string; items?: RequestItem[] }
+export interface ReviewEntry { from: string; to: string; comment?: string; at: string; items?: RequestItem[]; checks?: { label: string; done: boolean }[] }
 
 export interface Company {
   _id: string;
@@ -71,7 +71,7 @@ export interface Review { decision: 'Approved' | 'Changes asked'; comment?: stri
 /** One log or document of the schedule, with what was submitted for it. */
 export interface WorkItem {
   id?: string; opens: string; due: string; status: 'Not submitted' | 'Draft' | 'Submitted' | 'Changes asked' | 'Reviewed';
-  submittedAt?: string; late: boolean; overdue: boolean; counts?: boolean; editable?: boolean;
+  submittedAt?: string; late: boolean; overdue: boolean; editable?: boolean;
 }
 export type DocumentType = 'proposal' | 'progress' | 'summary' | 'finalReport';
 export interface WorkDocument extends WorkItem {

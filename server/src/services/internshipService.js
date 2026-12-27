@@ -424,12 +424,6 @@ async function reviewWork(user, kind, id, data) {
   return view;
 }
 
-async function decideLate(user, kind, id, counts) {
-  const { record, internship } = await findWork(user, kind, id);
-  await work.setCounts(internship, kind, record, counts);
-  return reload(user, internship);
-}
-
 async function evaluate(user, id, data) {
   const internship = await findForUser(user, id);
   await saveEvaluation(user, internship, data);
@@ -456,5 +450,5 @@ async function remindCompany(officer, id) {
 
 module.exports = {
   listInternships, getInternship, requestSelfArranged, suggestSupervisors, refreshAll, reviewPlacement, assignSupervisor, reviewForm,
-  updateStatus, submitDocument, submitUpload, submitLog, changeLog, reviewWork, decideLate, evaluate, remindCompany
+  updateStatus, submitDocument, submitUpload, submitLog, changeLog, reviewWork, evaluate, remindCompany
 };

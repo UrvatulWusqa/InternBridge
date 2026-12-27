@@ -100,8 +100,19 @@ const decisions: Partial<Record<CompanyStatus, { status: CompanyStatus; label: s
         <div class="stack-wide">
           @if (c.status === 'Pending review') {
             <app-panel heading="Before you approve">
-              <!-- A reminder only: the ticks are not saved. -->
-              @for (check of checks; track check) { <label class="choice"><input type="checkbox" />{{ check }}</label> }
+              @for (check of checks; track check) {
+                <label class="choice"><input type="checkbox" [checked]="ticked().includes(check)" (change)="tick(check)" />{{ check }}</label>
+              }
+              <p class="small" style="margin-top: 8px">Saved when you approve. A check without a tick is kept as "Not done".</p>
+            </app-panel>
+          }
+          @if (c.status === 'Approved' || c.status === 'Suspended') {
+            <app-panel heading="Checks before approval">
+              <div class="checks">
+                @for (check of savedChecks(); track check.label) {
+                  <div>{{ check.label }} <app-status-badge [status]="check.done ? 'Done' : 'Not done'" [tone]="check.done ? 'good' : 'warn'" /></div>
+                } @empty { <p class="muted">No checks were saved for this approval.</p> }
+              </div>
             </app-panel>
           }
           <app-panel heading="History"><app-review-history [entries]="c.reviewHistory" /></app-panel>
@@ -132,8 +143,11 @@ export class CompanyReview implements OnInit {
     return entry?.items?.length ? entry : null;
   });
   protected readonly scheme = /^https?:\/\//;
+  /** The same list as COMPANY_CHECKS in the API, which refuses any other text. */
   protected readonly checks = ['Number found in the official register', 'Document matches the company name',
     'Called a number not taken from this form', 'Website is real and active'];
+  protected readonly ticked = signal<string[]>([]);
+  protected readonly savedChecks = computed(() => this.company()?.reviewHistory.find((entry) => entry.checks?.length)?.checks ?? []);
   protected readonly form = inject(NonNullableFormBuilder).group({
     status: ['' as CompanyStatus | '', Validators.required],
     comment: ''
@@ -153,6 +167,10 @@ export class CompanyReview implements OnInit {
       next: (company) => { this.loading.set(false); this.company.set(company); },
       error: (error: ApiError) => { this.loading.set(false); this.loadError.set(error.message); }
     });
+  }
+
+  protected tick(check: string): void {
+    this.ticked.update((list) => (list.includes(check) ? list.filter((other) => other !== check) : [...list, check]));
   }
 
   protected save(company: Company): void {
@@ -182,12 +200,13 @@ export class CompanyReview implements OnInit {
     this.message.set('');
     this.error.set('');
     const asking = status === 'More info needed';
-    const body = asking ? { status, comment: '', items: this.picker()!.read()! } : { status, comment: this.form.getRawValue().comment.trim(), confirmPermanent };
+    const body = asking ? { status, comment: '', items: this.picker()!.read()! } : { status, comment: this.form.getRawValue().comment.trim(), checks: this.ticked(), confirmPermanent };
     this.companies.review(this.id(), body).subscribe({
       next: (company) => {
         this.saving.set(false);
         this.company.set(company);
         this.form.reset();
+        this.ticked.set([]);
         this.message.set(`Status changed to "${company.status}". ` +
           (company.emailSent ? 'The company was told by email.' : 'The email to the company could not be sent.'));
       },

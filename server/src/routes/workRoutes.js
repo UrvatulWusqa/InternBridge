@@ -11,6 +11,5 @@ module.exports = (kind) => {
   router.use(authenticate);
   if (kind === 'logs') router.put('/:id', requireRole('student'), uploadOne('file', 'pdf'), controller.updateLog);
   router.post('/:id/review', requireRole('recruiter', 'faculty'), validate(rules.review), controller.review(kind));
-  router.patch('/:id/counts', requireRole('officer'), validate(rules.counts), controller.setCounts(kind));
   return router;
 };

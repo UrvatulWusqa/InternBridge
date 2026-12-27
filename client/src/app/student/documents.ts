@@ -49,7 +49,7 @@ import { NoWork, canUploadForm, hasStarted } from './no-work';
                   <td data-label="Template">@if (d.type === 'progress') { <span class="small">Written online</span> } @else { <app-template-link [template]="template(d.type)" /> }</td>
                   <td data-label="Due">{{ d.due | day }}</td>
                   <td data-label="Status"><app-status-badge [status]="d.status" [tone]="d.overdue ? 'bad' : undefined" />
-                    @if (d.late) { <div class="sub">Late{{ d.counts === undefined ? '' : d.counts ? ', counts' : ', does not count' }}</div> }</td>
+                    @if (d.late) { <div class="sub">Submitted late</div> }</td>
                   <td><div class="actions">
                     @if (submitted(d)) { <button class="link" type="button" [attr.aria-label]="'View ' + d.title" (click)="viewer.open(d)">View</button> }
                     @if (d.editable) { <a class="link" [routerLink]="d.type === 'progress' ? [d.type, d.number] : [d.type]" [attr.aria-label]="action(d) + ' ' + d.title">{{ action(d) }}</a> }

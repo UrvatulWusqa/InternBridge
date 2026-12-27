@@ -15,7 +15,6 @@ import { Panel } from '../shared/panel';
 interface Task { label: string; who: string; since: string; link: string }
 
 import { formsToCheck } from '../shared/work';
-import { lateWork } from './document-checks';
 
 @Component({
   imports: [DatePipe, RouterLink, ListState, PageHeader, Panel, DayPipe, StatusBadge],
@@ -57,7 +56,8 @@ import { lateWork } from './document-checks';
         </table>
       </app-panel>
     }
-  `
+  `,
+  styles: `@media (min-width: 1200px) { .cards { grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: stretch; } }`
 })
 export class OfficerDashboard implements OnInit {
   private readonly companies = inject(CompanyService);
@@ -72,7 +72,6 @@ export class OfficerDashboard implements OnInit {
       { count: count('Approve placement'), text: 'placements to approve', link: '/officer/placements', action: 'Approve' },
       { count: count('Assign supervisor'), text: 'supervisors to assign', link: '/officer/placements', action: 'Assign' },
       { count: count('Check forms'), text: 'students with forms to check', link: '/officer/placements', action: 'Check' },
-      { count: count('Decide late work'), text: 'late submissions', link: '/officer/documents', action: 'Decide' },
       { count: count('Enter office marks'), text: 'ready for marks', link: '/officer/marks', action: 'Enter marks' }
     ];
   });
@@ -121,10 +120,6 @@ const formTasks = (internships: Internship[]): Task[] => internships.filter((i) 
 }));
 
 function workTasks(internships: Internship[]): Task[] {
-  return [
-    ...lateWork(internships).map(({ internship, item }) =>
-      ({ label: 'Decide late work', who: internship.student.name, link: '/officer/documents', since: item.submittedAt! })),
-    ...internships.filter((i) => i.evaluations.office?.open).map((i) =>
-      ({ label: 'Enter office marks', who: i.student.name, link: `/officer/marks/${i.id}`, since: i.statusHistory.at(-1)!.at }))
-  ];
+  return internships.filter((i) => i.evaluations.office?.open).map((i) =>
+    ({ label: 'Enter office marks', who: i.student.name, link: `/officer/marks/${i.id}`, since: i.statusHistory.at(-1)!.at }));
 }

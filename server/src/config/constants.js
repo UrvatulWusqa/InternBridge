@@ -3,6 +3,11 @@ module.exports = {
   TOKEN_PURPOSES: ['verify-email', 'invitation', 'reset-password'],
   STUDENT_EMAIL_DOMAIN: 'isbstudent.comsats.edu.pk',
   REGISTRATION_TYPES: ['SECP', 'NTN'],
+  // The officer ticks these while reviewing a company. The review page shows the same list.
+  COMPANY_CHECKS: [
+    'Number found in the official register', 'Document matches the company name',
+    'Called a number not taken from this form', 'Website is real and active'
+  ],
   TIME_ZONE: 'Asia/Karachi',
   // Cloudflare and Render's own routers stand between the visitor and this server.
   // With a smaller number, the login limits would count a router's address instead of the visitor's.

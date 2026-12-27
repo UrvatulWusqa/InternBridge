@@ -9,8 +9,7 @@ const weeklyLogSchema = new Schema(
     status: { type: String, enum: ['Submitted'], required: true },
     submittedAt: Date, // The first submission decides whether the log is late.
     siteReview: review,
-    facultyReview: review,
-    counts: Boolean // For late work only. The officer decides.
+    facultyReview: review
   },
   { timestamps: true }
 );

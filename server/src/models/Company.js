@@ -8,6 +8,9 @@ const itemSchema = new Schema(
   { _id: false }
 );
 
+// One line of the officer's checklist. The text is kept, so an old approval stays correct if the list changes.
+const checkSchema = new Schema({ label: String, done: Boolean }, { _id: false });
+
 const reviewSchema = new Schema(
   {
     from: String,
@@ -15,6 +18,7 @@ const reviewSchema = new Schema(
     by: { type: Schema.Types.ObjectId, ref: 'User' },
     comment: String,
     items: { type: [itemSchema], default: undefined },
+    checks: { type: [checkSchema], default: undefined }, // Only for an approval after a review.
     at: { type: Date, default: Date.now }
   },
   { _id: false }

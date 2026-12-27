@@ -44,9 +44,11 @@ describe('weekly logs', () => {
     // The new file replaces the old one.
     await api.get(`/api/files/${first.file}`).set(as(i.student)).expect(404);
     await api.get(`/api/files/${changed.file}`).set(as(i.student)).expect(200);
-    await api.patch(`/api/logs/${first.id}/counts`).set(as(i.officer)).send({ counts: true }).expect(409);
-    const late = await api.patch(`/api/logs/${view.logs[1].id}/counts`).set(as(i.officer)).send({ counts: false }).expect(200);
-    assert.equal(late.body.data.logs[1].counts, false);
+    // Everyone who opens the internship sees the mark "late".
+    for (const token of [i.student, i.recruiter, i.faculty, i.officer]) {
+      const { logs } = (await api.get(i.url).set(as(token)).expect(200)).body.data;
+      assert.deepEqual(logs.slice(0, 2).map((log) => log.late), [false, true]);
+    }
   });
 
   test('both supervisors review separately, and changes start the review again', async () => {

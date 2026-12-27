@@ -14,7 +14,7 @@ import { isLog, progressFields, titleOf } from './work';
   template: `
     <div class="stack">
       @if (item().submittedAt) {
-        <p class="small">Submitted on {{ item().submittedAt | date: 'd MMMM y' }}, {{ item().late ? 'late' : 'on time' }}{{ countsText() }}</p>
+        <p class="small">Submitted on {{ item().submittedAt | date: 'd MMMM y' }}, {{ item().late ? 'late' : 'on time' }}</p>
       }
       @if (log(); as l) {
         <dl class="facts"><div><dt>Dates</dt><dd>{{ l.start | day: 'd MMMM' }} to {{ l.end | day: 'd MMMM y' }}</dd></div></dl>
@@ -53,11 +53,6 @@ export class WorkContent {
       : [{ who: this.document()!.type === 'proposal' ? 'Site supervisor' : 'Faculty supervisor', review: this.document()!.review }];
     return all.filter((r): r is { who: string; review: Review } => !!r.review);
   });
-
-  protected countsText(): string {
-    const { late, counts } = this.item();
-    return !late || counts === undefined ? '' : counts ? '. The office decided that it counts.' : '. The office decided that it does not count.';
-  }
 
   protected open(file: string): void {
     this.files.open(file, `${titleOf(this.item())}.pdf`).subscribe({ error: (error: ApiError) => this.error.set(error.message) });

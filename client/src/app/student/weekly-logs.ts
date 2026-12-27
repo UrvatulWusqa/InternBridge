@@ -38,7 +38,7 @@ import { UploadForm } from './upload-form';
               @for (l of opened(); track l.week) {
                 <tr>
                   <th scope="row">Week {{ l.week }}</th>
-                  <td data-label="Dates">{{ l.start | day: 'd MMM' }} to {{ l.end | day: 'd MMM' }}@if (l.late) { <div class="sub">Late{{ l.counts === undefined ? '' : l.counts ? ', counts' : ', does not count' }}</div> }</td>
+                  <td data-label="Dates">{{ l.start | day: 'd MMM' }} to {{ l.end | day: 'd MMM' }}@if (l.late) { <div class="sub">Submitted late</div> }</td>
                   <td data-label="Site supervisor">@if (reviewBadge(l, 'siteReview'); as b) { <app-status-badge [status]="b.text" [tone]="b.tone" /> }</td>
                   <td data-label="Faculty">@if (reviewBadge(l, 'facultyReview'); as b) { <app-status-badge [status]="b.text" [tone]="b.tone" /> }</td>
                   <td><div class="actions">

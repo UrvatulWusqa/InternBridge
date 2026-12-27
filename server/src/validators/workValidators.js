@@ -24,7 +24,6 @@ module.exports = {
   log: [body('week').isInt({ min: 1, max: 200 }).withMessage('Choose a week').toInt()],
   review,
   formReview: [...review, body('file').isString().bail().isMongoId().withMessage('Open the form first')],
-  counts: [body('counts').isBoolean({ strict: true }).withMessage('Choose whether it counts')],
   // The marks themselves are checked against config/marking.js by the marking service.
   evaluation: [
     body('scores').isObject().withMessage('Enter the marks'), flag('draft'), flag('confirmed'),

@@ -33,7 +33,6 @@ function toItem(user, internship, planned, record, { locked, details }) {
     submittedAt: found?.submittedAt,
     late: isLate(found?.submittedAt, planned.due),
     overdue: !found?.submittedAt && planned.due < today(),
-    counts: found?.counts,
     ...(user.role === 'student' && {
       editable: SUBMITTING.includes(internship.status) && planned.opens <= today() && !(found && locked(found))
     }),
@@ -205,18 +204,10 @@ async function review(user, internship, kind, record, { decision, comment }) {
   if (!updated) throw conflict('INVALID_STATUS', 'This was already reviewed or just changed. Please reload the page');
 }
 
-/** The officer decides whether late work counts. It informs the markers and never changes a mark. */
-async function setCounts(internship, kind, record, counts) {
-  const planned = schedule(internship)[kind].find((p) => (kind === 'logs' ? p.week === record.week : p.type === record.type && p.number === record.number));
-  if (!isLate(record.submittedAt, planned?.due)) throw conflict('NOT_LATE', 'This was not submitted late');
-  if (['Passed', 'Failed'].includes(internship.status)) throw conflict('LOCKED', 'The result is final');
-  await models[kind].updateOne({ _id: record._id }, { $set: { counts } });
-}
-
 const nameOf = (kind, record) => (kind === 'logs' ? `Week ${record.week} log` : titleOf(record));
 const notifyChanges = (view, kind, record, comment) =>
   sendUpdate(view.student.email, `${nameOf(kind, record)}: changes asked`, `Your supervisor asks you to change this and submit it again: ${comment}`);
 
 module.exports = {
-  workOf, submittedKinds, saveDocument, uploadDocument, uploadForm, reviewForm, shownForms, createLog, updateLog, findRecord, review, setCounts, notifyChanges, nameOf
+  workOf, submittedKinds, saveDocument, uploadDocument, uploadForm, reviewForm, shownForms, createLog, updateLog, findRecord, review, notifyChanges, nameOf
 };

@@ -52,7 +52,7 @@ export function submittedText({ logs, documents }: Internship): string {
 export function checkBadge(item: WorkItem): { text: string; tone: Tone } {
   if (!submitted(item)) return { text: 'Missing', tone: 'bad' };
   if (!item.late) return { text: 'On time', tone: 'good' };
-  return { text: item.counts === undefined ? 'Late' : item.counts ? 'Late, counts' : 'Late, does not count', tone: 'warn' };
+  return { text: 'Submitted late', tone: 'warn' };
 }
 
 /** Logs and documents exist from the start of an internship. They stay readable after it was cancelled. */

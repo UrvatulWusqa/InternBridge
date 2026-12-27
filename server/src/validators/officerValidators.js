@@ -1,4 +1,5 @@
 const { body } = require('express-validator');
+const { COMPANY_CHECKS } = require('../config/constants');
 const { notStudent, text, email, phone, website, companyRegistration } = require('./authValidators');
 
 const optionalText = (field, max) =>
@@ -18,6 +19,8 @@ module.exports = {
     body('status').isString().withMessage('Choose a decision'),
     optionalText('comment', 1000),
     body('items').optional().isArray({ max: 10 }).withMessage('Choose items from the list'),
+    body('checks').optional().isArray({ max: COMPANY_CHECKS.length }).withMessage('Choose checks from the list'),
+    body('checks.*').isIn(COMPANY_CHECKS).withMessage('Choose checks from the list'),
     body('confirmPermanent').optional().isBoolean({ strict: true }).withMessage('Must be true or false')
   ]
 };

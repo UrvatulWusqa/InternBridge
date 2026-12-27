@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const Company = require('../models/Company');
 const RecruiterProfile = require('../models/RecruiterProfile');
-const { FREE_EMAIL_DOMAINS } = require('../config/constants');
+const { FREE_EMAIL_DOMAINS, COMPANY_CHECKS } = require('../config/constants');
 const { checkTransition } = require('./statusService');
 const { saveFile, deleteFile } = require('./fileService');
 const { sendCompanyDecision } = require('./emailService');
@@ -15,20 +15,20 @@ const normaliseRegistrationNo = (value) => value.toUpperCase().replace(/[^A-Z0-9
 const usesFreeEmail = (email) => FREE_EMAIL_DOMAINS.includes(email.split('@')[1]);
 
 // The only place that changes a company's status.
-async function changeStatus(company, to, { actor, by, comment, items, set = {}, session }) {
+async function changeStatus(company, to, { actor, by, comment, items, checks, set = {}, session }) {
   const from = company.status;
   checkTransition('company', from, to, actor);
   const updated = await Company.findOneAndUpdate(
     // Matching the old status stops two people from changing it at the same time.
     { _id: company._id, status: from },
-    { $set: { ...set, status: to }, $push: { reviewHistory: { from, to, by, comment, items, at: new Date() } } },
+    { $set: { ...set, status: to }, $push: { reviewHistory: { from, to, by, comment, items, checks, at: new Date() } } },
     { returnDocument: 'after', session, runValidators: true }
   );
   if (!updated) throw conflict('INVALID_STATUS', 'This company was just changed. Please reload the page');
   return updated;
 }
 
-function toView(company, profile) {
+function toView(company, profile, user) {
   const contact = profile && {
     name: profile.name,
     designation: profile.designation,
@@ -36,7 +36,10 @@ function toView(company, profile) {
     email: profile.user?.email,
     freeEmail: profile.user ? usesFreeEmail(profile.user.email) : false
   };
-  return { ...company.toObject(), contact };
+  const view = { ...company.toObject(), contact };
+  // The checklist is the officer's own record, so the company does not receive it.
+  if (user.role !== 'officer') view.reviewHistory = view.reviewHistory.map(({ checks, ...entry }) => entry);
+  return view;
 }
 
 const findContact = (companyId) => RecruiterProfile.findOne({ company: companyId }).populate('user', 'email');
@@ -60,12 +63,12 @@ async function listCompanies(user, status) {
   const companies = await Company.find(filter).sort({ createdAt: -1 });
   const profiles = await RecruiterProfile.find({ company: { $in: companies.map((c) => c._id) } }).populate('user', 'email');
   const byCompany = new Map(profiles.map((p) => [String(p.company), p]));
-  return companies.map((c) => toView(c, byCompany.get(String(c._id))));
+  return companies.map((c) => toView(c, byCompany.get(String(c._id)), user));
 }
 
 async function getCompany(user, id) {
   const { company, profile } = await findForUser(user, id);
-  return toView(company, profile);
+  return toView(company, profile, user);
 }
 
 async function updateCompany(user, id, { name, registrationType, registrationNo, website, reply }, file) {
@@ -102,7 +105,7 @@ async function updateCompany(user, id, { name, registrationType, registrationNo,
   }
   if (file) await deleteFile(oldFile);
   if (company.status === 'More info needed') await tellOfficers(updated);
-  return toView(updated, profile);
+  return toView(updated, profile, user);
 }
 
 const tellOfficers = (company) =>
@@ -115,14 +118,14 @@ async function replyToRequest(user, id, { registrationNo, ...body }, files) {
   try {
     const updated = await saveReply(user, company, profile, body, files, changeStatus);
     await tellOfficers(updated);
-    return toView(updated, await findContact(updated._id));
+    return toView(updated, await findContact(updated._id), user);
   } catch (err) {
     if (err.code === 11000) throw duplicateCompany();
     throw err;
   }
 }
 
-async function reviewCompany(officer, id, { status, comment, items, confirmPermanent }) {
+async function reviewCompany(officer, id, { status, comment, items, checks: ticked = [], confirmPermanent }) {
   const { company, profile } = await findForUser(officer, id);
   checkTransition('company', company.status, status, 'officer');
   const asked = status === 'More info needed' ? readRequest(items) : undefined;
@@ -134,13 +137,17 @@ async function reviewCompany(officer, id, { status, comment, items, confirmPerma
       'Rejection is permanent. For a mistake that can be fixed, choose "More info needed"',
       { confirmPermanent: 'Please confirm the permanent rejection' });
   }
-  const updated = await changeStatus(company, status, { actor: 'officer', by: officer._id, comment, items: asked });
+  // The checks that were not ticked are saved too, so that they stay visible after the approval.
+  const checks = company.status === 'Pending review' && status === 'Approved'
+    ? COMPANY_CHECKS.map((label) => ({ label, done: ticked.includes(label) }))
+    : undefined;
+  const updated = await changeStatus(company, status, { actor: 'officer', by: officer._id, comment, items: asked, checks });
   const list = asked?.map(describeItem);
   if (asked) await notify(profile?.user?._id, `The Internship Office needs more information. ${list.join('; ')}`, '/recruiter/company');
   const emailSent = profile?.user
     ? await sendCompanyDecision(profile.user.email, company.name, status, comment, list)
     : false;
-  return { ...toView(updated, profile), emailSent };
+  return { ...toView(updated, profile, officer), emailSent };
 }
 
 const duplicateCompany = () =>

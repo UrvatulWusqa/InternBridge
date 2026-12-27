@@ -58,6 +58,34 @@ describe('company review', () => {
     assert.ok(saved.reviewHistory.at(-1).by);
   });
 
+  test('an approval keeps every check, done or not, and only the officer sees them', async () => {
+    const officer = await h.officer();
+    const { token, company } = await h.recruiter();
+    const done = ['Document matches the company name'];
+    await review(officer, company._id, 'Approved', { checks: ['Invented check'] }).expect(400);
+    await review(officer, company._id, 'Approved', { checks: 'x' }).expect(400);
+    const { data } = (await review(officer, company._id, 'Approved', { checks: done }).expect(200)).body;
+    const { checks } = data.reviewHistory.at(-1);
+    assert.equal(checks.length, 4);
+    assert.deepEqual(checks.filter((c) => c.done).map((c) => c.label), done);
+    for (const url of ['/api/companies', `/api/companies/${company._id}`]) {
+      const seen = JSON.stringify((await api.get(url).set(as(token)).expect(200)).body);
+      assert.ok(seen.includes('Approved') && !seen.includes('"checks"'), url);
+    }
+    // Suspending and approving again is not a new review.
+    await review(officer, company._id, 'Suspended').expect(200);
+    await review(officer, company._id, 'Approved').expect(200);
+    const saved = (await api.get(`/api/companies/${company._id}`).set(as(officer)).expect(200)).body.data;
+    assert.equal(saved.reviewHistory.filter((entry) => entry.checks).length, 1);
+  });
+
+  test('approving without any tick saves all checks as not done', async () => {
+    const officer = await h.officer();
+    const { company } = await h.recruiter();
+    const { data } = (await review(officer, company._id, 'Approved').expect(200)).body;
+    assert.deepEqual(data.reviewHistory.at(-1).checks.map((c) => c.done), [false, false, false, false]);
+  });
+
   test('the officer is warned about a free email address', async () => {
     const officer = await h.officer();
     await h.recruiter({ email: 'someone@gmail.com' });

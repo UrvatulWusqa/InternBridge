@@ -56,9 +56,6 @@ export class PlacementService {
   reviewWork(kind: 'logs' | 'documents', id: string, decision: string, comment: string): Observable<Internship> {
     return this.api.post(`/${kind}/${id}/review`, { decision, comment });
   }
-  setCounts(kind: 'logs' | 'documents', id: string, counts: boolean): Observable<Internship> {
-    return this.api.patch(`/${kind}/${id}/counts`, { counts });
-  }
   saveEvaluation(id: string, body: unknown): Observable<Internship> { return this.api.post(`/internships/${id}/evaluations`, body); }
   remindCompany(id: string): Observable<Internship> { return this.api.post(`/internships/${id}/reminder`, {}); }
 

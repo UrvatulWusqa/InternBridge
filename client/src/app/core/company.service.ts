@@ -23,7 +23,7 @@ export class CompanyService {
     return this.api.post(`/companies/${id}/reply`, body);
   }
 
-  review(id: string, body: { status: CompanyStatus; comment: string; items?: Pick<RequestItem, 'key' | 'detail' | 'note'>[]; confirmPermanent?: boolean }): Observable<Company> {
+  review(id: string, body: { status: CompanyStatus; comment: string; items?: Pick<RequestItem, 'key' | 'detail' | 'note'>[]; checks?: string[]; confirmPermanent?: boolean }): Observable<Company> {
     return this.api.post(`/companies/${id}/review`, body);
   }
 }
