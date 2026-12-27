@@ -133,6 +133,26 @@ describe('forms and start', () => {
     await h.upload(i.student, `${i.url}/uploads/agreement`, 'form.docx', h.DOCX).expect(400);
   });
 
+  test('a replaced supervisor is told, and the old message no longer leads to the intern', async () => {
+    const i = await awaiting();
+    const other = await h.faculty(i.officer, 'other@uni.example');
+    const [first, second] = (await User.find({ role: 'faculty' }).sort({ createdAt: 1 })).map((u) => String(u._id));
+    const items = async (token) => (await api.get('/api/notifications').set(as(token)).expect(200)).body.data.items.map((n) => [n.message, n.link, n.outdated]);
+    const assign = (facultySupervisor) => api.patch(`${i.url}/supervisor`).set(as(i.officer)).send({ facultySupervisor }).expect(200);
+    const assigned = ['You have a new intern. Sign their agreement form', `/faculty/interns/${i.id}`, undefined];
+    assert.deepEqual(await items(i.faculty), [assigned]);
+    await assign(second);
+    const [told, old] = await items(i.faculty);
+    assert.match(told[0], /now has another faculty supervisor$/);
+    assert.deepEqual([told[1], told[2]], ['/faculty/interns', undefined]);
+    assert.deepEqual(old, [assigned[0], '/faculty/interns', 'Changed']);
+    assert.deepEqual(await items(other), [assigned]);
+    // The first supervisor gets the intern back, so the messages are right again.
+    await assign(first);
+    assert.equal((await items(i.faculty)).some((n) => n[2]), false);
+    assert.equal((await items(other)).at(-1)[2], 'Changed');
+  });
+
   test('a new supervisor makes the uploaded agreement outdated', async () => {
     const i = await awaiting();
     await approveForm(i, 'agreement');

@@ -324,11 +324,14 @@ async function assignSupervisor(officer, id, facultySupervisor) {
   // An agreement that was already uploaded has the name and signature of the old supervisor, so the student sends a new one.
   const outdated = internship.status === 'Awaiting agreement' && internship.forms?.agreement;
   const comment = 'Your faculty supervisor changed. Upload the agreement again, signed by the new supervisor.';
-  const updated = await Internship.findOneAndUpdate({ _id: internship._id, status: internship.status },
+  const old = internship.facultySupervisor;
+  const updated = await Internship.findOneAndUpdate({ _id: internship._id, status: internship.status, facultySupervisor: old },
     { $set: { facultySupervisor, ...(outdated && { 'forms.agreement.review': { by: officer._id, decision: 'Changes asked', comment, at: new Date() } }) } },
     { returnDocument: 'after' });
   if (!updated) throw conflict('INVALID_STATUS', 'This placement was just changed. Please reload the page');
   await supervisorAssigned(updated);
+  const { name } = (await findStudents([updated.student])).get(String(updated.student));
+  await notify(old, `${name} now has another faculty supervisor`, '/faculty/interns');
   if (outdated) await notify(updated.student, comment, '/student/documents');
   return viewOne(officer, updated);
 }

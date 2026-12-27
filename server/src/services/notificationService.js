@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Notification = require('../models/Notification');
 const RecruiterProfile = require('../models/RecruiterProfile');
 const Company = require('../models/Company');
+const Internship = require('../models/Internship');
 const Vacancy = require('../models/Vacancy');
 const User = require('../models/User');
 const { withInterviewState } = require('./interviewText');
@@ -68,12 +69,23 @@ async function internshipChanged(internship, to, session) {
 const supervisorAssigned = (internship, session = null) =>
   notify(internship.facultySupervisor, 'You have a new intern. Sign their agreement form', `/faculty/interns/${internship._id}`, session);
 
+const FACULTY_LINK = /^\/faculty\/(?:interns|marks)\/(\w+)$/;
+
+/** After a supervisor was replaced, their older messages about that intern are marked, and lead to their own list. */
+async function withSupervisorState(user, notifications) {
+  const idOf = (n) => FACULTY_LINK.exec(n.link)?.[1];
+  const ids = notifications.map(idOf).filter(Boolean);
+  if (!ids.length) return notifications;
+  const own = (await Internship.distinct('_id', { _id: { $in: ids }, facultySupervisor: user._id })).map(String);
+  return notifications.map((n) => (!idOf(n) || own.includes(idOf(n)) ? n : { ...n, link: '/faculty/interns', outdated: 'Changed' }));
+}
+
 async function listNotifications(user) {
   const [items, unread] = await Promise.all([
     Notification.find({ user: user._id }).sort({ createdAt: -1 }).limit(50),
     Notification.countDocuments({ user: user._id, read: false })
   ]);
-  const shown = await withInterviewState(user, items.map((n) => n.toObject()));
+  const shown = await withSupervisorState(user, await withInterviewState(user, items.map((n) => n.toObject())));
   return { unread, items: shown.map(({ _id, message, link, read, createdAt, outdated }) => ({ id: _id, message, link, read, createdAt, outdated })) };
 }
 

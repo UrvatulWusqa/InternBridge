@@ -137,7 +137,7 @@ export interface Interview {
   id: string; application: string; status: 'Scheduled' | 'Cancelled'; mode: 'Video call' | 'In person'; locationOrLink: string;
   date: string; start: string; end: string; companyName: string; vacancyTitle: string; student?: { name: string; email: string };
 }
-/** `outdated` marks an interview time that no longer holds. */
+/** `outdated` marks an interview time that no longer holds, or an intern who has another supervisor now. */
 export interface NotificationItem { id: string; message: string; link: string; read: boolean; createdAt: string; outdated?: 'Changed' | 'Cancelled' }
 export interface Notifications { unread: number; items: NotificationItem[] }
 export interface Counted { label: string; count: number }
