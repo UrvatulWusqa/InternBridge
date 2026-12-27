@@ -71,7 +71,7 @@ export class ProgressForm implements OnInit {
         if (!this.document()) return this.loadError.set('This document was not found.');
         const content = this.document()!.content ?? {};
         for (const { key } of progressFields) {
-          this.form.setControl(key, new FormControl((content[key] as string) ?? '', { nonNullable: true, validators: Validators.required }));
+          this.form.setControl(key, new FormControl(content[key] ?? '', { nonNullable: true, validators: Validators.required }));
         }
       },
       error: (error: ApiError) => { this.loading.set(false); this.loadError.set(error.message); }

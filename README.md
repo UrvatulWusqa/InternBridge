@@ -73,7 +73,7 @@ The university's Word forms are not in Git. After the first deployment, sign in 
 npm test
 ```
 
-The tests start their own temporary MongoDB, so they never touch your data. They cover permissions for every role, status changes, offer acceptance, duplicate applications, interview clashes, late work, mark calculation, password reset, templates and the demo data.
+The tests start their own temporary MongoDB, so they never touch your data. They cover permissions for every role, status changes, offer acceptance, duplicate applications, interview clashes, late work, mark calculation, password rules and reset, templates, the demo data, and that the screens use the same limits as the API.
 
 ## Deployment on Render
 

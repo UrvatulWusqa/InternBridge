@@ -44,7 +44,7 @@ export class RequestPicker {
   protected readonly options = OPTIONS;
   protected readonly error = signal('');
   protected readonly form = this.builder.group(Object.fromEntries(OPTIONS.map(({ key }) =>
-    [key, this.builder.group({ on: false, detail: '', note: '' })])) as Record<RequestKey, ReturnType<RequestPicker['line']>>);
+    [key, this.line()])) as Record<RequestKey, ReturnType<RequestPicker['line']>>);
 
   private line() { return this.builder.group({ on: false, detail: '', note: '' }); }
 

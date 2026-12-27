@@ -1,5 +1,5 @@
-import { Component, inject, input, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { Component, inject, input, signal } from '@angular/core';
 import { ApiError } from '../core/api.service';
 import { FileService } from '../core/file.service';
 import { FormKey, Internship } from '../core/models';

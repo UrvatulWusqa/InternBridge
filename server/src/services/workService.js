@@ -60,8 +60,7 @@ async function workOf(user, internships, full) {
       logs: plan.logs.map((l) => toItem(user, internship, l, logBy.get(`${internship._id}/${l.week}`), {
         locked: isLogLocked,
         details: (found) => ({
-          file: found.file, hours: found.hours, siteReview: shownReview(found.siteReview), facultyReview: shownReview(found.facultyReview),
-          ...(full && { tasks: found.tasks })
+          file: found.file, siteReview: shownReview(found.siteReview), facultyReview: shownReview(found.facultyReview)
         })
       }))
     }];
@@ -93,7 +92,6 @@ async function saveDocument(internship, { type, number = 1, draft = false, conte
   const key = { internship: internship._id, type, number };
   const existing = await Document.findOne(key);
   if (draft && existing?.submittedAt) throw conflict('ALREADY_SUBMITTED', 'This was already submitted, so it cannot become a draft again');
-  // Text from before the uploads stays in the record when a file takes its place.
   const set = { status: draft ? 'Draft' : 'Submitted', ...(file ? { file } : { content }) };
   if (!draft) set.submittedAt = existing?.submittedAt ?? now();
   try {
@@ -159,7 +157,7 @@ function updateLog(internship, log, upload) {
         ]
       },
       {
-        $set: { file, status: 'Submitted', submittedAt: log.submittedAt ?? now() },
+        $set: { file },
         $unset: { siteReview: 1, facultyReview: 1 } // The log changed, so both read it again.
       });
     if (!old) throw locked();

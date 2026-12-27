@@ -1,5 +1,5 @@
 import { formatDate } from '@angular/common';
-import { DocumentType, FormKey, Internship, Role, WeeklyLog, WorkDocument, WorkItem } from '../core/models';
+import { FormKey, Internship, Role, WeeklyLog, WorkDocument, WorkItem } from '../core/models';
 import { today } from './day';
 import { Tone } from './status-badge';
 
@@ -7,20 +7,6 @@ import { Tone } from './status-badge';
 export const progressFields = [
   { key: 'workDone', label: 'Work done' }, { key: 'problems', label: 'Problems faced' }, { key: 'plan', label: 'Plan for the next period' }
 ];
-/** Labels for the text of documents, also of those that were written online before the uploads. */
-export const textLabels: Record<Exclude<DocumentType, 'finalReport'>, { key: string; label: string }[]> = {
-  proposal: [
-    { key: 'careerGoal', label: 'Career goal' }, { key: 'learningObjectives', label: 'Learning objectives' },
-    { key: 'tasks', label: 'Tasks and responsibilities' }, { key: 'activities', label: 'Key activities' },
-    { key: 'tools', label: 'Tools and technologies' }, { key: 'deliverables', label: 'Expected deliverables' },
-    { key: 'coursework', label: 'Relevant courses and projects' }, { key: 'comments', label: 'Additional comments' }
-  ],
-  progress: progressFields,
-  summary: [
-    { key: 'evaluation', label: 'Personal evaluation' }, { key: 'relevance', label: 'Relevance to your goals' },
-    { key: 'suggestions', label: 'Suggestions for improvement' }
-  ]
-};
 export const formTitles: Record<FormKey, string> = { agreement: 'Internship agreement', registration: 'Course registration form' };
 
 const short = (value: string) => formatDate(value.length === 10 ? `${value}T00:00:00+05:00` : value, 'd MMM', 'en-US', '+0500');

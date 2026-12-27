@@ -5,7 +5,7 @@ import { FileService } from '../core/file.service';
 import { Review, WeeklyLog, WorkDocument } from '../core/models';
 import { DayPipe } from './day';
 import { PdfPreview } from './pdf-preview';
-import { isLog, textLabels, titleOf } from './work';
+import { isLog, progressFields, titleOf } from './work';
 
 /** Shows what the student wrote in a log or document, and what the supervisors answered. */
 @Component({
@@ -17,8 +17,7 @@ import { isLog, textLabels, titleOf } from './work';
         <p class="small">Submitted on {{ item().submittedAt | date: 'd MMMM y' }}, {{ item().late ? 'late' : 'on time' }}{{ countsText() }}</p>
       }
       @if (log(); as l) {
-        <dl class="facts"><div><dt>Dates</dt><dd>{{ l.start | day: 'd MMMM' }} to {{ l.end | day: 'd MMMM y' }}</dd></div>@if (l.hours !== undefined && !l.file) { <div><dt>Hours</dt><dd>{{ l.hours }}</dd></div> }</dl>
-        @if (!l.file) { <p class="text">{{ l.tasks }}</p> }
+        <dl class="facts"><div><dt>Dates</dt><dd>{{ l.start | day: 'd MMMM' }} to {{ l.end | day: 'd MMMM y' }}</dd></div></dl>
       }
       @for (part of parts(); track part.label) { <div><strong>{{ part.label }}</strong><p class="text">{{ part.text }}</p></div> }
       @if (item().file; as file) {
@@ -42,12 +41,10 @@ export class WorkContent {
   protected readonly error = signal('');
   protected readonly log = computed(() => { const item = this.item(); return isLog(item) ? item : null; });
   protected readonly document = computed(() => { const item = this.item(); return isLog(item) ? null : item; });
+  /** The text of a progress report. All other work is a PDF. */
   protected readonly parts = computed(() => {
-    const document = this.document();
-    if (!document?.content || document.file || document.type === 'finalReport') return []; // A file replaces older text.
-    return textLabels[document.type]
-      .map(({ key, label }) => ({ label, text: [document.content![key] ?? ''].flat().join(', ') }))
-      .filter((part) => part.text);
+    const content = this.document()?.content;
+    return content ? progressFields.map(({ key, label }) => ({ label, text: content[key] })) : [];
   });
   protected readonly reviews = computed(() => {
     const log = this.log();

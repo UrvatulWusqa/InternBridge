@@ -28,7 +28,6 @@ import { UploadForm } from './upload-form';
               @for (r of requests(); track r.who) { <div class="notice warn"><strong>{{ r.who }} asked for changes.</strong><div class="text">{{ r.comment }}</div></div> }
               <p>Use the same file every week: add the tasks and hours of week {{ l.week }}, then upload it again.</p>
               <app-upload-form templateKey="log" [button]="submitted(l) ? 'Submit again' : 'Submit log'" [send]="send" (sent)="sent($event)" />
-              @if (l.tasks && !l.file) { <div><strong>What you wrote online before</strong><p class="text">{{ l.tasks }}</p></div> }
             </div>
           </app-panel>
         } @else { <app-panel><p class="muted">There is no log to submit now.</p></app-panel> }

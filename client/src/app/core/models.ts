@@ -75,10 +75,10 @@ export interface WorkItem {
 }
 export type DocumentType = 'proposal' | 'progress' | 'summary' | 'finalReport';
 export interface WorkDocument extends WorkItem {
-  type: DocumentType; number: number; title: string; content?: Record<string, string | string[]>; file?: string; review?: Review;
+  type: DocumentType; number: number; title: string; content?: Record<string, string>; file?: string; review?: Review;
 }
 export interface WeeklyLog extends WorkItem {
-  week: number; start: string; end: string; file?: string; tasks?: string; hours?: number; siteReview?: Review; facultyReview?: Review;
+  week: number; start: string; end: string; file?: string; siteReview?: Review; facultyReview?: Review;
 }
 /** The forms from before the start, of which the student can upload a copy. */
 export type FormKey = 'agreement' | 'registration';

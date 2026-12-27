@@ -2,7 +2,6 @@ const { test, describe, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const h = require('./helpers');
 const Document = require('../src/models/Document');
-const WeeklyLog = require('../src/models/WeeklyLog');
 const { addDays } = require('../src/services/dateService');
 
 const { api, as, goTo, sendFile, sendLog } = h;
@@ -62,17 +61,6 @@ describe('weekly logs', () => {
     assert.equal(h.outbox.at(-1).to, 'fa23-bcs-001@isbstudent.comsats.edu.pk');
     const log = (await put().expect(200)).body.data.logs[0];
     assert.deepEqual([log.siteReview, log.facultyReview], [undefined, undefined]);
-  });
-
-  test('logs from before the uploads stay readable, and a file can take their place', async () => {
-    const i = await h.running();
-    const { id } = await WeeklyLog.create({ internship: i.id, week: 1, tasks: 'Old text', hours: 38, status: 'Draft' });
-    assert.equal((await get(i.student, i)).logs[0].tasks, 'Old text');
-    const seen = (await get(i.faculty, i)).logs[0]; // A draft is private.
-    assert.deepEqual([seen.status, seen.id, seen.tasks], ['Not submitted', undefined, undefined]);
-    await review(i.faculty, 'logs', id, 'Approved').expect(404);
-    const log = (await changeLog(i.student, id).expect(200)).body.data.logs[0];
-    assert.deepEqual([log.status, log.tasks, Boolean(log.file)], ['Submitted', 'Old text', true]);
   });
 });
 

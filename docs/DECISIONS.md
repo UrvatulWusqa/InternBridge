@@ -84,7 +84,7 @@ Answers given after the development guide was written. Where this file and the g
 - **Final report and reflective summary** open in the last 7 days, are due 7 days after the end, and can be replaced until the evaluation starts. The evaluation starts after the end date once both are in, or when the officer starts it.
 - **Reviews:** the site supervisor accepts the proposal, faculty review the progress reports, and both review the logs. Approved work is locked. When one asks for changes and the student submits again, both review the log again.
 - **The company** sees the proposal and the logs, but not the progress reports, the summary or the final report, because the student writes about the company there.
-- **Drafts** are visible only to the student.
+- **Drafts** of progress reports are visible only to the student.
 
 ## Phase 4 details
 
@@ -111,7 +111,7 @@ Answers given after the development guide was written. Where this file and the g
 ## Phase 6 details
 
 - **Demo accounts** end in ".example", so the server never sends email to them. Their password comes from `DEMO_PASSWORD` and is not in Git.
-- **The seeded internship** ended yesterday. Its last weekly log is missing, and its reflective summary is a draft, because the evaluation starts and the logs lock as soon as both final documents are in.
+- **The seeded internship** ended yesterday. Its last weekly log and its reflective summary are missing, because the evaluation starts and the logs lock as soon as both final documents are in.
 - **A demo officer** on the live site can see real records too, like any officer. Keep `DEMO_PASSWORD` private.
 
 ## Later changes
@@ -140,7 +140,7 @@ Answers given after the development guide was written. Where this file and the g
 - **Agreement and registration form:** the student can upload a copy, but it is optional. The three online acceptances and the two ticks of the officer still decide the start. After the start a missing copy can be added, but not replaced. The company never sees these copies, because they show the CGPA.
 - **Who opens an uploaded file:** the student, their faculty supervisor and the officer. The company opens only the proposal and the logs of its own interns.
 - **Template files** are uploaded by the officer and stored in the database, not in Git. Only .docx is accepted. Everyone who is signed in can download them.
-- **Earlier online text** is never deleted. It is shown until a PDF takes its place, and stays in the database after that.
+- **All earlier data was deleted** from the live database on 27 December 2026 at the owner's request, after a backup outside Git. Only the officer, the student list and the templates were kept. No record with online text was left, so the code for it was removed.
 - **PDF preview:** uploaded work is shown inside the page, with a link to open it in a new tab. On the Marks page the preview is below the marks, and starts with the final report. The company sees the proposal and the logs beside its evaluation form. The security headers allow frames only from the site itself and from memory.
 - **Passwords:** a new one needs 8 characters or more with a capital letter, a small letter, a number and a symbol. Common passwords, one character repeated 4 times, and the person's own name, email or registration number are refused. A reset cannot reuse the current password. The API checks all of this for sign-up, invitations and resets, and the form shows the first five rules while typing. The rules are in `server/src/services/passwordService.js`.
 - **Older passwords** that do not follow the rules still work for signing in, so nobody is locked out.

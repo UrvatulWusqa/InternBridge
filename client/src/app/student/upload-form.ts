@@ -3,10 +3,10 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Observable } from 'rxjs';
 import { ApiError } from '../core/api.service';
 import { Internship, Template } from '../core/models';
+import { TemplateService } from '../core/template.service';
 import { FileUpload } from '../shared/file-upload';
 import { Loader } from '../shared/loader';
 import { TemplateLink } from '../shared/template-link';
-import { TemplateService } from '../core/template.service';
 
 /** Download the template, then upload the filled form as a PDF. */
 @Component({

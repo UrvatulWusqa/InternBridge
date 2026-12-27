@@ -133,7 +133,7 @@ test('starting the evaluation keeps every document and log, and both markers can
   const before = submitted(await get(i.officer, i));
   assert.equal(before.length, 2);
   const db = require('mongoose').connection.db;
-  const stored = () => Promise.all(['documents', 'weeklylogs', 'files.files'].map((name) => db.collection(name).countDocuments()));
+  const stored = () => Promise.all(['documents', 'weeklyLogs', 'files.files'].map((name) => db.collection(name).countDocuments()));
   const counts = await stored();
 
   await api.patch(`${i.url}/status`).set(as(i.officer)).send({ status: 'Under evaluation' }).expect(200);

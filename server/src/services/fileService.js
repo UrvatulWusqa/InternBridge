@@ -56,7 +56,6 @@ const accessRules = {
     })));
   },
   work: canOpenWork,
-  'final-report': canOpenWork, // The kind of reports from before the other uploads
   // The agreement and the registration form. They show the CGPA, so the company does not see them.
   async form(user, fileId) {
     const internship = await Internship.findOne({ $or: [{ 'forms.agreement.file': fileId }, { 'forms.registration.file': fileId }] });

@@ -8,13 +8,12 @@ import { Loader } from '../shared/loader';
 import { PageHeader } from '../shared/page-header';
 import { Panel } from '../shared/panel';
 import { formTitles, submitted } from '../shared/work';
-import { WorkContent } from '../shared/work-content';
-import { UploadForm } from './upload-form';
 import { canUploadForm } from './no-work';
+import { UploadForm } from './upload-form';
 
 /** Uploads one document, or a copy of a form from before the start. */
 @Component({
-  imports: [DayPipe, ListState, PageHeader, Panel, UploadForm, WorkContent],
+  imports: [DayPipe, ListState, PageHeader, Panel, UploadForm],
   template: `
     <app-page-header [heading]="title() || 'Document'" backLink="/student/documents" backText="Documents"
       [intro]="document() ? 'Due ' + (document()!.due | day: 'd MMMM y') + '.' + (type() === 'proposal' ? ' Complete it with your site supervisor.' : '') : ''" />
@@ -35,7 +34,6 @@ import { canUploadForm } from './no-work';
             <app-upload-form [templateKey]="type()" [button]="replaces() ? 'Replace file' : 'Submit'" [send]="send" (sent)="done()" />
           </div>
         </app-panel>
-        @if (document()?.content && !document()!.file) { <app-panel heading="What you wrote online before"><app-work-content [item]="document()!" /></app-panel> }
       }
     }
   `

@@ -34,39 +34,39 @@ const ROWS = {
       @if (message()) { <div class="notice good" role="status">{{ message() }}</div> }
       <div class="with-side" style="--side: 320px">
         <div class="stack-wide">
-        <app-panel [heading]="isOfficer() ? 'Office marks' : 'Your 40 marks'">
-          <div class="stack" style="gap: 18px">
-            @for (row of rows(); track row.key) {
-              <div class="mark">
-                <div><strong>{{ row.label }}</strong><div class="small">{{ about(row.key) }}</div></div>
-                <div>
-                  <app-field [label]="'Marks out of ' + row.max"><input appInput type="number" min="0" [max]="row.max" step="0.5" #box
-                    [value]="scores()[row.key] ?? ''" [disabled]="!open()" [attr.aria-label]="row.label + ', marks out of ' + row.max" (input)="enter(row.key, box.value)" /></app-field>
-                  @if (errors()['scores.' + row.key]; as text) { <div class="field-error">{{ text }}</div> }
+          <app-panel [heading]="isOfficer() ? 'Office marks' : 'Your 40 marks'">
+            <div class="stack" style="gap: 18px">
+              @for (row of rows(); track row.key) {
+                <div class="mark">
+                  <div><strong>{{ row.label }}</strong><div class="small">{{ about(row.key) }}</div></div>
+                  <div>
+                    <app-field [label]="'Marks out of ' + row.max"><input appInput type="number" min="0" [max]="row.max" step="0.5" #box
+                      [value]="scores()[row.key] ?? ''" [disabled]="!open()" [attr.aria-label]="row.label + ', marks out of ' + row.max" (input)="enter(row.key, box.value)" /></app-field>
+                    @if (errors()['scores.' + row.key]; as text) { <div class="field-error">{{ text }}</div> }
+                  </div>
                 </div>
-              </div>
-            }
-            <div class="row between"><strong>{{ isOfficer() ? 'Office total' : 'Your total' }}</strong><span class="count">{{ total() }} / {{ isOfficer() ? 20 : 40 }}</span></div>
-            @if (!isOfficer()) {
-              <app-field label="Comments (optional)" hint="The student sees them with the result.">
-                <textarea appInput rows="3" maxlength="2000" #note [value]="comments()" [disabled]="!open()" (input)="written.set(note.value)"></textarea>
-              </app-field>
-            }
-            @if (error()) { <div class="notice bad" role="alert">{{ error() }}</div> }
-            @if (open()) {
-              <p class="small">You cannot change {{ isOfficer() ? 'these' : 'your' }} marks after submitting. Half marks are allowed.</p>
-              <div class="row">
-                <button class="btn" type="button" [disabled]="saving()" (click)="submit()">Submit marks</button>
-                <button class="btn btn-outline" type="button" [disabled]="saving()" (click)="save(true)">Save draft</button>
-              </div>
-            } @else {
-              <p class="small">{{ own()?.submitted ? 'These marks were submitted and cannot change.' : 'Marks open once the final documents are in.' }}</p>
-            }
-          </div>
-        </app-panel>
-        @if (shown(); as item) {
-          <app-panel id="preview" [heading]="'Preview: ' + titleOf(item)"><app-work-content [item]="item" /></app-panel>
-        }
+              }
+              <div class="row between"><strong>{{ isOfficer() ? 'Office total' : 'Your total' }}</strong><span class="count">{{ total() }} / {{ isOfficer() ? 20 : 40 }}</span></div>
+              @if (!isOfficer()) {
+                <app-field label="Comments (optional)" hint="The student sees them with the result.">
+                  <textarea appInput rows="3" maxlength="2000" #note [value]="comments()" [disabled]="!open()" (input)="written.set(note.value)"></textarea>
+                </app-field>
+              }
+              @if (error()) { <div class="notice bad" role="alert">{{ error() }}</div> }
+              @if (open()) {
+                <p class="small">You cannot change {{ isOfficer() ? 'these' : 'your' }} marks after submitting. Half marks are allowed.</p>
+                <div class="row">
+                  <button class="btn" type="button" [disabled]="saving()" (click)="submit()">Submit marks</button>
+                  <button class="btn btn-outline" type="button" [disabled]="saving()" (click)="save(true)">Save draft</button>
+                </div>
+              } @else {
+                <p class="small">{{ own()?.submitted ? 'These marks were submitted and cannot change.' : 'Marks open once the final documents are in.' }}</p>
+              }
+            </div>
+          </app-panel>
+          @if (shown(); as item) {
+            <app-panel id="preview" [heading]="'Preview: ' + titleOf(item)"><app-work-content [item]="item" /></app-panel>
+          }
         </div>
         <div class="stack-wide">
           @if (i.result; as r) {
