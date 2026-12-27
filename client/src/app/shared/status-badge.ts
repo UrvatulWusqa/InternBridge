@@ -3,7 +3,7 @@ import { Component, computed, input } from '@angular/core';
 export type Tone = 'good' | 'warn' | 'bad' | 'info' | 'neutral';
 
 const tones: Record<string, Tone> = {
-  Approved: 'good', Accepted: 'good', Open: 'good', Active: 'good', Passed: 'good', Completed: 'good', Submitted: 'info', Reviewed: 'good', 'Changes asked': 'warn', Missing: 'bad', Received: 'good', 'Signed up': 'good', Confirmed: 'good',
+  Approved: 'good', Accepted: 'good', Open: 'good', Active: 'good', Passed: 'good', Completed: 'good', Submitted: 'info', 'Documents submitted': 'info', Reviewed: 'good', 'Changes asked': 'warn', Missing: 'bad', Received: 'good', 'Signed up': 'good', Confirmed: 'good',
   'Pending review': 'warn', 'More info needed': 'warn', 'Not eligible yet': 'warn', Draft: 'warn', 'To do': 'warn',
   'Pending approval': 'warn', 'Awaiting supervisor': 'warn', 'Awaiting agreement': 'warn', 'Documents due': 'warn', 'Self-arranged': 'warn',
   Rejected: 'bad', Suspended: 'bad', Failed: 'bad', Cancelled: 'bad',

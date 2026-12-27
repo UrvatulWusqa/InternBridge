@@ -26,7 +26,7 @@ const BEFORE_START = ['Pending approval', 'Awaiting supervisor', 'Awaiting agree
   template: `
     <app-page-header [heading]="'Placement: ' + (placement()?.student?.name ?? '')" backLink="/officer/placements" backText="Placements"
       [intro]="placement() ? placement()!.student.registrationNo + ' · ' + placement()!.student.program : ''">
-      @if (placement(); as p) { <app-status-badge [status]="p.status" /> }
+      @if (placement(); as p) { <app-status-badge [status]="p.shownStatus" /> }
     </app-page-header>
     <app-list-state [loading]="loading()" [error]="loadError()" (retry)="load()" />
     @if (placement(); as p) {

@@ -68,6 +68,27 @@ describe('forms and start', () => {
     assert.ok((await notices(i.officer)).includes('Student 1 submitted a form: Internship agreement'));
   });
 
+  test('the shown status follows the forms, for every role', async () => {
+    const i = await awaiting();
+    const shown = async (expected) => {
+      for (const token of [i.student, i.faculty, i.recruiter, i.officer]) {
+        const [view] = (await api.get('/api/internships').set(as(token)).expect(200)).body.data;
+        assert.deepEqual([view.shownStatus, view.status], [expected, expected === 'Active' ? 'Active' : 'Awaiting agreement']);
+      }
+    };
+    await shown('Awaiting agreement');
+    await sendFile(i, 'agreement').expect(200);
+    await shown('Documents submitted');
+    await reviewForm(i, 'agreement', { decision: 'Changes asked', comment: 'Sign it' });
+    await shown('Changes asked');
+    await approveForm(i, 'agreement');
+    await shown('Documents submitted'); // One approval is not enough.
+    await approveForm(i, 'registration');
+    await shown('Approved');
+    goTo(addDays(today(), 7));
+    await shown('Active');
+  });
+
   test('forms open once a supervisor is assigned', async () => {
     const officer = await h.officer();
     const { token: recruiter } = await h.approvedRecruiter(officer);

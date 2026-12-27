@@ -18,7 +18,7 @@ import { WorkPanels } from './work-panels';
   template: `
     <app-page-header [heading]="intern.value()?.student?.name ?? 'Intern'" [backLink]="isFaculty() ? '/faculty/interns' : '/recruiter/interns'"
       [backText]="isFaculty() ? 'My interns' : 'Interns'" [intro]="intern.value() ? intern.value()!.role + ' at ' + intern.value()!.companyName : ''">
-      @if (intern.value(); as i) { <app-status-badge [status]="i.status" /> }
+      @if (intern.value(); as i) { <app-status-badge [status]="i.shownStatus" /> }
     </app-page-header>
     <app-list-state [loading]="intern.loading()" [error]="intern.error()" (retry)="intern.load()" />
     @if (intern.value(); as i) {

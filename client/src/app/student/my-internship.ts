@@ -15,7 +15,7 @@ import { internshipText } from './internship-text';
   imports: [RouterLink, DayPipe, FormList, ListState, PageHeader, Panel, Progress, StatusBadge],
   template: `
     <app-page-header heading="My internship" [intro]="internship() ? internship()!.role + ' at ' + internship()!.companyName : ''">
-      @if (internship(); as i) { <app-status-badge [status]="i.status" /> }
+      @if (internship(); as i) { <app-status-badge [status]="i.shownStatus" /> }
     </app-page-header>
     <app-list-state [loading]="list.loading()" [error]="list.error()" (retry)="list.load()" />
     @if (internship(); as i) {
@@ -59,7 +59,7 @@ export class MyInternship implements OnInit {
   /** The newest one. Older ones were rejected, cancelled or finished. */
   protected readonly internship = computed(() => this.list.value()?.[0]);
   protected readonly ended = computed(() => ['Rejected', 'Cancelled'].includes(this.internship()?.status ?? ''));
-  protected readonly text = computed(() => internshipText[this.internship()!.status]);
+  protected readonly text = computed(() => internshipText(this.internship()!));
 
   ngOnInit(): void { this.list.load(); }
 }

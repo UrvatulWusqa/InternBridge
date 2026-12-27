@@ -114,7 +114,8 @@ export interface Application {
 export interface Supervisor { match?: boolean; id: string; name: string; designation?: string; expertise: string[]; maxInterns: number; interns: number }
 
 export interface Internship extends Offer {
-  id: string; status: InternshipStatus; source: 'Platform' | 'Self-arranged'; role: string; description?: string; companyName: string;
+  /** `shownStatus` also says how far the forms from before the start are, such as "Documents submitted". */
+  id: string; status: InternshipStatus; shownStatus: string; source: 'Platform' | 'Self-arranged'; role: string; description?: string; companyName: string;
   days: number; student: StudentDetails; facultySupervisor?: { id: string; name: string; designation?: string; email: string };
   forms?: Partial<Record<FormKey, StartForm>>;
   documents: WorkDocument[]; logs: WeeklyLog[]; evaluations: Partial<Record<EvaluationType, Evaluation>>;

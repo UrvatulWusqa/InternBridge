@@ -39,7 +39,7 @@ import { StatusBadge } from '../shared/status-badge';
                 <th scope="row"><a [routerLink]="i.id">{{ i.student.name }}</a><div class="sub">{{ i.student.registrationNo }}</div></th>
                 <td data-label="Company">{{ i.companyName }}</td>
                 <td data-label="Faculty supervisor">{{ i.facultySupervisor?.name ?? 'Not assigned' }}</td>
-                <td data-label="Status"><app-status-badge [status]="i.status" /></td>
+                <td data-label="Status"><app-status-badge [status]="i.shownStatus" /></td>
               </tr>
             }
           </tbody>

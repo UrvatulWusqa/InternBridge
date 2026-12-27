@@ -25,7 +25,7 @@ import { logsDone } from '../shared/work';
               <tr>
                 <th scope="row"><a [routerLink]="i.id">{{ i.student.name }}</a><div class="sub">{{ i.role }}</div></th>
                 <td data-label="Dates">{{ i.startDate | day: 'd MMM' }} to {{ i.endDate | day }}</td>
-                <td data-label="Status"><app-status-badge [status]="i.status" /></td>
+                <td data-label="Status"><app-status-badge [status]="i.shownStatus" /></td>
                 <td data-label="Logs" class="number">{{ logsDone(i) }} of {{ i.logs.length }}</td>
                 <td data-label="Evaluation">
                   @if (i.evaluations.company; as e) {

@@ -96,7 +96,7 @@ export class StudentDashboard implements OnInit {
     return internship ? `${internship.role} at ${internship.companyName}` : this.auth.user()?.registrationNo ?? '';
   });
   protected readonly text = computed(() => {
-    const { title, text } = internshipText[this.internship()!.status];
+    const { title, text } = internshipText(this.internship()!);
     return `${title} ${text}`;
   });
 

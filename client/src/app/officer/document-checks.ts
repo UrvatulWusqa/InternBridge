@@ -74,7 +74,7 @@ export const lateWork = (internships: Internship[]) => internships
               <tr>
                 <th scope="row"><div>{{ i.student.name }}</div><div class="sub">{{ i.student.registrationNo }}</div></th>
                 <td data-label="Submitted">{{ submittedText(i) }}</td>
-                <td data-label="Status"><app-status-badge [status]="i.status" /></td>
+                <td data-label="Status"><app-status-badge [status]="i.shownStatus" /></td>
                 <td><div class="row" style="gap: 0 16px">
                   <a class="link" [routerLink]="['/officer/placements', i.id]" [attr.aria-label]="'View the documents of ' + i.student.name">View documents</a>
                   @if (['Under evaluation', 'Passed', 'Failed'].includes(i.status)) { <a class="link" [routerLink]="['/officer/marks', i.id]" [attr.aria-label]="'Open the marks of ' + i.student.name">Open marks</a> }

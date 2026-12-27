@@ -114,8 +114,10 @@ async function toViews(user, internships, { full = false } = {}) {
     const { __v, _id, company, host, forms, result, remindedOn, ...fields } = i.toObject();
     const student = students.get(String(i.student));
     const found = companyById.get(String(company));
+    const shown = user.role === 'recruiter' ? hideResult(fields) : fields;
     return {
-      ...(user.role === 'recruiter' ? hideResult(fields) : fields),
+      ...shown,
+      shownStatus: shownStatus({ status: shown.status, forms }),
       ...works.get(String(_id)),
       evaluations: evaluations.get(String(_id)),
       // The totals show the marks of the others, so only the officer and the student get them.
@@ -140,6 +142,18 @@ async function toViews(user, internships, { full = false } = {}) {
 function hideResult(fields) {
   const hide = (status) => (['Passed', 'Failed'].includes(status) ? 'Completed' : status);
   return { ...fields, status: hide(fields.status), statusHistory: fields.statusHistory.map((s) => ({ ...s, to: hide(s.to) })) };
+}
+
+/**
+ * What people see as the status. Between the supervisor and the start it follows the two forms. The stored status
+ * stays "Awaiting agreement" until the start date, so these words need no extra status changes.
+ */
+function shownStatus({ status, forms }) {
+  if (status !== 'Awaiting agreement') return status;
+  const submitted = formKeys.map((key) => forms?.[key]).filter((form) => form?.file);
+  if (isReady({ forms })) return 'Approved';
+  if (submitted.some((form) => form.review?.decision === 'Changes asked')) return 'Changes asked';
+  return submitted.length ? 'Documents submitted' : status;
 }
 
 /** What the officer has to see as correct before approving. */

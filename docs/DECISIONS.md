@@ -141,6 +141,7 @@ Answers given after the development guide was written. Where this file and the g
   - Both uploads open once the faculty supervisor is assigned, because the agreement needs that person's signature.
   - The officer sees a form only after the student has submitted it. The officer then reads it in the page, and approves it or asks for changes with a comment.
   - The internship starts on its start date, once both forms are approved. If the last approval comes later, it starts at once with its original dates.
+  - The placement shows "Documents submitted" once a form is in, "Changes asked" if one was sent back, and "Approved" once both are approved. These words come from the forms. The stored status stays "Awaiting agreement" until the start date.
   - A form can be replaced until it is approved. If the supervisor is replaced before the start, the student uploads the agreement again.
   - There is no separate consent form, because the university gave no template for one. The student's signature on the agreement is the consent.
   - For a summer internship, the student writes "not enrolled in other courses" on the agreement, and the officer checks it. This replaces the tick box.
