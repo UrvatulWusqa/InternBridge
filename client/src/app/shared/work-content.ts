@@ -4,12 +4,13 @@ import { ApiError } from '../core/api.service';
 import { FileService } from '../core/file.service';
 import { Review, WeeklyLog, WorkDocument } from '../core/models';
 import { DayPipe } from './day';
+import { PdfPreview } from './pdf-preview';
 import { isLog, textLabels, titleOf } from './work';
 
 /** Shows what the student wrote in a log or document, and what the supervisors answered. */
 @Component({
   selector: 'app-work-content',
-  imports: [DatePipe, DayPipe],
+  imports: [DatePipe, DayPipe, PdfPreview],
   template: `
     <div class="stack">
       @if (item().submittedAt) {
@@ -20,7 +21,10 @@ import { isLog, textLabels, titleOf } from './work';
         @if (!l.file) { <p class="text">{{ l.tasks }}</p> }
       }
       @for (part of parts(); track part.label) { <div><strong>{{ part.label }}</strong><p class="text">{{ part.text }}</p></div> }
-      @if (item().file; as file) { <div class="row"><button class="link" type="button" (click)="open(file)">Open PDF</button></div> }
+      @if (item().file; as file) {
+        <app-pdf-preview [file]="file" [name]="title()" />
+        <div class="row"><button class="link" type="button" (click)="open(file)">Open PDF in a new tab</button></div>
+      }
       @if (error()) { <div class="notice bad" role="alert">{{ error() }}</div> }
       @for (r of reviews(); track r.who) {
         <div class="notice" [class.good]="r.review.decision === 'Approved'" [class.warn]="r.review.decision !== 'Approved'">
@@ -34,6 +38,7 @@ import { isLog, textLabels, titleOf } from './work';
 export class WorkContent {
   private readonly files = inject(FileService);
   readonly item = input.required<WeeklyLog | WorkDocument>();
+  protected readonly title = computed(() => titleOf(this.item()));
   protected readonly error = signal('');
   protected readonly log = computed(() => { const item = this.item(); return isLog(item) ? item : null; });
   protected readonly document = computed(() => { const item = this.item(); return isLog(item) ? null : item; });

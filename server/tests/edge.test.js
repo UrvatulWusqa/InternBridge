@@ -117,3 +117,9 @@ test('an offer cannot be accepted after its start date', async () => {
   h.resetClock();
   assert.equal(res.body.error.code, 'OFFER_EXPIRED');
 });
+
+test('only the site itself and PDFs from memory can be shown in a frame', async () => {
+  const { headers } = await api.get('/api/health');
+  assert.match(headers['content-security-policy'], /frame-src 'self' blob:(;|$)/);
+  assert.match(headers['content-security-policy'], /object-src 'none'/);
+});

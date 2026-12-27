@@ -15,7 +15,8 @@ function createApp() {
   const app = express();
   if (env.isProduction) app.set('trust proxy', PROXY_HOPS);
 
-  app.use(helmet());
+  // The page shows uploaded PDFs in a frame, from memory ("blob:"). No other site can be framed.
+  app.use(helmet({ contentSecurityPolicy: { directives: { frameSrc: ["'self'", 'blob:'] } } }));
   app.use('/api', cors({ origin: env.appUrl }));
   app.use(express.json({ limit: '200kb' }));
 

@@ -141,3 +141,4 @@ Answers given after the development guide was written. Where this file and the g
 - **Who opens an uploaded file:** the student, their faculty supervisor and the officer. The company opens only the proposal and the logs of its own interns.
 - **Template files** are uploaded by the officer and stored in the database, not in Git. Only .docx is accepted. Everyone who is signed in can download them.
 - **Earlier online text** is never deleted. It is shown until a PDF takes its place, and stays in the database after that.
+- **PDF preview:** uploaded work is shown inside the page, with a link to open it in a new tab. On the Marks page the preview is below the marks, and starts with the final report. The company sees the proposal and the logs beside its evaluation form. The security headers allow frames only from the site itself and from memory.

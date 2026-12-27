@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject, input, signal } from '@angular/cor
 import { RouterLink } from '@angular/router';
 import { ApiError } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
+import { WeeklyLog, WorkDocument } from '../core/models';
 import { PlacementService } from '../core/placement.service';
 import { ConfirmService } from './confirm-dialog';
 import { DayPipe, today } from './day';
@@ -11,8 +12,9 @@ import { Loader } from './loader';
 import { PageHeader } from './page-header';
 import { Panel } from './panel';
 import { StatusBadge } from './status-badge';
-import { checkBadge, logsDone, submitted } from './work';
-import { WorkViewer } from './work-dialog';
+import { checkBadge, logsDone, submitted, titleOf } from './work';
+import { WorkContent } from './work-content';
+import { WorkList } from './work-list';
 
 const ROWS = {
   faculty: [{ key: 'finalReport', label: 'Final report', max: 20 }, { key: 'logsAndProgress', label: 'Weekly logs and progress reports', max: 20 }],
@@ -21,7 +23,7 @@ const ROWS = {
 
 /** The faculty supervisor's 40 marks or the officer's 20 marks, beside the submitted work. */
 @Component({
-  imports: [RouterLink, DayPipe, Field, InputDirective, ListState, PageHeader, Panel, StatusBadge],
+  imports: [RouterLink, DayPipe, Field, InputDirective, ListState, PageHeader, Panel, StatusBadge, WorkContent, WorkList],
   template: `
     <app-page-header [heading]="'Marks: ' + (intern.value()?.student?.name ?? '')" [backLink]="isOfficer() ? '/officer/marks' : '/faculty/marks'" backText="Marks"
       [intro]="intern.value() ? intern.value()!.role + ' at ' + intern.value()!.companyName : ''">
@@ -31,6 +33,7 @@ const ROWS = {
     @if (intern.value(); as i) {
       @if (message()) { <div class="notice good" role="status">{{ message() }}</div> }
       <div class="with-side" style="--side: 320px">
+        <div class="stack-wide">
         <app-panel [heading]="isOfficer() ? 'Office marks' : 'Your 40 marks'">
           <div class="stack" style="gap: 18px">
             @for (row of rows(); track row.key) {
@@ -61,6 +64,10 @@ const ROWS = {
             }
           </div>
         </app-panel>
+        @if (shown(); as item) {
+          <app-panel id="preview" [heading]="'Preview: ' + titleOf(item)"><app-work-content [item]="item" /></app-panel>
+        }
+        </div>
         <div class="stack-wide">
           @if (i.result; as r) {
             <app-panel heading="Result"><div class="row between"><span class="count">{{ r.total }} / 100</span><app-status-badge [status]="i.status" /></div></app-panel>
@@ -82,16 +89,7 @@ const ROWS = {
             </app-panel>
           }
           <app-panel heading="Submitted work">
-            <div class="checks">
-              @for (d of i.documents; track d.title) {
-                <div>@if (submitted(d)) { <button class="link" type="button" (click)="viewer.open(d)">{{ d.title }}</button> } @else { {{ d.title }} }
-                  <app-status-badge [status]="checkBadge(d).text" [tone]="checkBadge(d).tone" /></div>
-              }
-              @for (l of i.logs; track l.week) {
-                <div>@if (submitted(l)) { <button class="link" type="button" (click)="viewer.open(l)">Week {{ l.week }} log</button> } @else { Week {{ l.week }} log }
-                  <app-status-badge [status]="checkBadge(l).text" [tone]="checkBadge(l).tone" /></div>
-              }
-            </div>
+            <app-work-list [internship]="i" [current]="shown() ? titleOf(shown()!) : ''" (opened)="show($event)" />
             <a class="link" [routerLink]="[isOfficer() ? '/officer/placements' : '/faculty/interns', i.id]">View internship details</a>
           </app-panel>
         </div>
@@ -104,11 +102,10 @@ export class MarksForm implements OnInit {
   private readonly placements = inject(PlacementService);
   private readonly confirm = inject(ConfirmService);
   private readonly user = inject(AuthService).user;
-  protected readonly viewer = inject(WorkViewer);
   readonly id = input.required<string>();
   protected readonly today = today();
   protected readonly submitted = submitted;
-  protected readonly checkBadge = checkBadge;
+  protected readonly titleOf = titleOf;
   protected readonly intern = new Loader(() => this.placements.internship(this.id()));
   protected readonly isOfficer = computed(() => this.user()?.role === 'officer');
   protected readonly rows = computed(() => ROWS[this.isOfficer() ? 'office' : 'faculty']);
@@ -129,7 +126,20 @@ export class MarksForm implements OnInit {
     return { label: type === 'company' ? 'Company' : 'Faculty supervisor', done: !!e?.submitted, text: e?.submitted ? `${e.total} / ${e.max}` : 'Waiting' };
   }));
 
+  private readonly chosen = signal<string | null>(null);
+  /** The work in the preview: what was clicked, or else the final report, or else the first thing that was submitted. */
+  protected readonly shown = computed(() => {
+    const i = this.intern.value();
+    const work = [...(i?.documents ?? []), ...(i?.logs ?? [])].filter(submitted);
+    return work.find((item) => titleOf(item) === this.chosen()) ?? work.find((item) => 'type' in item && item.type === 'finalReport') ?? work[0];
+  });
+
   ngOnInit(): void { this.intern.load(); }
+
+  protected show(item: WeeklyLog | WorkDocument): void {
+    this.chosen.set(titleOf(item));
+    document.getElementById('preview')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   protected enter(key: string, value: string): void {
     this.changed.update((scores) => ({ ...scores, [key]: value === '' ? null : Number(value) }));
