@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ApiError } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { PlacementService } from '../core/placement.service';
@@ -10,7 +11,7 @@ import { Loader } from './loader';
 import { PageHeader } from './page-header';
 import { Panel } from './panel';
 import { StatusBadge } from './status-badge';
-import { logsDone, submitted, workBadge } from './work';
+import { checkBadge, logsDone, submitted } from './work';
 import { WorkViewer } from './work-dialog';
 
 const ROWS = {
@@ -20,7 +21,7 @@ const ROWS = {
 
 /** The faculty supervisor's 40 marks or the officer's 20 marks, beside the submitted work. */
 @Component({
-  imports: [DayPipe, Field, InputDirective, ListState, PageHeader, Panel, StatusBadge],
+  imports: [RouterLink, DayPipe, Field, InputDirective, ListState, PageHeader, Panel, StatusBadge],
   template: `
     <app-page-header [heading]="'Marks: ' + (intern.value()?.student?.name ?? '')" [backLink]="isOfficer() ? '/officer/marks' : '/faculty/marks'" backText="Marks"
       [intro]="intern.value() ? intern.value()!.role + ' at ' + intern.value()!.companyName : ''">
@@ -84,13 +85,14 @@ const ROWS = {
             <div class="checks">
               @for (d of i.documents; track d.title) {
                 <div>@if (submitted(d)) { <button class="link" type="button" (click)="viewer.open(d)">{{ d.title }}</button> } @else { {{ d.title }} }
-                  <app-status-badge [status]="late(d) || (submitted(d) ? 'On time' : 'Missing')" [tone]="late(d) ? 'warn' : submitted(d) ? 'good' : 'bad'" /></div>
+                  <app-status-badge [status]="checkBadge(d).text" [tone]="checkBadge(d).tone" /></div>
               }
               @for (l of i.logs; track l.week) {
                 <div>@if (submitted(l)) { <button class="link" type="button" (click)="viewer.open(l)">Week {{ l.week }} log</button> } @else { Week {{ l.week }} log }
-                  <app-status-badge [status]="late(l) || (submitted(l) ? 'On time' : 'Missing')" [tone]="late(l) ? 'warn' : submitted(l) ? 'good' : 'bad'" /></div>
+                  <app-status-badge [status]="checkBadge(l).text" [tone]="checkBadge(l).tone" /></div>
               }
             </div>
+            <a class="link" [routerLink]="[isOfficer() ? '/officer/placements' : '/faculty/interns', i.id]">View internship details</a>
           </app-panel>
         </div>
       </div>
@@ -106,6 +108,7 @@ export class MarksForm implements OnInit {
   readonly id = input.required<string>();
   protected readonly today = today();
   protected readonly submitted = submitted;
+  protected readonly checkBadge = checkBadge;
   protected readonly intern = new Loader(() => this.placements.internship(this.id()));
   protected readonly isOfficer = computed(() => this.user()?.role === 'officer');
   protected readonly rows = computed(() => ROWS[this.isOfficer() ? 'office' : 'faculty']);
@@ -134,10 +137,6 @@ export class MarksForm implements OnInit {
     this.errors.update((errors) => ({ ...errors, [`scores.${key}`]: '' }));
   }
 
-  protected late(item: Parameters<typeof workBadge>[0]): string {
-    return item.late ? (item.counts === undefined ? 'Late' : item.counts ? 'Late, counts' : 'Late, does not count') : '';
-  }
-
   /** What was submitted for one line of the form. */
   protected about(key: string): string {
     const i = this.intern.value()!;
@@ -146,7 +145,7 @@ export class MarksForm implements OnInit {
     if (key === 'weeklyLogs') return logs;
     if (key === 'logsAndProgress') return `${logs}, ${reports.filter(submitted).length} of ${reports.length} reports`;
     const document = i.documents.find((d) => d.type === key)!;
-    return submitted(document) ? this.late(document) || 'Submitted on time' : 'Not submitted, so the mark must be 0';
+    return submitted(document) ? (document.late ? checkBadge(document).text : 'Submitted on time') : 'Not submitted, so the mark must be 0';
   }
 
   protected submit(): void {

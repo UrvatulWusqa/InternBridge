@@ -9,6 +9,7 @@ import { PageHeader } from './page-header';
 import { Panel } from './panel';
 import { Progress } from './progress';
 import { StatusBadge } from './status-badge';
+import { hasWork } from './work';
 import { WorkPanels } from './work-panels';
 
 /** One intern, for the faculty supervisor and the company. The API decides what each of them receives. */
@@ -48,7 +49,7 @@ export class InternDetails implements OnInit {
   protected readonly intern = new Loader(() => this.placements.internship(this.id()));
   protected readonly isFaculty = computed(() => this.user()?.role === 'faculty');
   protected readonly started = computed(() =>
-    ['Active', 'Documents due', 'Under evaluation', 'Passed', 'Failed', 'Completed'].includes(this.intern.value()?.status ?? ''));
+    !!this.intern.value() && hasWork(this.intern.value()!));
 
   ngOnInit(): void { this.intern.load(); }
 }

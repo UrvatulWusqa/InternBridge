@@ -50,6 +50,26 @@ export function workBadge(item: WorkItem): { text: string; tone: Tone } {
   }
 }
 
+/** For example "7 of 9, 1 late". */
+export function submittedText({ logs, documents }: Internship): string {
+  const items = [...documents, ...logs];
+  const late = items.filter((item) => item.late).length;
+  return `${items.filter(submitted).length} of ${items.length}${late ? `, ${late} late` : ''}`;
+}
+
+/** Whether a log or document came in on time, late or not at all. */
+export function checkBadge(item: WorkItem): { text: string; tone: Tone } {
+  if (!submitted(item)) return { text: 'Missing', tone: 'bad' };
+  if (!item.late) return { text: 'On time', tone: 'good' };
+  return { text: item.counts === undefined ? 'Late' : item.counts ? 'Late, counts' : 'Late, does not count', tone: 'warn' };
+}
+
+/** Logs and documents exist from the start of an internship. They stay readable after it was cancelled. */
+export function hasWork(internship: Internship): boolean {
+  if (['Active', 'Documents due', 'Under evaluation', 'Passed', 'Failed', 'Completed'].includes(internship.status)) return true;
+  return internship.status === 'Cancelled' && [...internship.logs, ...internship.documents].some(submitted);
+}
+
 /** Colour for a match score. */
 export const matchTone = (score: number): Tone => (score >= 75 ? 'good' : score >= 40 ? 'warn' : 'neutral');
 

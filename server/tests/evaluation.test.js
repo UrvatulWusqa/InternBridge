@@ -126,3 +126,33 @@ describe('marks', () => {
     await api.post(`${i.url}/reminder`).set(as(i.officer)).expect(409);
   });
 });
+
+test('starting the evaluation keeps every document and log, and both markers can open them', async () => {
+  const i = await h.running();
+  await api.post(`${i.url}/logs`).set(as(i.student)).send({ week: 1, tasks: 'First week', hours: 40 }).expect(201);
+  goTo(addDays(i.end, 10)); // The report comes late, and the reflective summary never comes.
+  await api.post(`${i.url}/final-report`).set(as(i.student)).attach('file', h.PDF, 'r.pdf').expect(200);
+  const submitted = ({ documents, logs }) => [...documents, ...logs].filter((item) => item.submittedAt);
+  const before = submitted(await get(i.officer, i));
+  assert.equal(before.length, 2);
+  const db = require('mongoose').connection.db;
+  const stored = () => Promise.all(['documents', 'weeklylogs', 'files.files'].map((name) => db.collection(name).countDocuments()));
+  const counts = await stored();
+
+  await api.patch(`${i.url}/status`).set(as(i.officer)).send({ status: 'Under evaluation' }).expect(200);
+  assert.deepEqual(await stored(), counts);
+  for (const token of [i.officer, i.faculty]) {
+    const after = await get(token, i);
+    assert.equal(after.status, 'Under evaluation');
+    assert.deepEqual(submitted(after), before);
+    assert.equal(after.logs[0].tasks, 'First week');
+    const report = after.documents.find((d) => d.type === 'finalReport');
+    assert.equal(report.late, true);
+    await api.get(`/api/files/${report.file}`).set(as(token)).expect(200);
+  }
+  const { file } = before.find((d) => d.type === 'finalReport');
+  const stranger = await h.faculty(i.officer, 'stranger@uni.example');
+  await api.get(i.url).set(as(stranger)).expect(404);
+  await api.get(`/api/files/${file}`).set(as(stranger)).expect(404);
+  await api.get(`/api/files/${file}`).set(as(i.recruiter)).expect(404);
+});

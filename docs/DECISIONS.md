@@ -124,3 +124,4 @@ Answers given after the development guide was written. Where this file and the g
 - **A password reset** also confirms the email, because the link reached the inbox. This replaces the earlier rule for unconfirmed accounts.
 - **Student addresses** cannot be used for a company, a site supervisor, a host contact or a faculty invitation.
 - **Offers** cannot be accepted after their start date.
+- **Documents stay visible:** starting the evaluation moves an internship to Marks and never deletes work. "Document checks" also lists all started internships, so a student does not leave that page. The confirmation shows what is submitted, late or missing. The officer and the faculty supervisor can open every submitted document and log in Marks and in the internship details, also after the result or a cancellation. Drafts stay private to the student, so they count as missing.

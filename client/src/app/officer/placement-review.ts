@@ -15,6 +15,7 @@ import { PageHeader } from '../shared/page-header';
 import { Panel } from '../shared/panel';
 import { ReviewHistory } from '../shared/review-history';
 import { StatusBadge } from '../shared/status-badge';
+import { hasWork } from '../shared/work';
 import { WorkPanels } from '../shared/work-panels';
 
 const BEFORE_START = ['Pending approval', 'Awaiting supervisor', 'Awaiting agreement'];
@@ -66,7 +67,7 @@ const BEFORE_START = ['Pending approval', 'Awaiting supervisor', 'Awaiting agree
             </app-panel>
           }
           @if (p.status === 'Awaiting agreement') { <app-agreement [internship]="p" [stacked]="true" (accepted)="placement.set($event)" /> }
-          @if (!beforeStart() && !['Rejected', 'Cancelled'].includes(p.status)) { <app-work-panels [internship]="p" /> }
+          @if (hasWork(p)) { <app-work-panels [internship]="p" /> }
           @if (canAssign()) {
             <app-panel heading="Faculty supervisor">
               <div class="stack">
@@ -132,6 +133,7 @@ export class PlacementReview implements OnInit {
   private readonly confirm = inject(ConfirmService);
   readonly id = input.required<string>();
   protected readonly length = lengthText;
+  protected readonly hasWork = hasWork;
   protected readonly placement = signal<Internship | null>(null);
   protected readonly supervisors = new Loader(() => this.placements.supervisors(this.id()));
   protected readonly supervisor = signal('');
