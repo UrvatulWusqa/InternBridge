@@ -13,11 +13,8 @@ const { badRequest, conflict, forbidden, notFound } = require('./errors');
 const SUBMITTING = ['Active', 'Documents due'];
 const now = () => new Date(clock.now());
 
-/** An approved log is final, unless the other supervisor asked for changes. */
-const isLogLocked = ({ siteReview, facultyReview }) => {
-  const decisions = [siteReview?.decision, facultyReview?.decision];
-  return decisions.includes('Approved') && !decisions.includes('Changes asked');
-};
+/** An approved log is final. */
+const isLogLocked = ({ facultyReview }) => facultyReview?.decision === 'Approved';
 const shownReview = (review) => (review ? { decision: review.decision, comment: review.comment, at: review.at } : undefined);
 /** The uploaded forms, without the id of the officer. */
 const shownForms = (forms = {}) => Object.fromEntries(Object.entries(forms).filter(([, form]) => form?.file)
@@ -58,11 +55,10 @@ async function workOf(user, internships, full) {
         locked: documentLocked,
         details: (found) => ({ file: found.file, review: shownReview(found.review), ...(full && { content: found.content }) })
       })),
-      logs: plan.logs.map((l) => toItem(user, internship, l, logBy.get(`${internship._id}/${l.week}`), {
+      // The weekly logs are between the student, the faculty supervisor and the office.
+      logs: user.role === 'recruiter' ? [] : plan.logs.map((l) => toItem(user, internship, l, logBy.get(`${internship._id}/${l.week}`), {
         locked: isLogLocked,
-        details: (found) => ({
-          file: found.file, siteReview: shownReview(found.siteReview), facultyReview: shownReview(found.facultyReview)
-        })
+        details: (found) => ({ file: found.file, facultyReview: shownReview(found.facultyReview) })
       }))
     }];
   }));
@@ -158,20 +154,10 @@ function createLog(internship, week, upload) {
 
 function updateLog(internship, log, upload) {
   requireOpen(internship, schedule(internship).logs.find((l) => l.week === log.week));
-  const asked = 'Changes asked';
   return withFile(internship, upload, 'work', async (file) => {
     const old = await WeeklyLog.findOneAndUpdate(
-      {
-        _id: log._id,
-        $or: [
-          { 'siteReview.decision': asked }, { 'facultyReview.decision': asked },
-          { 'siteReview.decision': { $ne: 'Approved' }, 'facultyReview.decision': { $ne: 'Approved' } }
-        ]
-      },
-      {
-        $set: { file },
-        $unset: { siteReview: 1, facultyReview: 1 } // The log changed, so both read it again.
-      });
+      { _id: log._id, 'facultyReview.decision': { $ne: 'Approved' } },
+      { $set: { file }, $unset: { facultyReview: 1 } }); // The log changed, so faculty read it again.
     if (!old) throw locked();
     return old;
   });
@@ -187,7 +173,7 @@ async function findRecord(kind, id) {
 }
 
 async function review(user, internship, kind, record, { decision, comment }) {
-  if (kind === 'documents' && reviewer[record.type] !== user.role) throw forbidden('This document is not yours to review');
+  if ((kind === 'logs' ? 'faculty' : reviewer[record.type]) !== user.role) throw forbidden('This is not yours to review');
   if (record.status === 'Draft') throw notFound('Not found'); // Nobody should learn about a draft.
   if (decision === 'Changes asked') {
     if (!comment) throw badRequest('INVALID_INPUT', 'Say what should change', { comment: 'Tell the student what to change' });
@@ -195,7 +181,7 @@ async function review(user, internship, kind, record, { decision, comment }) {
       throw conflict('NOT_OPEN', 'The evaluation has started, so the student can no longer change this');
     }
   }
-  const field = kind === 'documents' ? 'review' : user.role === 'faculty' ? 'facultyReview' : 'siteReview';
+  const field = kind === 'documents' ? 'review' : 'facultyReview';
   const set = { [field]: { by: user._id, decision, comment, at: now() } };
   if (kind === 'documents') set.status = decision === 'Approved' ? 'Reviewed' : 'Changes asked';
   // Matching updatedAt refuses the review when the student changes the text at the same moment.

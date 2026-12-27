@@ -44,25 +44,26 @@ describe('weekly logs', () => {
     // The new file replaces the old one.
     await api.get(`/api/files/${first.file}`).set(as(i.student)).expect(404);
     await api.get(`/api/files/${changed.file}`).set(as(i.student)).expect(200);
-    // Everyone who opens the internship sees the mark "late".
-    for (const token of [i.student, i.recruiter, i.faculty, i.officer]) {
+    // The student and the people who mark see the mark "late".
+    for (const token of [i.student, i.faculty, i.officer]) {
       const { logs } = (await api.get(i.url).set(as(token)).expect(200)).body.data;
       assert.deepEqual(logs.slice(0, 2).map((log) => log.late), [false, true]);
     }
   });
 
-  test('both supervisors review separately, and changes start the review again', async () => {
+  test('only faculty review a log, and a changed log is reviewed again', async () => {
     const i = await h.running();
     const { id } = (await sendLog(i, 1).expect(201)).body.data.logs[0];
-    await review(i.recruiter, 'logs', id, 'Approved').expect(200);
-    await review(i.recruiter, 'logs', id, 'Approved').expect(409);
+    await review(i.recruiter, 'logs', id, 'Approved').expect(403);
     const put = () => changeLog(i.student, id);
-    assert.equal((await put().expect(409)).body.error.code, 'LOCKED');
     await review(i.faculty, 'logs', id, 'Changes asked').expect(400);
     await review(i.faculty, 'logs', id, 'Changes asked', 'Add detail').expect(200);
     assert.equal(h.outbox.at(-1).to, 'fa23-bcs-001@isbstudent.comsats.edu.pk');
     const log = (await put().expect(200)).body.data.logs[0];
-    assert.deepEqual([log.siteReview, log.facultyReview], [undefined, undefined]);
+    assert.equal(log.facultyReview, undefined);
+    await review(i.faculty, 'logs', id, 'Approved').expect(200);
+    await review(i.faculty, 'logs', id, 'Approved').expect(409);
+    assert.equal((await put().expect(409)).body.error.code, 'LOCKED');
   });
 });
 
@@ -95,14 +96,18 @@ describe('documents', () => {
     assert.equal(doc(await get(i.faculty, i), 'progress').status, 'Not submitted');
   });
 
-  test('the company sees the proposal, but not the reports', async () => {
+  test('the company sees the proposal, but not the reports or the logs', async () => {
     const i = await h.running();
     await sendProgress(i).expect(200);
     assert.deepEqual((await get(i.recruiter, i)).documents.map((d) => d.type), ['proposal']);
-    const own = [doc((await sendFile(i, 'proposal').expect(200)).body.data, 'proposal'), (await sendLog(i, 1).expect(201)).body.data.logs[0]];
+    const proposal = doc((await sendFile(i, 'proposal').expect(200)).body.data, 'proposal');
+    const log = (await sendLog(i, 1).expect(201)).body.data.logs[0];
+    assert.deepEqual((await get(i.recruiter, i)).logs, []);
+    assert.deepEqual((await api.get('/api/internships').set(as(i.recruiter)).expect(200)).body.data[0].logs, []);
     const { token: other } = await h.approvedRecruiter(i.officer, { email: 'hr@other.example', registrationNo: '7654321', companyName: 'Other' });
-    for (const { file } of own) {
-      for (const token of [i.recruiter, i.faculty, i.officer]) await api.get(`/api/files/${file}`).set(as(token)).expect(200);
+    for (const { file } of [proposal, log]) {
+      await api.get(`/api/files/${file}`).set(as(i.recruiter)).expect(file === log.file ? 404 : 200);
+      for (const token of [i.faculty, i.officer]) await api.get(`/api/files/${file}`).set(as(token)).expect(200);
       for (const token of [other, await h.faculty(i.officer, `f${file}@uni.example`)]) await api.get(`/api/files/${file}`).set(as(token)).expect(404);
     }
   });
@@ -114,7 +119,7 @@ describe('documents', () => {
     const { token: otherCompany } = await h.approvedRecruiter(i.officer, { email: 'hr@other.example', registrationNo: '7654321', companyName: 'Other' });
     for (const token of [otherFaculty, otherCompany]) {
       await api.get(i.url).set(as(token)).expect(404);
-      await review(token, 'logs', log.id, 'Approved').expect(404);
+      await review(token, 'logs', log.id, 'Approved').expect(token === otherCompany ? 403 : 404);
     }
     const otherStudent = await h.readyStudent(2);
     await sendFile(i, 'proposal', otherStudent).expect(404);

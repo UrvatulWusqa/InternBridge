@@ -8,7 +8,6 @@ const weeklyLogSchema = new Schema(
     file: { type: Schema.Types.ObjectId, required: true },
     status: { type: String, enum: ['Submitted'], required: true },
     submittedAt: Date, // The first submission decides whether the log is late.
-    siteReview: review,
     facultyReview: review
   },
   { timestamps: true }

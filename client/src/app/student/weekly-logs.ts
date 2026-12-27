@@ -25,7 +25,7 @@ import { UploadForm } from './upload-form';
           <app-panel [heading]="'Week ' + l.week + ': ' + (l.start | day: 'd MMMM') + ' to ' + (l.end | day: 'd MMMM')">
             <app-status-badge panelAction [status]="(l.overdue ? 'Was due ' : 'Due ') + (l.due | day: 'd MMMM')" [tone]="l.overdue ? 'bad' : 'warn'" />
             <div class="stack">
-              @for (r of requests(); track r.who) { <div class="notice warn"><strong>{{ r.who }} asked for changes.</strong><div class="text">{{ r.comment }}</div></div> }
+              @if (l.facultyReview?.decision === 'Changes asked') { <div class="notice warn"><strong>Your faculty supervisor asked for changes.</strong><div class="text">{{ l.facultyReview!.comment }}</div></div> }
               <p>Use the same file every week: add the tasks and hours of week {{ l.week }}, then upload it again.</p>
               <app-upload-form templateKey="log" [button]="submitted(l) ? 'Submit again' : 'Submit log'" [send]="send" (sent)="sent($event)" />
             </div>
@@ -33,14 +33,13 @@ import { UploadForm } from './upload-form';
         } @else { <app-panel><p class="muted">There is no log to submit now.</p></app-panel> }
         <app-panel heading="All logs" [flush]="true">
           <table class="table">
-            <thead><tr><th style="width: 14%">Week</th><th style="width: 24%">Dates</th><th style="width: 19%">Site supervisor</th><th style="width: 19%">Faculty</th><th></th></tr></thead>
+            <thead><tr><th style="width: 18%">Week</th><th style="width: 30%">Dates</th><th style="width: 24%">Faculty review</th><th></th></tr></thead>
             <tbody>
               @for (l of opened(); track l.week) {
                 <tr>
                   <th scope="row">Week {{ l.week }}</th>
                   <td data-label="Dates">{{ l.start | day: 'd MMM' }} to {{ l.end | day: 'd MMM' }}@if (l.late) { <div class="sub">Submitted late</div> }</td>
-                  <td data-label="Site supervisor">@if (reviewBadge(l, 'siteReview'); as b) { <app-status-badge [status]="b.text" [tone]="b.tone" /> }</td>
-                  <td data-label="Faculty">@if (reviewBadge(l, 'facultyReview'); as b) { <app-status-badge [status]="b.text" [tone]="b.tone" /> }</td>
+                  <td data-label="Faculty review">@if (reviewBadge(l); as b) { <app-status-badge [status]="b.text" [tone]="b.tone" /> }</td>
                   <td><div class="actions">
                     @if (submitted(l)) { <button class="link" type="button" [attr.aria-label]="'View week ' + l.week" (click)="viewer.open(l)">View</button> }
                     @if (l.week === week()) { <span class="small">Open above</span> }
@@ -70,9 +69,6 @@ export class WeeklyLogs implements OnInit {
   protected readonly started = computed(() => hasStarted(this.internship()));
   protected readonly opened = computed(() => (this.internship()?.logs ?? []).filter((l) => l.opens <= today()).reverse());
   protected readonly log = computed(() => this.opened().find((l) => l.week === this.week()));
-  protected readonly requests = computed(() => [
-    { who: 'Your site supervisor', review: this.log()?.siteReview }, { who: 'Your faculty supervisor', review: this.log()?.facultyReview }
-  ].filter((r) => r.review?.decision === 'Changes asked').map((r) => ({ who: r.who, comment: r.review!.comment })));
   protected readonly send = (file: File) => {
     const { id, week } = this.log()!;
     return this.placements.uploadLog(this.internship()!.id, id, week, file);
@@ -92,7 +88,7 @@ export class WeeklyLogs implements OnInit {
   /** Opens the oldest log that the student still has to upload or change. */
   private show(internship: Internship | null): void {
     this.internship.set(internship);
-    const todo = internship?.logs.find((l) => l.editable && (!submitted(l) || [l.siteReview, l.facultyReview].some((r) => r?.decision === 'Changes asked')));
+    const todo = internship?.logs.find((l) => l.editable && (!submitted(l) || l.facultyReview?.decision === 'Changes asked'));
     this.week.set(todo?.week ?? 0);
   }
 

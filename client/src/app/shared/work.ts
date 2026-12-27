@@ -64,9 +64,9 @@ export function hasWork(internship: Internship): boolean {
 /** Colour for a match score. */
 export const matchTone = (score: number): Tone => (score >= 75 ? 'good' : score >= 40 ? 'warn' : 'neutral');
 
-/** What one supervisor said about a log. */
-export function reviewBadge(log: WeeklyLog, by: 'siteReview' | 'facultyReview'): { text: string; tone: Tone } | null {
-  if (log[by]) return { text: log[by]!.decision, tone: log[by]!.decision === 'Approved' ? 'good' : 'warn' };
+/** What the faculty supervisor said about a log. */
+export function reviewBadge(log: WeeklyLog): { text: string; tone: Tone } | null {
+  if (log.facultyReview) return { text: log.facultyReview.decision, tone: log.facultyReview.decision === 'Approved' ? 'good' : 'warn' };
   if (log.status === 'Submitted') return { text: 'Waiting', tone: 'info' };
   if (log.overdue) return { text: 'Missing', tone: 'bad' };
   return log.opens <= today() ? { text: `Due ${short(log.due)}`, tone: 'neutral' } : null;
@@ -74,12 +74,11 @@ export function reviewBadge(log: WeeklyLog, by: 'siteReview' | 'facultyReview'):
 
 export interface Waiting { id: string; title: string; internship: Internship; submittedAt: string }
 
-/** Logs and documents that wait for a supervisor, oldest first. */
+/** Logs and documents that wait for a supervisor, oldest first. The company receives no logs. */
 export function waitingFor(role: Role, internships: Internship[]): Waiting[] {
-  const review = role === 'faculty' ? 'facultyReview' : 'siteReview';
   const type = role === 'faculty' ? 'progress' : 'proposal';
   return internships.filter((i) => ['Active', 'Documents due', 'Under evaluation'].includes(i.status)).flatMap((internship) => [
-    ...internship.logs.filter((l) => l.status === 'Submitted' && !l[review]),
+    ...internship.logs.filter((l) => l.status === 'Submitted' && !l.facultyReview),
     ...internship.documents.filter((d) => d.type === type && d.status === 'Submitted')
   ].map((item) => ({ id: item.id!, title: titleOf(item), internship, submittedAt: item.submittedAt! })))
     .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));

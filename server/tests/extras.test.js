@@ -177,7 +177,7 @@ test('the officer hears about the work of companies and faculty, but not about w
   await h.sendFile(i, 'proposal').expect(200);
   await review(`/api/documents/${proposal}/review`, { decision: 'Approved' });
   const { logs } = await data(h.sendLog(i, 1), 201);
-  await review(`/api/logs/${logs[0].id}/review`, { decision: 'Approved' });
+  await api.post(`/api/logs/${logs[0].id}/review`).set(as(i.faculty)).send({ decision: 'Approved' }).expect(200);
 
   h.goTo(addDays(i.end, 1));
   const scores = Object.fromEntries(marking.company.map((c) => [c.key, 1]));

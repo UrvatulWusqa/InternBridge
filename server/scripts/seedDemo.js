@@ -153,7 +153,7 @@ async function createInternship({ officer, student, company, faculty, title, cat
   await WeeklyLog.create(await Promise.all(logs.map(async ({ tasks, reviewed }, i) => {
     const { week, end } = plan.logs[i];
     return { internship: internship._id, week, file: await upload(`week-${week}-log`, `Week ${week}. ${tasks}. 40 hours.`), status: 'Submitted', submittedAt: at(end),
-      ...(reviewed && { siteReview: approved(company.user._id, end), facultyReview: approved(faculty.user._id, end) }) };
+      ...(reviewed && { facultyReview: approved(faculty.user._id, end) }) };
   })));
   const text = Object.fromEntries(progressFields.map((field) => [field, 'Invented demo text.']));
   const save = async (type, number, reviewedBy) => {
@@ -186,7 +186,7 @@ async function seedDemo(password) {
   await near.save('progress', 2, sana.user._id);
   await near.save('finalReport', 1);
 
-  // In its third week, with one log waiting for both reviews.
+  // In its third week, with one log waiting for a review.
   await createInternship({ officer, student: zain, company: bluepeak, faculty: bilal, title: 'Software Testing Intern', category: 'Software testing',
     startDate: addDays(today(), -16), logs: [{ tasks: 'Wrote test cases for the login', reviewed: true }, { tasks: 'Tested the payment screens' }] });
 

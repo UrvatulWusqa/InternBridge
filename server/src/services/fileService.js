@@ -30,14 +30,14 @@ async function deleteFile(id) {
   }
 }
 
-/** The student, the faculty supervisor and the officer. The company opens only the proposal and the logs of its own interns. */
+/** The student, the faculty supervisor and the officer. The company opens only the proposal of its own interns. */
 async function canOpenWork(user, fileId) {
   const document = await Document.findOne({ file: fileId });
   const work = document ?? (await WeeklyLog.findOne({ file: fileId }));
   if (!work) return false;
   if (user.role === 'officer') return true;
   if (user.role !== 'recruiter') return isOwnInternship(user, { _id: work.internship });
-  if (document && document.type !== 'proposal') return false;
+  if (document?.type !== 'proposal') return false;
   const profile = await RecruiterProfile.findOne({ user: user._id });
   return Boolean(await Internship.exists({ _id: work.internship, company: profile?.company ?? null }));
 }

@@ -33,7 +33,7 @@ import { WorkPanels } from './work-panels';
       }
       <div class="with-side">
         @if (started()) { <app-work-panels [internship]="i" /> }
-        @else { <app-panel heading="Work"><p class="muted">Logs and documents appear here once the internship has started.</p></app-panel> }
+        @else { <app-panel heading="Work"><p class="muted">{{ isFaculty() ? 'Logs and documents appear' : 'The proposal appears' }} here once the internship has started.</p></app-panel> }
         <app-panel heading="Details">
           <dl class="facts single">
             <div><dt>Registration number</dt><dd>{{ i.student.registrationNo }}</dd></div>

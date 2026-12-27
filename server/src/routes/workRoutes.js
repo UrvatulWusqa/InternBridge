@@ -10,6 +10,6 @@ module.exports = (kind) => {
   const router = Router();
   router.use(authenticate);
   if (kind === 'logs') router.put('/:id', requireRole('student'), uploadOne('file', 'pdf'), controller.updateLog);
-  router.post('/:id/review', requireRole('recruiter', 'faculty'), validate(rules.review), controller.review(kind));
+  router.post('/:id/review', requireRole('faculty', ...(kind === 'documents' ? ['recruiter'] : [])), validate(rules.review), controller.review(kind));
   return router;
 };

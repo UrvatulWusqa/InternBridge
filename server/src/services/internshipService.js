@@ -416,7 +416,7 @@ async function reviewWork(user, kind, id, data) {
   await notify(internship.student, `${work.nameOf(kind, record)}: ${data.decision === 'Approved' ? 'approved' : 'changes asked'}`,
     kind === 'logs' ? '/student/logs' : '/student/documents');
   if (data.decision === 'Changes asked') await work.notifyChanges(view, kind, record, data.comment);
-  // Weekly logs are left out, because two reviews a week for every intern would hide the rest.
+  // Weekly logs are left out, because a review every week for every intern would hide the rest.
   if (kind === 'documents') {
     await notifyOfficers(`${reviewerName(user, view)} ${data.decision === 'Approved' ? 'approved' : 'asked for changes to'} the ${work.nameOf(kind, record).toLowerCase()} of ${view.student.name}`,
       `/officer/placements/${internship._id}`);

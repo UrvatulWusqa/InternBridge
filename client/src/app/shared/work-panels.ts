@@ -6,26 +6,25 @@ import { StatusBadge } from './status-badge';
 import { reviewBadge, submitted, workBadge } from './work';
 import { WorkViewer } from './work-dialog';
 
-/** Weekly logs and documents of one intern, for the supervisors and the officer. */
+/** Weekly logs and documents of one intern, for the supervisors and the officer. The company receives no logs. */
 @Component({
   selector: 'app-work-panels',
   imports: [FormList, Panel, StatusBadge],
   template: `
     <div class="stack-wide">
-      <app-panel heading="Weekly logs" [flush]="true">
+      @if (internship().logs.length) { <app-panel heading="Weekly logs" [flush]="true">
         <table class="table">
-          <thead><tr><th style="width: 30%">Week</th><th style="width: 35%">Site supervisor</th><th>Faculty</th></tr></thead>
+          <thead><tr><th style="width: 40%">Week</th><th>Faculty review</th></tr></thead>
           <tbody>
             @for (log of internship().logs; track log.week) {
               <tr>
                 <th scope="row">@if (submitted(log)) { <button class="link" type="button" (click)="viewer.open(log)">Week {{ log.week }}</button> } @else { Week {{ log.week }} }</th>
-                <td data-label="Site supervisor">@if (reviewBadge(log, 'siteReview'); as b) { <app-status-badge [status]="b.text" [tone]="b.tone" /> }</td>
-                <td data-label="Faculty">@if (reviewBadge(log, 'facultyReview'); as b) { <app-status-badge [status]="b.text" [tone]="b.tone" /> }</td>
+                <td data-label="Faculty review">@if (reviewBadge(log); as b) { <app-status-badge [status]="b.text" [tone]="b.tone" /> }</td>
               </tr>
             }
           </tbody>
         </table>
-      </app-panel>
+      </app-panel> }
       <app-panel heading="Documents">
         <div class="checks">
           @for (d of internship().documents; track d.title) {

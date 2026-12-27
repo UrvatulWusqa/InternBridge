@@ -7,7 +7,7 @@ import { DayPipe } from './day';
 import { PdfPreview } from './pdf-preview';
 import { isLog, progressFields, titleOf } from './work';
 
-/** Shows what the student wrote in a log or document, and what the supervisors answered. */
+/** Shows what the student wrote in a log or document, and what the supervisor answered. */
 @Component({
   selector: 'app-work-content',
   imports: [DatePipe, DayPipe, PdfPreview],
@@ -49,7 +49,7 @@ export class WorkContent {
   protected readonly reviews = computed(() => {
     const log = this.log();
     const all: { who: string; review?: Review }[] = log
-      ? [{ who: 'Site supervisor', review: log.siteReview }, { who: 'Faculty supervisor', review: log.facultyReview }]
+      ? [{ who: 'Faculty supervisor', review: log.facultyReview }]
       : [{ who: this.document()!.type === 'proposal' ? 'Site supervisor' : 'Faculty supervisor', review: this.document()!.review }];
     return all.filter((r): r is { who: string; review: Review } => !!r.review);
   });

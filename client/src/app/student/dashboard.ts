@@ -131,14 +131,14 @@ export class StudentDashboard implements OnInit {
     if (!internship) return null;
     if (internship.result) return { heading: 'Your result is ready', text: `${internship.result.total} of 100 marks`, link: '/student/result', action: 'View result' };
     const asked = (item: WeeklyLog | WorkDocument) =>
-      item.status === 'Changes asked' || (isLog(item) && [item.siteReview, item.facultyReview].some((r) => r?.decision === 'Changes asked'));
+      item.status === 'Changes asked' || (isLog(item) && item.facultyReview?.decision === 'Changes asked');
     const item = [...internship.logs, ...internship.documents].filter((i) => i.editable && (!submitted(i) || asked(i)))
       .sort((a, b) => a.due.localeCompare(b.due))[0];
     if (!item) return null;
     const due = formatDate(`${item.due}T00:00:00+05:00`, 'd MMMM', 'en-US', '+0500');
     return {
       heading: asked(item) ? `Change your ${titleOf(item).toLowerCase()}` : `Submit your ${titleOf(item).toLowerCase()}`,
-      text: asked(item) ? 'A supervisor asked for changes.' : `${item.overdue ? 'It was' : 'It is'} due on ${due}.`,
+      text: asked(item) ? 'Your supervisor asked for changes.' : `${item.overdue ? 'It was' : 'It is'} due on ${due}.`,
       link: isLog(item) ? '/student/logs' : '/student/documents', action: isLog(item) ? 'Open weekly logs' : 'Open documents'
     };
   }

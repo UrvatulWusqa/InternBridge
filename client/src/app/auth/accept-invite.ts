@@ -62,7 +62,7 @@ export class AcceptInvite implements OnInit {
   protected readonly isCompany = computed(() => this.for() === 'company');
   protected readonly notes = computed<AsideNote[]>(() => [
     { title: 'Your role', text: this.isCompany()
-      ? 'You will review the weekly logs of your intern and evaluate them once, after the internship ends.'
+      ? 'You will review the design proposal of your intern and evaluate them once, after the internship ends.'
       : 'You will review reports and give marks to the interns assigned to you.' },
     { title: 'Your account', text: 'The Internship Office created this invitation. It works once.' }
   ]);

@@ -14,11 +14,11 @@ import { StatusBadge } from '../shared/status-badge';
 import { checkBadge, hasWork, isLog, submitted, submittedText, titleOf } from '../shared/work';
 import { WorkViewer } from '../shared/work-dialog';
 
-/** Work that came in after its due date, for internships that have no result yet. */
-const lateWork = (internships: Internship[]) => internships
-  .filter((i) => ['Active', 'Documents due', 'Under evaluation'].includes(i.status))
+/** Work that came in after its due date, also after the result. The latest is first. */
+const lateWork = (internships: Internship[]) => internships.filter(hasWork)
   .flatMap((internship) => [...internship.logs, ...internship.documents]
-    .filter((item) => item.late).map((item) => ({ internship, item, title: titleOf(item) })));
+    .filter((item) => item.late).map((item) => ({ internship, item, title: titleOf(item) })))
+  .sort((a, b) => b.item.submittedAt!.localeCompare(a.item.submittedAt!));
 
 @Component({
   imports: [DatePipe, RouterLink, DayPipe, ListState, PageHeader, Panel, StatusBadge],

@@ -78,7 +78,7 @@ export interface WorkDocument extends WorkItem {
   type: DocumentType; number: number; title: string; content?: Record<string, string>; file?: string; review?: Review;
 }
 export interface WeeklyLog extends WorkItem {
-  week: number; start: string; end: string; file?: string; siteReview?: Review; facultyReview?: Review;
+  week: number; start: string; end: string; file?: string; facultyReview?: Review;
 }
 /** The signed forms that the student uploads before the start. */
 export type FormKey = 'agreement' | 'registration';

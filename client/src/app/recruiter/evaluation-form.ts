@@ -9,8 +9,6 @@ import { ListState } from '../shared/list-state';
 import { Loader } from '../shared/loader';
 import { PageHeader } from '../shared/page-header';
 import { Panel } from '../shared/panel';
-import { WorkViewer } from '../shared/work-dialog';
-import { WorkList } from '../shared/work-list';
 
 const CRITERIA = [
   { key: 'punctuality', label: 'Punctuality and attendance' },
@@ -27,7 +25,7 @@ const CRITERIA = [
 const RATINGS = [{ value: 4, label: 'Excellent' }, { value: 3, label: 'Very good' }, { value: 2, label: 'Satisfactory' }, { value: 1, label: 'Unsatisfactory' }];
 
 @Component({
-  imports: [DayPipe, Field, InputDirective, ListState, PageHeader, Panel, WorkList],
+  imports: [DayPipe, Field, InputDirective, ListState, PageHeader, Panel],
   template: `
     <app-page-header [heading]="'Evaluation: ' + (intern.value()?.student?.name ?? '')" backLink="/recruiter/interns" backText="Interns"
       [intro]="intern.value() ? intern.value()!.student.registrationNo + ' · ' + (intern.value()!.startDate | day: 'd MMMM y') + ' to ' + (intern.value()!.endDate | day: 'd MMMM y') : ''" />
@@ -36,7 +34,6 @@ const RATINGS = [{ value: 4, label: 'Excellent' }, { value: 3, label: 'Very good
       @if (i.evaluations.company?.submitted) { <div class="notice good" role="status">This evaluation was submitted. It cannot change.</div> }
       @else if (!open()) { <div class="notice warn">You can evaluate this intern once the internship has ended.</div> }
       @if (saved()) { <div class="notice good" role="status">The draft was saved.</div> }
-      <app-panel heading="Submitted work"><app-work-list [internship]="i" (opened)="viewer.open($event)" /></app-panel>
       <app-panel [flush]="true">
         <table class="table">
           <thead><tr><th>Criterion</th>@for (r of ratings; track r.value) { <th style="width: 14%"><div>{{ r.label }}</div>{{ r.value }}</th> }</tr></thead>
@@ -88,7 +85,6 @@ export class EvaluationForm implements OnInit {
   private readonly placements = inject(PlacementService);
   private readonly confirm = inject(ConfirmService);
   private readonly router = inject(Router);
-  protected readonly viewer = inject(WorkViewer);
   readonly id = input.required<string>();
   protected readonly criteria = CRITERIA;
   protected readonly ratings = RATINGS;

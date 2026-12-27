@@ -61,7 +61,7 @@ export class RecruiterDashboard implements OnInit {
     }
     const work = waitingFor('recruiter', data.internships).length;
     if (work) {
-      return { heading: `Review the work of your interns`, text: `${work} ${work === 1 ? 'log or document waits' : 'logs and documents wait'} for you.`, link: '/recruiter/interns', action: 'Review' };
+      return { heading: 'Review the proposals of your interns', text: `${work} ${work === 1 ? 'proposal waits' : 'proposals wait'} for you.`, link: '/recruiter/interns', action: 'Review' };
     }
     if (!data.vacancies.length && !data.internships.length) {
       return { heading: 'Post your first vacancy', text: 'Your company is approved. Students see a vacancy as soon as you post it.', link: '/recruiter/vacancies/new', action: 'Post a vacancy' };

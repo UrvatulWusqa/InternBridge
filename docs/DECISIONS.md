@@ -28,7 +28,7 @@ Answers given after the development guide was written. Where this file and the g
 ## Smaller choices
 
 - Six weeks means 42 days, counting both the start and the end date. A 6-week internship has 6 weekly logs and 2 progress reports.
-- Late documents and logs are accepted and only marked as "Submitted late". There is no "counts / does not count" decision. This replaces the guide, and an earlier version that had it.
+- Late documents and logs are accepted and only marked as "Submitted late". There is no "counts / does not count" decision. "Document checks" lists them, also after the result. This replaces the guide, and an earlier version that had it.
 - A rejected company cannot reapply.
 - The complaints form in the Student Guide is not part of the system.
 
@@ -82,8 +82,8 @@ Answers given after the development guide was written. Where this file and the g
 - **Weekly logs** can be submitted from the first day of their week until the evaluation starts. Each is due on the day after its week. Only full weeks need a log.
 - **Progress reports** follow the same rule for each full 3 weeks. The proposal is due 7 days after the start.
 - **Final report and reflective summary** open in the last 7 days, are due 7 days after the end, and can be replaced until the evaluation starts. The evaluation starts after the end date once both are in, or when the officer starts it.
-- **Reviews:** the site supervisor accepts the proposal, faculty review the progress reports, and both review the logs. Approved work is locked. When one asks for changes and the student submits again, both review the log again.
-- **The company** sees the proposal and the logs, but not the progress reports, the summary or the final report, because the student writes about the company there.
+- **Reviews:** the site supervisor accepts the proposal, and faculty review the progress reports and the weekly logs. Approved work is locked. Work that was changed is reviewed again.
+- **The company** sees the proposal, but not the weekly logs, the progress reports, the summary or the final report, because the student writes about the company there.
 - **Drafts** of progress reports are visible only to the student.
 
 ## Phase 4 details
@@ -135,7 +135,7 @@ Answers given after the development guide was written. Where this file and the g
 - **Interview times** are shown with am and pm, in Pakistan time. The API still uses the 24-hour clock, because time inputs need it.
 - **Templates and uploads:** students download the university's Word form, fill it in and upload it as a PDF. This replaces the online forms for the design proposal, the weekly logs and the reflective summary, which the guide describes. The final report was already an upload.
 - **Progress reports** are still written online, because the university has no template for them.
-- **Weekly logs:** the activity log template has one row for each week, so the student uploads the same growing file every week. Each week keeps its own due date and its own two reviews. Hours are now only inside the PDF.
+- **Weekly logs:** the activity log template has one row for each week, so the student uploads the same growing file every week. Each week keeps its own due date and its own review. The company no longer sees or reviews the logs, which replaces the guide. Earlier company reviews of logs are not shown. Hours are now only inside the PDF.
 - **Drafts** exist only for progress reports. An upload is submitted at once and can be replaced until a supervisor approves it or the evaluation starts.
 - **Agreement and registration form:** the student downloads the template, fills it in, collects the signatures and uploads a PDF. This replaces the online acceptance by three people and the two "paper form received" ticks, which the guide and the earlier rules above describe.
   - Both uploads open once the faculty supervisor is assigned, because the agreement needs that person's signature.
@@ -146,10 +146,10 @@ Answers given after the development guide was written. Where this file and the g
   - There is no separate consent form, because the university gave no template for one. The student's signature on the agreement is the consent.
   - For a summer internship, the student writes "not enrolled in other courses" on the agreement, and the officer checks it. This replaces the tick box.
   - The company never sees these forms, because they show the CGPA.
-- **Who opens an uploaded file:** the student, their faculty supervisor and the officer. The company opens only the proposal and the logs of its own interns.
+- **Who opens an uploaded file:** the student, their faculty supervisor and the officer. The company opens only the proposal of its own interns.
 - **Template files** are uploaded by the officer and stored in the database, not in Git. Only .docx is accepted. Everyone who is signed in can download them.
 - **All earlier data was deleted** from the live database on 27 December 2026 at the owner's request, after a backup outside Git. Only the officer, the student list and the templates were kept. No record with online text was left, so the code for it was removed.
-- **PDF preview:** uploaded work is shown inside the page, with a link to open it in a new tab. On the Marks page the preview is below the marks, and starts with the final report. The company sees the proposal and the logs beside its evaluation form. The security headers allow frames only from the site itself and from memory.
+- **PDF preview:** uploaded work is shown inside the page, with a link to open it in a new tab. On the Marks page the preview is below the marks, and starts with the final report. The company opens the proposal from "Interns". Its evaluation page shows only the evaluation form. The security headers allow frames only from the site itself and from memory.
 - **Passwords:** a new one needs 8 characters or more with a capital letter, a small letter, a number and a symbol. Common passwords, one character repeated 4 times, and the person's own name, email or registration number are refused. A reset cannot reuse the current password. The API checks all of this for sign-up, invitations and resets, and the form shows the first five rules while typing. The rules are in `server/src/services/passwordService.js`.
 - **Older passwords** that do not follow the rules still work for signing in, so nobody is locked out.
 - **A tab that was open during an update** asks for files of the old version, which are gone. The app then loads the new version by itself and opens the page that was clicked. Without a connection it stays where it is and shows a message.
@@ -159,6 +159,6 @@ Answers given after the development guide was written. Where this file and the g
   - Below 768px, everything is in one column, and each table row becomes a block. Each cell then shows its column name, taken from its `data-label`. A new table column therefore needs both a heading and a `data-label`.
 - **Browsers without a PDF viewer**, such as many on Android phones, show a message instead of an empty preview. The link to open the PDF works there too.
 - **Notifications** load by themselves every 15 seconds while the tab is visible, and at once when the person returns to it. When the officer decides about a form, the notification to the student contains the comment.
-- **Notifications for the officer:** a company signs up or answers a request, an invited person accepts, a placement waits for approval, a student submits a form, a supervisor reviews a proposal or progress report, a company or faculty supervisor submits marks, and an intern is ready for the office marks. Reviews of weekly logs are left out, because there are two a week for every intern.
+- **Notifications for the officer:** a company signs up or answers a request, an invited person accepts, a placement waits for approval, a student submits a form, a supervisor reviews a proposal or progress report, a company or faculty supervisor submits marks, and an intern is ready for the office marks. Reviews of weekly logs are left out, because there is one a week for every intern.
 - **Checks before a company is approved:** the checklist does not block the approval. Every check is saved with the approval as done or not done, and the officer sees them on the company's page afterwards. The company does not see them. Companies approved earlier, or together with a self-arranged placement, have no saved checks, and the page says so.
 - **Statistics page:** four totals (not started, running, finishing, completed), columns for the statuses in the order of the process, bars for the companies and a doughnut for the modes. Pointing at a part shows its share. With more than 8 companies, the smallest are shown together.
