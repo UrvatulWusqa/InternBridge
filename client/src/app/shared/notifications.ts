@@ -16,12 +16,12 @@ import { StatusBadge } from './status-badge';
       @if (extras.unread()) { <button class="btn btn-outline" type="button" (click)="readAll()">Mark all as read</button> }
     </app-page-header>
     <app-panel [flush]="true">
-      <app-list-state [loading]="!list.value() && list.loading()" [error]="list.error()" [empty]="!list.value()?.items?.length" emptyText="No notifications yet." (retry)="list.load()" />
-      @if (list.value()?.items?.length) {
+      <app-list-state [loading]="!extras.latest() && list.loading()" [error]="list.error()" [empty]="!extras.latest()?.items?.length" emptyText="No notifications yet." (retry)="list.load()" />
+      @if (extras.latest()?.items?.length) {
         <table class="table">
           <thead><tr><th>Message</th><th style="width: 24%">When</th><th style="width: 12%"></th></tr></thead>
           <tbody>
-            @for (n of list.value()!.items; track n.id) {
+            @for (n of extras.latest()!.items; track n.id) {
               <tr>
                 <td><button class="link" [style.font-weight]="n.read ? 400 : 600" [class.old]="n.outdated" type="button" (click)="open(n)">{{ n.message }}</button></td>
                 <td data-label="When">{{ n.createdAt | date: 'd MMM y, h:mm a' }}</td>
@@ -47,6 +47,6 @@ export class NotificationsPage implements OnInit {
   }
 
   protected readAll(): void {
-    this.extras.markAllRead().subscribe({ next: (list) => this.list.value.set(list), error: () => {} });
+    this.extras.markAllRead().subscribe({ error: () => {} });
   }
 }

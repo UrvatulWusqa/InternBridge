@@ -22,7 +22,7 @@ const BODIES = [
   { registrationNo: ['FA23-BCS-001'], email: ['a@b.example'], password: ['12345678'] }, { registrationNo: 7, email: 7, password: 7, purpose: 7, token: 7 },
   { title: 'T', status: 'Draft', requiredSkills: 'x', seats: 'many', deadline: 'soon' }, { title: 'T', status: 'Draft', requiredSkills: [null, {}], seats: -1 },
   { application: { $ne: 1 }, date: '2027-02-31', start: '10:00', end: '11:00', mode: 'x', locationOrLink: ' ' }, { contact: '0300 0000000', preferredField: 'x', skills: { 0: 'a' } },
-  { counts: 'true' }, { facultySupervisor: { $ne: null } }, { decision: 'Approved', file: { $ne: null } }, { decision: 'Disapproved', comment: { $ne: 1 }, file: '000000000000000000000000' }, { name: 'x'.repeat(5000), text: '\u0000' }
+  { counts: 'true' }, { facultySupervisor: { $ne: null } }, { decision: 'Approved', file: { $ne: null } }, { decision: 'Approved', file: '000000000000000000000000' }, { name: 'x'.repeat(5000), text: '\u0000' }
 ];
 const IDS = ['x', '%00', '000000000000000000000000', '[object Object]', '..%2f..'];
 

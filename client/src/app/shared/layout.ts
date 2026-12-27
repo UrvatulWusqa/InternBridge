@@ -1,7 +1,7 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { filter, startWith } from 'rxjs';
+import { EMPTY, catchError, exhaustMap, filter, fromEvent, interval, merge, startWith } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { ExtrasService } from '../core/extras.service';
 import { Role } from '../core/models';
@@ -148,6 +148,11 @@ export class Layout {
       this.menuOpen.set(false);
       if (this.area()) this.extras.notifications().subscribe({ error: () => {} });
     });
+    // New notifications also arrive while a page stays open: every 15 seconds, and at once when the person returns to the tab.
+    merge(interval(15_000), fromEvent(document, 'visibilitychange')).pipe(
+      filter(() => !document.hidden && !!this.area()),
+      exhaustMap(() => this.extras.notifications().pipe(catchError(() => EMPTY))), takeUntilDestroyed()).subscribe();
+    inject(DestroyRef).onDestroy(() => this.extras.forgetNotifications());
   }
 
   protected closeMenu(button: HTMLElement): void {

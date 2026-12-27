@@ -4,12 +4,12 @@ const transitions = require('../config/transitions');
 const statusHistory = require('./statusHistory');
 const placementFields = require('./placementFields');
 
-// A form that the student filled in, signed and uploaded as a PDF, and the decision of the officer.
+// A form that the student filled in, signed and uploaded as a PDF, and what the officer decided.
 const form = new Schema({
   file: Schema.Types.ObjectId,
   at: Date,
   review: {
-    type: new Schema({ by: { type: Schema.Types.ObjectId, ref: 'User' }, decision: { type: String, enum: ['Approved', 'Disapproved'] }, comment: String, at: Date }, { _id: false })
+    type: new Schema({ by: { type: Schema.Types.ObjectId, ref: 'User' }, decision: { type: String, enum: ['Approved', 'Changes asked'] }, comment: String, at: Date }, { _id: false })
   }
 }, { _id: false });
 
