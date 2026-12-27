@@ -175,3 +175,5 @@ form > .row:last-child { padding-top: 4px; }
 .old { color: var(--muted); text-decoration: line-through; font-weight: 400; }
 .text { white-space: pre-line; overflow-wrap: anywhere; }
 .small { color: var(--muted); font-size: 15px; }
+/* The short message at the bottom, from core/page-load-errors.ts. */
+.mat-mdc-snack-bar-container .mat-mdc-button { font: 600 14px Figtree, sans-serif; --mat-snack-bar-button-color: #fff; }
