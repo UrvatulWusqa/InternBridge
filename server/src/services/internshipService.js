@@ -200,6 +200,7 @@ async function requestSelfArranged(user, data) {
       },
       statusHistory: [{ to: 'Pending approval', by: user._id }]
     });
+    await notifyOfficers(`A placement waits for your approval: ${internship.role} at ${companyName}`, `/officer/placements/${internship._id}`);
     return viewOne(user, internship);
   } catch (err) {
     if (err.code === 11000) throw internshipInProgress();
@@ -405,6 +406,9 @@ async function changeLog(user, id, file) {
   return reload(user, internship);
 }
 
+/** The faculty supervisor by name, the site supervisor by company. */
+const reviewerName = (user, view) => (user.role === 'faculty' ? view.facultySupervisor.name : view.companyName);
+
 async function reviewWork(user, kind, id, data) {
   const { record, internship } = await findWork(user, kind, id);
   await work.review(user, internship, kind, record, data);
@@ -412,6 +416,11 @@ async function reviewWork(user, kind, id, data) {
   await notify(internship.student, `${work.nameOf(kind, record)}: ${data.decision === 'Approved' ? 'approved' : 'changes asked'}`,
     kind === 'logs' ? '/student/logs' : '/student/documents');
   if (data.decision === 'Changes asked') await work.notifyChanges(view, kind, record, data.comment);
+  // Weekly logs are left out, because two reviews a week for every intern would hide the rest.
+  if (kind === 'documents') {
+    await notifyOfficers(`${reviewerName(user, view)} ${data.decision === 'Approved' ? 'approved' : 'asked for changes to'} the ${work.nameOf(kind, record).toLowerCase()} of ${view.student.name}`,
+      `/officer/placements/${internship._id}`);
+  }
   return view;
 }
 
@@ -424,7 +433,11 @@ async function decideLate(user, kind, id, counts) {
 async function evaluate(user, id, data) {
   const internship = await findForUser(user, id);
   await saveEvaluation(user, internship, data);
-  return reload(user, internship);
+  const view = await reload(user, internship);
+  if (user.role !== 'officer' && !data.draft) {
+    await notifyOfficers(`${reviewerName(user, view)} submitted the marks of ${view.student.name}`, `/officer/marks/${internship._id}`);
+  }
+  return view;
 }
 
 /** At most one reminder a day. */

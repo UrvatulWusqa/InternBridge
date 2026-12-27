@@ -5,6 +5,7 @@ const { matchSkills, fitsField } = require('../src/services/matchService');
 const { termOf } = require('../src/services/statsService');
 const { today, addDays } = require('../src/services/dateService');
 const Interview = require('../src/models/Interview');
+const marking = require('../src/config/marking');
 
 const { api, as } = h;
 h.useDatabase();
@@ -160,6 +161,35 @@ test('notifications are private and can be read', async () => {
   await read(i.faculty).expect(404);
   assert.equal((await data(read(i.student))).unread, mine.unread - 1);
   assert.equal((await data(api.patch('/api/notifications/read').set(as(i.student)))).unread, 0);
+});
+
+test('the officer hears about the work of companies and faculty, but not about weekly logs or drafts', async () => {
+  const i = await h.running();
+  const messages = async () => (await data(api.get('/api/notifications').set(as(i.officer)))).items.map((n) => n.message);
+  const before = await messages();
+  for (const text of [/^Invented Soft signed up/, /^Test Faculty accepted your invitation/, /^A placement waits for your approval: .+ at Invented Soft/]) {
+    assert.equal(before.filter((m) => text.test(m)).length, 1, String(text));
+  }
+  const { documents } = await data(h.sendFile(i, 'proposal'));
+  const review = (url, body) => api.post(url).set(as(i.recruiter)).send(body).expect(200);
+  const proposal = documents.find((d) => d.type === 'proposal').id;
+  await review(`/api/documents/${proposal}/review`, { decision: 'Changes asked', comment: 'Add the tools' });
+  await h.sendFile(i, 'proposal').expect(200);
+  await review(`/api/documents/${proposal}/review`, { decision: 'Approved' });
+  const { logs } = await data(h.sendLog(i, 1), 201);
+  await review(`/api/logs/${logs[0].id}/review`, { decision: 'Approved' });
+
+  h.goTo(addDays(i.end, 1));
+  const scores = Object.fromEntries(marking.company.map((c) => [c.key, 1]));
+  await review(`${i.url}/evaluations`, { scores, draft: true });
+  assert.ok(!(await messages()).some((m) => /submitted the marks/.test(m)));
+  await review(`${i.url}/evaluations`, { scores, confirmed: true });
+  await api.patch(`${i.url}/status`).set(as(i.officer)).send({ status: 'Under evaluation' }).expect(200);
+  const added = (await messages()).slice(0, -before.length);
+  assert.deepEqual(added.sort(), [
+    'An intern is ready for your marks', 'Invented Soft approved the design proposal of Student 1',
+    'Invented Soft asked for changes to the design proposal of Student 1', 'Invented Soft submitted the marks of Student 1'
+  ]);
 });
 
 test('statistics count approved placements with their current status', async () => {

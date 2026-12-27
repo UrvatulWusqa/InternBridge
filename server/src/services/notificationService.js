@@ -18,9 +18,9 @@ async function notify(user, message, link, session = null, extra = {}) {
   }
 }
 
-async function notifyOfficers(message, link) {
+async function notifyOfficers(message, link, session = null) {
   const officers = await User.find({ role: 'officer', active: true }, '_id');
-  await Promise.all(officers.map((officer) => notify(officer._id, message, link)));
+  for (const officer of officers) await notify(officer._id, message, link, session); // A transaction allows one step at a time.
 }
 
 const recruiterOf = async (company, session = null) => (await RecruiterProfile.findOne({ company }).session(session))?.user;
@@ -54,7 +54,9 @@ async function internshipChanged(internship, to, session) {
     case 'Documents due':
       await student('Your internship has ended. Submit your final documents', '/student/documents');
       return notify(await recruiterOf(internship.company, session), 'An internship has ended. Evaluate the intern', '/recruiter/interns', session);
-    case 'Under evaluation': return faculty('An intern is ready for your marks', `/faculty/marks/${internship._id}`);
+    case 'Under evaluation':
+      await notifyOfficers('An intern is ready for your marks', `/officer/marks/${internship._id}`, session);
+      return faculty('An intern is ready for your marks', `/faculty/marks/${internship._id}`);
     case 'Passed': case 'Failed': return student('Your result is ready', '/student/result');
     case 'Rejected': return student('Your placement was not approved');
     case 'Cancelled':

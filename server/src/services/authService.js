@@ -15,6 +15,7 @@ const { requireNotPersonal } = require('./passwordService');
 const { sendVerification, sendPasswordReset } = require('./emailService');
 const { saveFile, deleteFile } = require('./fileService');
 const companyService = require('./companyService');
+const { notifyOfficers } = require('./notificationService');
 const { badRequest, unauthorized, forbidden, conflict } = require('./errors');
 
 const hashPassword = (password) => bcrypt.hash(password, env.isTest ? 4 : 12);
@@ -120,6 +121,7 @@ async function confirmEmail(userId, session) {
   const company = await Company.findById(profile.company).session(session);
   if (company.status === 'Email unverified') {
     await companyService.changeStatus(company, 'Pending review', { actor: 'system', by: userId, session });
+    await notifyOfficers(`${company.name} signed up and waits for your review`, `/officer/companies/${company._id}`, session);
   }
 }
 
@@ -194,7 +196,8 @@ async function acceptInvite({ token, password, designation, expertise, maxIntern
     // The link reached this inbox, so the email is verified too.
     const user = await User.findByIdAndUpdate(userId, { passwordHash, emailVerified: true },
       { session, returnDocument: 'after' });
-    requireNotPersonal(password, { email: user.email, name: (await describeUser(user)).name });
+    const { name } = await describeUser(user);
+    requireNotPersonal(password, { email: user.email, name });
     // The two kinds of invited people fill in different fields. An error here also gives the link back.
     const required = user.role === 'faculty'
       ? { expertise: [expertise, 'Add at least one area of expertise'], maxInterns: [maxInterns, 'Enter a number from 1 to 50'] }
@@ -206,6 +209,7 @@ async function acceptInvite({ token, password, designation, expertise, maxIntern
     } else {
       await RecruiterProfile.updateOne({ user: userId }, { designation, phone }, { session });
     }
+    await notifyOfficers(`${name} accepted your invitation`, '/officer/invitations', session);
     return { email: user.email };
   });
 }

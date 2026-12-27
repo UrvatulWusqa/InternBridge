@@ -103,7 +103,7 @@ Answers given after the development guide was written. Where this file and the g
 - **Interviews are optional.** A shortlisted student can still get an offer directly. Each application has at most one coming interview.
 - **Interview clash:** checked for the company and for the student. Back-to-back is allowed. When the student is busy with another company, the message does not say which one.
 - **Moving on cancels:** an offer, a rejection or a withdrawal cancels an interview that has not happened yet.
-- **Notifications** are shown to every role. The officer gets one when a company answers a request, and has a dashboard with everything else that waits. The last 50 are listed.
+- **Notifications** are shown to every role. The officer gets one when a company answers a request, and has a dashboard with everything else that waits. (More were added later, see "Notifications for the officer".) The last 50 are listed.
 - **Statistics** count approved placements, so requests that wait, were rejected or were cancelled are not included. The term follows the start date: Spring is January to May, Summer June to August, Fall September to December.
 - **Supervisor suggestion:** compares the expertise with the student's preferred field. Full supervisors are not listed.
 - **Password reset:** the link works once and lasts 24 hours. The page gives the same answer for every email. A new password ends all older logins.
@@ -159,3 +159,4 @@ Answers given after the development guide was written. Where this file and the g
   - Below 768px, everything is in one column, and each table row becomes a block. Each cell then shows its column name, taken from its `data-label`. A new table column therefore needs both a heading and a `data-label`.
 - **Browsers without a PDF viewer**, such as many on Android phones, show a message instead of an empty preview. The link to open the PDF works there too.
 - **Notifications** load by themselves every 15 seconds while the tab is visible, and at once when the person returns to it. When the officer decides about a form, the notification to the student contains the comment.
+- **Notifications for the officer:** a company signs up or answers a request, an invited person accepts, a placement waits for approval, a student submits a form, a supervisor reviews a proposal or progress report, a company or faculty supervisor submits marks, and an intern is ready for the office marks. Reviews of weekly logs are left out, because there are two a week for every intern.

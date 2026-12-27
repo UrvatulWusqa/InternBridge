@@ -185,7 +185,7 @@ describe('requested information', () => {
       await api.get(`/api/files/${file}`).set(as(token)).expect(200);
       await api.get(`/api/files/${file}`).set(as(other.token)).expect(404);
     }
-    const [notice] = await notifications(officer);
+    const notice = (await notifications(officer)).find((n) => /answered/.test(n.message));
     assert.match(notice.message, /New Name answered/);
     assert.equal(notice.link, `/officer/companies/${id}`);
   });

@@ -10,7 +10,7 @@ const { acceptsApplications, isFull, requireApprovedCompany } = require('./vacan
 const { findStudents, withoutCgpa, companyOf } = require('./peopleService');
 const { sendUpdate } = require('./emailService');
 const Interview = require('../models/Interview');
-const { applicationChanged, notify, recruiterOf } = require('./notificationService');
+const { applicationChanged, notify, notifyOfficers, recruiterOf } = require('./notificationService');
 const { matchSkills } = require('./matchService');
 const { checkPeriod, today } = require('./dateService');
 const { badRequest, conflict, notFound } = require('./errors');
@@ -150,11 +150,12 @@ async function acceptOffer(user, id) {
       await withdrawOthers(user._id, user._id, 'Another offer was accepted', session, application._id);
 
       const vacancy = await Vacancy.findById(application.vacancy).session(session);
-      await Internship.create([{
+      const [internship] = await Internship.create([{
         ...application.offer.toObject(), student: user._id, source: 'Platform', company: company._id,
         application: application._id, vacancy: vacancy._id, role: vacancy.title, description: vacancy.description,
         statusHistory: [{ to: 'Pending approval', by: user._id }]
       }], { session });
+      await notifyOfficers(`A placement waits for your approval: ${vacancy.title} at ${company.name}`, `/officer/placements/${internship._id}`, session);
       return accepted;
     });
   } catch (err) {
