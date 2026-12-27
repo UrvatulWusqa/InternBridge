@@ -12,7 +12,7 @@ import { PageHeader } from '../shared/page-header';
 import { Panel } from '../shared/panel';
 import { StatusBadge } from '../shared/status-badge';
 import { TemplateLink } from '../shared/template-link';
-import { formBadge, formTitles, submitted } from '../shared/work';
+import { disapproved, formBadge, formTitles, submitted } from '../shared/work';
 import { WorkViewer } from '../shared/work-dialog';
 import { NoWork, canUploadForm, hasStarted } from './no-work';
 
@@ -34,10 +34,11 @@ import { NoWork, canUploadForm, hasStarted } from './no-work';
                 <th scope="row">{{ formTitles[key] }}</th>
                 <td data-label="Template"><app-template-link [template]="template(key)" /></td>
                 <td data-label="Due">{{ i.startDate | day }}</td>
-                <td data-label="Status"><app-status-badge [status]="formBadge(i.forms?.[key]).text" [tone]="formBadge(i.forms?.[key]).tone" /></td>
+                <td data-label="Status"><app-status-badge [status]="formBadge(i.forms?.[key]).text" [tone]="formBadge(i.forms?.[key]).tone" />
+                  @if (i.forms?.[key]?.review?.comment; as reason) { <div class="sub">Reason: {{ reason }}</div> }</td>
                 <td><div class="actions">
                   @if (i.forms?.[key]; as form) { <button class="link" type="button" [attr.aria-label]="'View ' + formTitles[key]" (click)="open(form.file, key)">View</button> }
-                  @if (canUpload(i, key)) { <a class="link" [routerLink]="key" [attr.aria-label]="(i.forms?.[key] ? 'Replace ' : 'Upload ') + formTitles[key]">{{ i.forms?.[key] ? 'Replace' : 'Upload' }}</a> }
+                  @if (canUpload(i, key)) { <a class="link" [routerLink]="key" [attr.aria-label]="(disapproved(i.forms?.[key]) ? 'Upload again: ' : i.forms?.[key] ? 'Replace ' : 'Upload ') + formTitles[key]">{{ disapproved(i.forms?.[key]) ? 'Upload again' : i.forms?.[key] ? 'Replace' : 'Upload' }}</a> }
                   @else if (['Pending approval', 'Awaiting supervisor'].includes(i.status)) { <span class="small">Opens when your supervisor is assigned</span> }
                 </div></td>
               </tr>
@@ -77,6 +78,7 @@ export class Documents implements OnInit {
   protected readonly canUpload = canUploadForm;
   protected readonly formTitles = formTitles;
   protected readonly formBadge = formBadge;
+  protected readonly disapproved = disapproved;
   protected readonly formKeys = Object.keys(formTitles) as FormKey[];
   protected readonly internship = new Loader(() => this.placements.myInternship());
   protected readonly templates = new Loader(() => this.templateService.list());

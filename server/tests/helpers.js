@@ -183,21 +183,21 @@ async function running(days = 42) {
 const upload = (token, url, name = 'work.pdf', file = PDF) => api.post(url).set(as(token)).attach('file', file, name);
 /** Uploads a document or a form of a running internship, such as 'proposal'. */
 const sendFile = (i, type, token = i.student) => upload(token, `${i.url}/uploads/${type}`);
-/** The officer decides about the form as it is now. */
-async function reviewForm(i, type, body = {}, token = i.officer) {
+/** The officer decides about the form as it is now. Without a body it is approved. */
+async function decideForm(i, type, body = {}, token = i.officer) {
   const { file } = (await api.get(i.url).set(as(i.officer))).body.data.forms[type] ?? {};
   return api.post(`${i.url}/forms/${type}/review`).set(as(token)).send({ decision: 'Approved', file, ...body });
 }
 async function approveForm(i, type) {
   await sendFile(i, type).expect(200);
-  const res = await reviewForm(i, type);
+  const res = await decideForm(i, type);
   assert.equal(res.status, 200, JSON.stringify(res.body));
   return res.body.data;
 }
 const sendLog = (i, week, token = i.student) => upload(token, `${i.url}/logs`).field('week', String(week));
 
 module.exports = {
-  upload, sendFile, reviewForm, approveForm, sendLog, DOCX, mails, goTo, resetClock, running,
+  upload, sendFile, decideForm, approveForm, sendLog, DOCX, mails, goTo, resetClock, running,
   approvedRecruiter, vacancyFields, vacancy, readyStudent, offerFields, apply, setStatus, offered,
   api, as, useDatabase, login, officer, listStudent, student, faculty, recruiter, registerRecruiter,
   recruiterFields, lastToken, outbox, PASSWORD, PDF

@@ -129,20 +129,19 @@ function uploadForm(internship, type, upload) {
   return withFile(internship, upload, 'form', async (file) => {
     const old = await Internship.findOneAndUpdate(
       { _id: internship._id, status: 'Awaiting agreement', [`forms.${type}.review.decision`]: { $ne: 'Approved' } },
-      { $set: { [`forms.${type}`]: { file, at: now() } } }); // This also removes the old review.
+      { $set: { [`forms.${type}`]: { file, at: now() } } }); // This also removes the old decision.
     if (!old) throw conflict('LOCKED', 'The Internship Office already approved this form, so it cannot change');
     return old.forms?.[type];
   });
 }
 
 async function reviewForm(officer, internship, type, { decision, comment, file }) {
-  if (decision === 'Changes asked' && !comment) throw badRequest('INVALID_INPUT', 'Say what should change', { comment: 'Tell the student what to change' });
   const field = `forms.${type}`;
   // The file must be the one that the officer read, because the student may have replaced it just now.
   const updated = await Internship.findOneAndUpdate(
     { _id: internship._id, status: 'Awaiting agreement', [`${field}.file`]: file, [`${field}.review`]: { $exists: false } },
     { $set: { [`${field}.review`]: { by: officer._id, decision, comment, at: now() } } });
-  if (!updated) throw conflict('INVALID_STATUS', 'This form was already reviewed or just changed. Please reload the page');
+  if (!updated) throw conflict('INVALID_STATUS', 'This form was already checked or just changed. Please reload the page');
 }
 
 function createLog(internship, week, upload) {

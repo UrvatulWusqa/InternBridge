@@ -105,9 +105,9 @@ export class StudentDashboard implements OnInit {
     const { profile, applications } = this.data.value()!;
     const form = this.internship() && formsToUpload(this.internship()!)[0];
     if (form) {
-      const asked = !!this.internship()!.forms?.[form];
-      return { heading: `${asked ? 'Change' : 'Upload'} your ${formTitles[form].toLowerCase()}`,
-        text: asked ? 'The Internship Office asked for changes.' : 'Your internship cannot start without it.', link: `/student/documents/${form}`, action: 'Open form' };
+      const again = !!this.internship()!.forms?.[form];
+      return { heading: `Upload your ${formTitles[form].toLowerCase()}${again ? ' again' : ''}`,
+        text: again ? 'The Internship Office did not approve it.' : 'Your internship cannot start without it.', link: `/student/documents/${form}`, action: 'Open form' };
     }
     const work = this.nextWork();
     if (work) return work;

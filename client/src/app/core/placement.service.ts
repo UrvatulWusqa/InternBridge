@@ -68,7 +68,7 @@ export class PlacementService {
     return this.api.patch(`/internships/${id}/supervisor`, { facultySupervisor });
   }
   /** `file` is the PDF that the officer read, so a newer one is never approved by mistake. */
-  reviewForm(id: string, type: FormKey, file: string, decision: string, comment: string): Observable<Internship> {
+  reviewForm(id: string, type: FormKey, file: string, decision: 'Approved' | 'Disapproved', comment = ''): Observable<Internship> {
     return this.api.post(`/internships/${id}/forms/${type}/review`, { file, decision, comment });
   }
   setInternshipStatus(id: string, status: string, comment: string): Observable<Internship> {

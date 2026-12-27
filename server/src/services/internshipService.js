@@ -17,6 +17,7 @@ const { FINAL, UPLOADED, startForms } = require('../config/documents');
 const work = require('./workService');
 const { saveEvaluation, evaluationsOf, findResult } = require('./evaluationService');
 const { evaluationDue } = require('./scheduleService');
+const { deleteFile } = require('./fileService');
 const { createToken } = require('./tokenService');
 const { sendInvitation, sendUpdate } = require('./emailService');
 const { checkPeriod, lengthInDays, today } = require('./dateService');
@@ -306,29 +307,32 @@ async function assignSupervisor(officer, id, facultySupervisor) {
     throw conflict('INVALID_STATUS', `A supervisor cannot be assigned while the placement is "${internship.status}"`);
   }
   await requireFreeSupervisor(facultySupervisor);
-  // An agreement that was already uploaded has the name and signature of the old supervisor, so the student sends a new one.
-  const outdated = internship.status === 'Awaiting agreement' && internship.forms?.agreement;
-  const comment = 'Your faculty supervisor changed. Upload the agreement again, signed by the new supervisor.';
-  const updated = await Internship.findOneAndUpdate({ _id: internship._id, status: internship.status },
-    { $set: { facultySupervisor, ...(outdated && { 'forms.agreement.review': { by: officer._id, decision: 'Changes asked', comment, at: new Date() } }) } },
-    { returnDocument: 'after' });
-  if (!updated) throw conflict('INVALID_STATUS', 'This placement was just changed. Please reload the page');
+  // An uploaded agreement has the signature of the old supervisor, so it is removed and the student sends a new one.
+  const waiting = internship.status === 'Awaiting agreement';
+  const old = await Internship.findOneAndUpdate({ _id: internship._id, status: internship.status },
+    { $set: { facultySupervisor }, ...(waiting && { $unset: { 'forms.agreement': 1 } }) });
+  if (!old) throw conflict('INVALID_STATUS', 'This placement was just changed. Please reload the page');
+  const updated = await Internship.findById(internship._id);
   await supervisorAssigned(updated);
-  if (outdated) await notify(updated.student, comment, '/student/documents');
+  if (waiting && old.forms?.agreement) {
+    await deleteFile(old.forms.agreement.file);
+    await notify(updated.student, 'Your faculty supervisor changed. Upload the agreement again, signed by the new supervisor', '/student/documents');
+  }
   return viewOne(officer, updated);
 }
 
-/** The officer approves an uploaded form or asks for changes. */
+/** The officer approves a form, or disapproves it with a reason. Then the student uploads it again. */
 async function reviewForm(officer, id, type, data) {
   if (!Object.hasOwn(startForms, type)) throw notFound('Form not found');
   const internship = await findForUser(officer, id);
   await work.reviewForm(officer, internship, type, data);
   const view = await reload(officer, internship); // The last approval may start the internship.
-  const asked = data.decision === 'Changes asked';
-  await notify(internship.student, `${startForms[type]}: ${asked ? 'changes asked' : 'approved'}`, '/student/documents');
-  if (asked) {
-    await sendUpdate(view.student.email, `${startForms[type]}: changes asked`,
-      `The Internship Office asks you to change this form and upload it again: ${data.comment}`);
+  const title = startForms[type];
+  if (data.decision === 'Approved') await notify(internship.student, `${title}: approved`, '/student/documents');
+  else {
+    await notify(internship.student, `${title}: disapproved. Upload it again`, `/student/documents/${type}`);
+    await sendUpdate(view.student.email, `${title}: disapproved`,
+      `The Internship Office did not approve this form. Reason: ${data.comment}. Correct it and upload it again under "Documents".`);
   }
   return view;
 }

@@ -198,7 +198,7 @@ export class PlacementReview implements OnInit {
   protected formReviewed(placement: Internship, key: FormKey): void {
     this.error.set('');
     this.placement.set(placement);
-    this.message.set(`${formTitles[key]}: ${placement.forms![key]!.review!.decision === 'Approved' ? 'approved' : 'changes asked'}.`);
+    this.message.set(`${formTitles[key]}: ${placement.forms![key]!.review!.decision === 'Approved' ? 'approved' : 'disapproved. The student was told to upload it again'}.`);
   }
 
   private save(request: Observable<Internship>, done: (placement: Internship) => string): void {

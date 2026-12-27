@@ -9,11 +9,6 @@ const written = (field, required) => {
     .isLength({ max: MAX }).withMessage(`Use at most ${MAX} characters`);
 };
 
-const review = [
-  body('decision').isIn(['Approved', 'Changes asked']).withMessage('Choose a decision'),
-  body('comment').optional({ values: 'falsy' }).isString().bail().trim().isLength({ max: 1000 }).withMessage('Use at most 1000 characters')
-];
-
 module.exports = {
   // Only progress reports are written online. A draft may be incomplete, so its fields are optional.
   document: (req) => [
@@ -22,8 +17,16 @@ module.exports = {
     ...progressFields.map((name) => written(`content.${name}`, req.body?.draft !== true))
   ],
   log: [body('week').isInt({ min: 1, max: 200 }).withMessage('Choose a week').toInt()],
-  review,
-  formReview: [...review, body('file').isString().bail().isMongoId().withMessage('Open the form first')],
+  review: [
+    body('decision').isIn(['Approved', 'Changes asked']).withMessage('Choose a decision'),
+    body('comment').optional({ values: 'falsy' }).isString().bail().trim().isLength({ max: 1000 }).withMessage('Use at most 1000 characters')
+  ],
+  formReview: [
+    body('file').isString().bail().isMongoId().withMessage('Open the form first'),
+    body('decision').isIn(['Approved', 'Disapproved']).withMessage('Choose a decision'),
+    body('comment').if(body('decision').equals('Disapproved')).isString().withMessage('Tell the student why').bail()
+      .trim().isLength({ min: 1, max: 1000 }).withMessage('Give a reason of at most 1000 characters')
+  ],
   counts: [body('counts').isBoolean({ strict: true }).withMessage('Choose whether it counts')],
   // The marks themselves are checked against config/marking.js by the marking service.
   evaluation: [

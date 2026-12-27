@@ -5,7 +5,7 @@ const Internship = require('../src/models/Internship');
 const User = require('../src/models/User');
 const { clock, today, addDays } = require('../src/services/dateService');
 
-const { api, as, sendFile, reviewForm, approveForm } = h;
+const { api, as, sendFile, decideForm, approveForm } = h;
 h.useDatabase();
 const realNow = clock.now;
 afterEach(() => { clock.now = realNow; });
@@ -40,7 +40,7 @@ describe('forms and start', () => {
     goTo(start);
     assert.equal(await statusOf(i.student, i.id), 'Awaiting agreement'); // Submitted, but not approved.
     goTo(addDays(start, -1));
-    assert.equal((await reviewForm(i, 'agreement')).body.data.status, 'Awaiting agreement');
+    assert.equal((await decideForm(i, 'agreement')).body.data.status, 'Awaiting agreement');
     goTo(start);
     assert.equal(await statusOf(i.student, i.id), 'Active');
     assert.equal((await sendFile(i, 'agreement').expect(409)).body.error.code, 'NOT_OPEN');
@@ -79,22 +79,26 @@ describe('forms and start', () => {
     await sendFile(i, 'registration').expect(409);
   });
 
-  test('the officer can ask for changes, and an approved form is final', async () => {
+  test('a disapproved form is sent again, and an approved one is final', async () => {
     const i = await awaiting();
-    await sendFile(i, 'agreement').expect(200);
-    assert.equal((await reviewForm(i, 'agreement', { decision: 'Changes asked' })).status, 400);
-    const asked = await reviewForm(i, 'agreement', { decision: 'Changes asked', comment: 'The signature is missing' });
-    assert.equal(asked.body.data.forms.agreement.review.comment, 'The signature is missing');
-    assert.equal((await reviewForm(i, 'agreement')).status, 409); // Decided once for each file.
-    assert.ok((await notices(i.student)).includes('Internship agreement: changes asked'));
-    assert.ok(h.outbox.some((m) => JSON.stringify(m).includes('The signature is missing')));
+    const old = (await sendFile(i, 'agreement').expect(200)).body.data.forms.agreement.file;
+    assert.equal((await decideForm(i, 'agreement', { decision: 'Disapproved' })).status, 400); // A reason is needed.
+    assert.equal((await decideForm(i, 'agreement', { decision: 'Disapproved', comment: '  ' })).status, 400);
+    assert.equal((await decideForm(i, 'agreement', { decision: 'Changes asked', comment: 'x' })).status, 400);
+    const { review } = (await decideForm(i, 'agreement', { decision: 'Disapproved', comment: 'The signature is missing' })).body.data.forms.agreement;
+    assert.deepEqual([review.decision, review.comment], ['Disapproved', 'The signature is missing']);
+    assert.equal((await decideForm(i, 'agreement')).status, 409); // Decided once for each file.
+    assert.ok((await notices(i.student)).includes('Internship agreement: disapproved. Upload it again'));
+    assert.ok(h.outbox.some((m) => m.text.includes('The signature is missing')));
 
-    const old = (await formsOf(i, i.student)).agreement.file;
+    await approveForm(i, 'registration');
+    goTo(addDays(today(), 8));
+    assert.equal(await statusOf(i.student, i.id), 'Awaiting agreement');
     assert.equal((await sendFile(i, 'agreement').expect(200)).body.data.forms.agreement.review, undefined);
     await api.get(`/api/files/${old}`).set(as(i.student)).expect(404);
-    // The officer still had the replaced file open.
-    assert.equal((await reviewForm(i, 'agreement', { file: old })).status, 409);
-    assert.equal((await reviewForm(i, 'agreement')).status, 200);
+    assert.equal((await decideForm(i, 'agreement', { file: old })).status, 409); // The officer still had the old file open.
+    clock.now = realNow; // Before the start again, so that the approval does not start it.
+    assert.equal((await decideForm(i, 'agreement')).status, 200);
     assert.equal((await sendFile(i, 'agreement').expect(409)).body.error.code, 'LOCKED');
   });
 
@@ -107,18 +111,19 @@ describe('forms and start', () => {
     assert.equal(await formsOf(i, i.recruiter), undefined);
     for (const token of [i.officer, i.faculty, i.recruiter]) await sendFile(i, 'agreement', token).expect(403);
     await sendFile(i, 'agreement', strangers[1]).expect(404);
-    for (const token of [i.student, i.faculty, i.recruiter]) assert.equal((await reviewForm(i, 'agreement', {}, token)).status, 403);
+    for (const token of [i.student, i.faculty, i.recruiter]) assert.equal((await decideForm(i, 'agreement', {}, token)).status, 403);
     await h.upload(i.student, `${i.url}/uploads/agreement`, 'form.docx', h.DOCX).expect(400);
   });
 
   test('a new supervisor makes the uploaded agreement outdated', async () => {
     const i = await awaiting();
-    await approveForm(i, 'agreement');
+    const { file } = (await approveForm(i, 'agreement')).forms.agreement;
     await approveForm(i, 'registration');
     await h.faculty(i.officer, 'other@uni.example');
     const facultySupervisor = String((await User.findOne({ email: 'other@uni.example' }))._id);
     const { forms } = (await api.patch(`${i.url}/supervisor`).set(as(i.officer)).send({ facultySupervisor }).expect(200)).body.data;
-    assert.deepEqual([forms.agreement.review.decision, forms.registration.review.decision], ['Changes asked', 'Approved']);
+    assert.deepEqual([forms.agreement, forms.registration.review.decision], [undefined, 'Approved']);
+    await api.get(`/api/files/${file}`).set(as(i.student)).expect(404);
     goTo(addDays(today(), 8));
     assert.equal(await statusOf(i.student, i.id), 'Awaiting agreement');
     assert.equal((await approveForm(i, 'agreement')).status, 'Active');

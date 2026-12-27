@@ -82,7 +82,7 @@ export interface WeeklyLog extends WorkItem {
 }
 /** The signed forms that the student uploads before the start. */
 export type FormKey = 'agreement' | 'registration';
-export interface StartForm { file: string; at: string; review?: Review }
+export interface StartForm { file: string; at: string; review?: { decision: 'Approved' | 'Disapproved'; comment?: string; at: string } }
 /** A blank Word form. Without a file, the office has not added it yet. */
 export interface Template { key: string; title: string; file?: string; name?: string; updatedAt?: string }
 export interface Evaluation {

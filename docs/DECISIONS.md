@@ -139,9 +139,9 @@ Answers given after the development guide was written. Where this file and the g
 - **Drafts** exist only for progress reports. An upload is submitted at once and can be replaced until a supervisor approves it or the evaluation starts.
 - **Agreement and registration form:** the student downloads the template, fills it in, collects the signatures and uploads a PDF. This replaces the online acceptance by three people and the two "paper form received" ticks, which the guide and the earlier rules above describe.
   - Both uploads open once the faculty supervisor is assigned, because the agreement needs that person's signature.
-  - The officer sees a form only after the student has submitted it. The officer then reads it in the page, and approves it or asks for changes with a comment.
+  - The officer sees a form only after the student has submitted it. The officer then reads it in the page, and approves or disapproves it. Disapproving needs a reason. The student then gets a notification and an email, and uploads the document again.
   - The internship starts on its start date, once both forms are approved. If the last approval comes later, it starts at once with its original dates.
-  - A form can be replaced until it is approved. If the supervisor is replaced before the start, the student uploads the agreement again.
+  - A form can be replaced until it is approved. If the supervisor is replaced before the start, the uploaded agreement is removed and the student uploads a new one.
   - There is no separate consent form, because the university gave no template for one. The student's signature on the agreement is the consent.
   - For a summer internship, the student writes "not enrolled in other courses" on the agreement, and the officer checks it. This replaces the tick box.
   - The company never sees these forms, because they show the CGPA.
