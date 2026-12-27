@@ -71,6 +71,8 @@ export function toFormData(values: Record<string, unknown>): FormData {
   return data;
 }
 
+export const isWebLink = (text: string): boolean => /^https?:\/\//i.test(text);
+
 /** People often type "company.com", but the API needs the full address. */
 export function fullAddress(website: string): string {
   const value = website.trim();

@@ -13,6 +13,15 @@ export class DayPipe implements PipeTransform {
   }
 }
 
+/** Shows "14:30" as "2:30 pm". */
+@Pipe({ name: 'time' })
+export class TimePipe implements PipeTransform {
+  transform(time: string): string {
+    const [hour, minute] = time.split(':');
+    return `${Number(hour) % 12 || 12}:${minute} ${Number(hour) < 12 ? 'am' : 'pm'}`;
+  }
+}
+
 /** Today in Pakistan as "YYYY-MM-DD", which is also what a date input uses. */
 export const today = (): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi' }).format(new Date());
 

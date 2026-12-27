@@ -6,7 +6,8 @@ import { ExtrasService } from '../core/extras.service';
 import { Application } from '../core/models';
 import { PlacementService } from '../core/placement.service';
 import { ConfirmService } from '../shared/confirm-dialog';
-import { DayPipe } from '../shared/day';
+import { DayPipe, TimePipe } from '../shared/day';
+import { isWebLink } from '../shared/form-errors';
 import { ListState } from '../shared/list-state';
 import { Loader } from '../shared/loader';
 import { PageHeader } from '../shared/page-header';
@@ -16,7 +17,7 @@ import { StatusBadge, Tone } from '../shared/status-badge';
 const OPEN = ['Applied', 'Shortlisted', 'Interview'];
 
 @Component({
-  imports: [DatePipe, RouterLink, DayPipe, ListState, PageHeader, Panel, StatusBadge],
+  imports: [DatePipe, RouterLink, DayPipe, TimePipe, ListState, PageHeader, Panel, StatusBadge],
   template: `
     <app-page-header heading="Applications" [intro]="intro()" />
     @if (error()) { <div class="notice bad" role="alert">{{ error() }}</div> }
@@ -42,7 +43,7 @@ const OPEN = ['Applied', 'Shortlisted', 'Interview'];
       <app-panel heading="Your interviews">
         <div class="stack">
           @for (i of interviews.value(); track i.id) {
-            <div><strong>{{ i.date | day: 'EEEE, d MMMM' }}, {{ i.start }} to {{ i.end }}</strong>
+            <div><strong>{{ i.date | day: 'EEEE, d MMMM' }}, {{ i.start | time }} to {{ i.end | time }}</strong>
               <div>{{ i.vacancyTitle }} at {{ i.companyName }}</div>
               <div class="text">{{ i.mode }}: @if (isWebLink(i.locationOrLink)) { <a [href]="i.locationOrLink" target="_blank" rel="noopener noreferrer">{{ i.locationOrLink }}</a> } @else { {{ i.locationOrLink }} }</div></div>
           }
@@ -90,7 +91,7 @@ export class Applications implements OnInit {
     this.interviews.load();
   }
 
-  protected isWebLink(text: string): boolean { return /^https?:\/\//i.test(text); }
+  protected readonly isWebLink = isWebLink;
 
   protected canWithdraw(a: Application): boolean { return OPEN.includes(a.status); }
   /** A refusal by a company is normal news here, so it is not shown in red. */

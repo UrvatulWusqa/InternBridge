@@ -6,7 +6,8 @@ import { AuthService } from '../core/auth.service';
 import { ExtrasService } from '../core/extras.service';
 import { WeeklyLog, WorkDocument } from '../core/models';
 import { PlacementService } from '../core/placement.service';
-import { DayPipe } from '../shared/day';
+import { DayPipe, TimePipe } from '../shared/day';
+import { isWebLink } from '../shared/form-errors';
 import { firstName } from '../shared/greeting';
 import { ListState } from '../shared/list-state';
 import { Loader } from '../shared/loader';
@@ -19,11 +20,20 @@ import { isLog, submitted, titleOf } from '../shared/work';
 import { internshipText } from './internship-text';
 
 @Component({
-  imports: [DatePipe, RouterLink, DayPipe, StatusBadge, ListState, NextTask, PageHeader, Panel, Progress],
+  imports: [DatePipe, RouterLink, DayPipe, TimePipe, StatusBadge, ListState, NextTask, PageHeader, Panel, Progress],
   template: `
     <app-page-header [heading]="'Welcome back, ' + name()" [intro]="intro()" />
-    <app-list-state [loading]="data.loading()" [error]="data.error()" (retry)="data.load()" />
+    <app-list-state [loading]="!data.value() && data.loading()" [error]="data.error()" (retry)="data.load()" />
     @if (data.value()) {
+      @if (interviews()[0]; as i) {
+        <app-next-task [heading]="'Your interview with ' + i.companyName" [text]="i.vacancyTitle" link="/student/applications" action="View interview">
+          <div class="interview">
+            <strong>{{ i.date | day: 'EEEE, d MMMM' }}, {{ i.start | time }} to {{ i.end | time }}</strong> (Pakistan time)
+            <div>{{ i.mode }}: @if (isWebLink(i.locationOrLink)) { <a [href]="i.locationOrLink" target="_blank" rel="noopener noreferrer">{{ i.locationOrLink }}</a> } @else { {{ i.locationOrLink }} }</div>
+            @if (interviews().length > 1) { <div>You have {{ interviews().length - 1 }} more after this one.</div> }
+          </div>
+        </app-next-task>
+      }
       @if (task(); as t) { <app-next-task [heading]="t.heading" [text]="t.text" [link]="t.link" [action]="t.action" /> }
       <app-panel heading="Internship progress">
         <div class="stack">
@@ -51,11 +61,14 @@ import { internshipText } from './internship-text';
       }
       @if (updates().length) {
         <app-panel heading="Recent updates">
-          <div class="stack" style="gap: 10px">@for (u of updates(); track u.id) { <p><strong>{{ u.message }}</strong> on {{ u.createdAt | date: 'd MMMM' }}</p> }</div>
+          <div class="stack" style="gap: 10px">@for (u of updates(); track u.id) { <p><strong [class.old]="u.outdated">{{ u.message }}</strong> on {{ u.createdAt | date: 'd MMMM' }} @if (u.outdated) { <app-status-badge [status]="u.outdated" tone="neutral" /> }</p> }</div>
         </app-panel>
       }
     }
-  `
+  `,
+  // An interview can move while the page is open, so it loads again when the person returns to it.
+  host: { '(window:focus)': 'data.load()' },
+  styles: `.interview { margin-top: 10px; overflow-wrap: anywhere; } .interview a { color: #fff; }`
 })
 export class StudentDashboard implements OnInit {
   private readonly auth = inject(AuthService);
@@ -63,8 +76,11 @@ export class StudentDashboard implements OnInit {
   private readonly extras = inject(ExtrasService);
   protected readonly data = new Loader(() => forkJoin({
     profile: this.placements.profile(), applications: this.placements.applications(), internships: this.placements.internships(),
-    notifications: this.extras.notifications()
+    notifications: this.extras.notifications(), interviews: this.extras.interviews()
   }));
+  /** Interviews that are still to come, soonest first. */
+  protected readonly interviews = computed(() => this.data.value()?.interviews ?? []);
+  protected readonly isWebLink = isWebLink;
   protected readonly updates = computed(() => this.data.value()?.notifications.items.slice(0, 4) ?? []);
   protected readonly comingUp = computed(() => {
     const internship = this.internship();
@@ -102,6 +118,7 @@ export class StudentDashboard implements OnInit {
     if (!profile.contact || !profile.cvFile) {
       return { heading: 'Complete your profile', text: 'Add your skills, contact number and CV before you apply.', link: '/student/profile', action: 'Open profile' };
     }
+    if (this.interviews().length) return null; // The interview is the next thing to do.
     return { heading: 'Find an internship', text: 'Apply to a vacancy, or request one that you arranged yourself.', link: '/student/vacancies', action: 'See vacancies' };
   });
 

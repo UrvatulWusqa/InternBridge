@@ -4,13 +4,14 @@ const RecruiterProfile = require('../models/RecruiterProfile');
 const Company = require('../models/Company');
 const Vacancy = require('../models/Vacancy');
 const User = require('../models/User');
+const { withInterviewState } = require('./interviewText');
 const { notFound } = require('./errors');
 
 /** Inside a transaction a failure undoes everything. Outside one, a lost notification must not break the action. */
-async function notify(user, message, link, session = null) {
+async function notify(user, message, link, session = null, extra = {}) {
   if (!user) return;
   try {
-    await Notification.create([{ user, message, link }], { session });
+    await Notification.create([{ ...extra, user, message, link }], { session });
   } catch (err) {
     if (session) throw err;
     console.error('Notification failed:', err.message);
@@ -70,7 +71,8 @@ async function listNotifications(user) {
     Notification.find({ user: user._id }).sort({ createdAt: -1 }).limit(50),
     Notification.countDocuments({ user: user._id, read: false })
   ]);
-  return { unread, items: items.map((n) => ({ id: n._id, message: n.message, link: n.link, read: n.read, createdAt: n.createdAt })) };
+  const shown = await withInterviewState(user, items.map((n) => n.toObject()));
+  return { unread, items: shown.map(({ _id, message, link, read, createdAt, outdated }) => ({ id: _id, message, link, read, createdAt, outdated })) };
 }
 
 async function markRead(user, id) {

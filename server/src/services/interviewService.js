@@ -9,13 +9,8 @@ const { companyOf, findStudents } = require('./peopleService');
 const { notify } = require('./notificationService');
 const { sendUpdate } = require('./emailService');
 const { clock, dayOf } = require('./dateService');
-const { TIME_ZONE } = require('../config/constants');
+const { clockTime, timeOf, messageFor } = require('./interviewText');
 const { badRequest, conflict, notFound } = require('./errors');
-
-const clockTime = new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' });
-const longDay = new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long' });
-const describe = (interview) =>
-  `${longDay.format(interview.startTime)}, ${clockTime.format(interview.startTime)} to ${clockTime.format(interview.endTime)}`;
 
 /** Pakistan time from the form becomes a moment. It has no summer time, so the offset is fixed. */
 function readTimes({ date, start, end }) {
@@ -33,8 +28,8 @@ async function checkClash({ student, company, startTime, endTime }, exceptId, se
     startTime: { $lt: endTime }, endTime: { $gt: startTime }
   }).session(session);
   if (!clash) return;
-  const from = clockTime.format(clash.startTime);
-  const to = clockTime.format(clash.endTime);
+  const from = timeOf(clash.startTime);
+  const to = timeOf(clash.endTime);
   // The company must not learn where else the student has an interview.
   const own = clash.company.equals(company);
   const name = own && (await findStudents([clash.student])).get(String(clash.student)).name;
@@ -77,8 +72,8 @@ async function listInterviews(user) {
 
 async function tellStudent(user, interview, what) {
   const [view] = await toViews(user, [interview]);
-  const text = `${view.companyName} ${what} your interview for "${view.vacancyTitle}": ${describe(interview)} (Pakistan time)`;
-  await notify(interview.student, text, '/student/applications');
+  const text = messageFor(view, interview, what);
+  await notify(interview.student, text, '/student/applications', null, { interview: interview._id });
   await sendUpdate(view.student.email, `Interview ${what}: ${view.vacancyTitle}`,
     `${text}.${interview.status === 'Scheduled' ? ` ${interview.mode}: ${interview.locationOrLink}` : ''}`);
   return view;

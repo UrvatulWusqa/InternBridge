@@ -6,7 +6,7 @@ import { ExtrasService } from '../core/extras.service';
 import { Interview } from '../core/models';
 import { PlacementService } from '../core/placement.service';
 import { ConfirmService } from '../shared/confirm-dialog';
-import { DayPipe, today } from '../shared/day';
+import { DayPipe, TimePipe, today } from '../shared/day';
 import { Field, InputDirective } from '../shared/field';
 import { showServerErrors } from '../shared/form-errors';
 import { ListState } from '../shared/list-state';
@@ -15,7 +15,7 @@ import { PageHeader } from '../shared/page-header';
 import { Panel } from '../shared/panel';
 
 @Component({
-  imports: [ReactiveFormsModule, DayPipe, Field, InputDirective, ListState, PageHeader, Panel],
+  imports: [ReactiveFormsModule, DayPipe, TimePipe, Field, InputDirective, ListState, PageHeader, Panel],
   template: `
     <app-page-header heading="Interviews" intro="All times are in Pakistan time." />
     <app-list-state [loading]="!data.value() && data.loading()" [error]="data.error()" (retry)="data.load()" />
@@ -55,7 +55,7 @@ import { Panel } from '../shared/panel';
             @for (i of d.interviews; track i.id) {
               <li>
                 <strong>{{ i.date | day: 'EEEE, d MMMM' }}</strong>
-                <div>{{ i.start }} to {{ i.end }}</div>
+                <div>{{ i.start | time }} to {{ i.end | time }}</div>
                 <div>{{ i.student?.name }}, {{ i.mode.toLowerCase() }}</div>
                 <div class="small">{{ i.vacancyTitle }}</div>
                 <div class="row" style="gap: 0 16px">

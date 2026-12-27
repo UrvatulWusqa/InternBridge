@@ -1,12 +1,12 @@
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-/** The dark panel at the top of a dashboard with the one thing to do next. */
+/** The dark panel at the top of a dashboard with the one thing to do next. More lines can go inside. */
 @Component({
   selector: 'app-next-task',
   imports: [RouterLink],
   template: `
-    <div><h2>{{ heading() }}</h2><p>{{ text() }}</p></div>
+    <div><h2>{{ heading() }}</h2><p>{{ text() }}</p><ng-content /></div>
     @if (link()) { <a class="btn btn-accent" [routerLink]="link()">{{ action() }}</a> }
   `,
   styles: `

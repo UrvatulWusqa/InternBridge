@@ -172,5 +172,6 @@ form > .row:last-child { padding-top: 4px; }
 
 .count { font-size: 36px; line-height: 1; font-weight: 700; }
 .muted { color: var(--muted); }
+.old { color: var(--muted); text-decoration: line-through; font-weight: 400; }
 .text { white-space: pre-line; overflow-wrap: anywhere; }
 .small { color: var(--muted); font-size: 15px; }

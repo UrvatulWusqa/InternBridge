@@ -130,3 +130,6 @@ Answers given after the development guide was written. Where this file and the g
 - **Contact details** in a request are the name, job title and phone number. The login email cannot change.
 - **Review history** keeps every request and answer, with the old value or document next to the new one. Replaced documents are therefore kept after an answer.
 - **Older requests** have only a message. Those companies see it and can update all details and the document, as before.
+- **Coming interview:** the student's dashboard shows the next one at the top, before any other task. The page loads again when the student returns to it.
+- **Old interview times:** a notification is fixed text, so a message whose time no longer holds is crossed out and marked "Changed" or "Cancelled". This is worked out from the interview when the list is read, so older notifications are covered without changing stored data.
+- **Interview times** are shown with am and pm, in Pakistan time. The API still uses the 24-hour clock, because time inputs need it.

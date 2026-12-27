@@ -56,7 +56,7 @@ describe('interviews', () => {
     const { token, people: [a, b] } = await shortlisted(2);
     await plan(token, a.id, '10:30', '11:00').expect(201);
     const res = await plan(token, b.id, '10:45', '11:15').expect(409);
-    assert.match(res.body.error.fields.start, /10:30 to 11:00\. Choose 11:00 or later/);
+    assert.match(res.body.error.fields.start, /10:30 am to 11:00 am\. Choose 11:00 am or later/);
     await plan(token, b.id, '10:00', '11:30').expect(409);
     await plan(token, b.id, '11:00', '11:30').expect(201);
     const [application] = await data(api.get('/api/applications').set(as(a.student)));
@@ -71,7 +71,7 @@ describe('interviews', () => {
     await h.setStatus(other.token, id, 'Shortlisted').expect(200);
     await plan(other.token, id, '10:00', '11:00').expect(201);
     const res = await plan(token, a.id, '10:30', '11:30').expect(409);
-    assert.doesNotMatch(JSON.stringify(res.body), /Secret|10:00/);
+    assert.doesNotMatch(JSON.stringify(res.body), /Secret|10:00|11:00/);
   });
 
   test('two requests at the same moment cannot both take the time', async () => {
@@ -94,6 +94,46 @@ describe('interviews', () => {
     await h.setStatus(token, b.id, 'Rejected').expect(200);
     assert.equal(await Interview.countDocuments({ status: 'Scheduled' }), 0);
     assert.equal((await data(api.get('/api/interviews').set(as(b.student)))).length, 0);
+  });
+
+  test('a message with an old time is marked, and only the current time stays active', async () => {
+    const { token, people: [a, b] } = await shortlisted(2);
+    const shown = async (student) => (await data(api.get('/api/notifications').set(as(student)))).items
+      .filter((n) => /your interview for/.test(n.message)).map((n) => [/ (\w+) your interview/.exec(n.message)[1], /, (.+) \(/.exec(n.message)[1], n.outdated]);
+    const change = (id, body) => api.patch(`/api/interviews/${id}`).set(as(token)).send(body).expect(200);
+    const place = { mode: 'Video call', locationOrLink: 'https://meet.example/2' };
+    const first = await data(plan(token, a.id, '11:30', '12:15'), 201);
+    assert.deepEqual(await shown(a.student), [['scheduled', '11:30 am to 12:15 pm', undefined]]);
+    await change(first.id, { ...place, date: day, start: '14:00', end: '14:30' });
+    assert.match(h.outbox.at(-1).text, /2:00 pm to 2:30 pm/);
+    assert.deepEqual(await shown(a.student), [['moved', '2:00 pm to 2:30 pm', undefined], ['scheduled', '11:30 am to 12:15 pm', 'Changed']]);
+    const [coming] = await data(api.get('/api/interviews').set(as(a.student)));
+    assert.deepEqual([coming.companyName, coming.vacancyTitle, coming.start, coming.locationOrLink], ['Invented Soft', 'Web Intern', '14:00', place.locationOrLink]);
+    await change(first.id, { status: 'Cancelled' });
+    assert.deepEqual((await shown(a.student)).map((n) => n[2]), [undefined, 'Cancelled', 'Cancelled']);
+    assert.deepEqual(await data(api.get('/api/interviews').set(as(a.student))), []);
+
+    // A rejection cancels the interview without its own message about the time.
+    await plan(token, b.id, '00:05', '00:30').expect(201);
+    assert.deepEqual(await shown(b.student), [['scheduled', '12:05 am to 12:30 am', undefined]]);
+    await h.setStatus(token, b.id, 'Rejected').expect(200);
+    assert.equal((await shown(b.student))[0][2], 'Cancelled');
+  });
+
+  test('messages from before this change are marked too', async () => {
+    const { token, people: [a] } = await shortlisted(1);
+    const { id } = await data(plan(token, a.id, '10:30', '11:00'), 201);
+    await api.patch(`/api/interviews/${id}`).set(as(token)).send({ date: day, start: '14:00', end: '14:30', mode: 'Video call', locationOrLink: 'x' }).expect(200);
+    const Notification = require('../src/models/Notification');
+    const twentyFour = { '10:30 am to 11:00 am': '10:30 to 11:00', '2:00 pm to 2:30 pm': '14:00 to 14:30' };
+    for (const n of await Notification.find({ interview: id })) {
+      const [now, old] = Object.entries(twentyFour).find(([text]) => n.message.includes(text));
+      await Notification.updateOne({ _id: n._id }, { $set: { message: n.message.replace(now, old) }, $unset: { interview: 1 } });
+    }
+    const { items } = await data(api.get('/api/notifications').set(as(a.student)));
+    assert.match(items[0].message, /moved .* 2:00 pm to 2:30 pm/);
+    assert.match(items[1].message, /scheduled .* 10:30 am to 11:00 am/);
+    assert.deepEqual([items[0].outdated, items[1].outdated], [undefined, 'Changed']);
   });
 
   test('wrong times and other companies are refused', async () => {
