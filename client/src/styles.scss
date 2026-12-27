@@ -32,6 +32,11 @@ html {
   --neutral-bg: #e8edef;
   --neutral: #3f5056;
 
+  // Parts of a chart. Checked for contrast and for colour-blind readers.
+  --chart-1: #008fa8;
+  --chart-2: #c26a00;
+  --chart-3: #4b3fa0;
+
   // Angular Material parts (dialog, paginator, progress bar) take the same colours.
   --mat-sys-primary: var(--primary);
   --mat-sys-on-surface: var(--text);
