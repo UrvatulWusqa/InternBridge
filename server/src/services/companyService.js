@@ -5,6 +5,8 @@ const { FREE_EMAIL_DOMAINS } = require('../config/constants');
 const { checkTransition } = require('./statusService');
 const { saveFile, deleteFile } = require('./fileService');
 const { sendCompanyDecision } = require('./emailService');
+const { notify, notifyOfficers } = require('./notificationService');
+const { readRequest, describeItem, requireUnlocked, saveReply } = require('./companyRequestService');
 const { badRequest, conflict, notFound } = require('./errors');
 
 // "1234567-8" and "1234567 8" are the same number.
@@ -13,13 +15,13 @@ const normaliseRegistrationNo = (value) => value.toUpperCase().replace(/[^A-Z0-9
 const usesFreeEmail = (email) => FREE_EMAIL_DOMAINS.includes(email.split('@')[1]);
 
 // The only place that changes a company's status.
-async function changeStatus(company, to, { actor, by, comment, set = {}, session }) {
+async function changeStatus(company, to, { actor, by, comment, items, set = {}, session }) {
   const from = company.status;
   checkTransition('company', from, to, actor);
   const updated = await Company.findOneAndUpdate(
     // Matching the old status stops two people from changing it at the same time.
     { _id: company._id, status: from },
-    { $set: { ...set, status: to }, $push: { reviewHistory: { from, to, by, comment, at: new Date() } } },
+    { $set: { ...set, status: to }, $push: { reviewHistory: { from, to, by, comment, items, at: new Date() } } },
     { returnDocument: 'after', session, runValidators: true }
   );
   if (!updated) throw conflict('INVALID_STATUS', 'This company was just changed. Please reload the page');
@@ -68,6 +70,7 @@ async function getCompany(user, id) {
 
 async function updateCompany(user, id, { name, registrationType, registrationNo, website, reply }, file) {
   const { company, profile } = await findForUser(user, id);
+  requireUnlocked(company);
 
   let set = { website: website || '' };
   if (company.status === 'Pending review' || company.status === 'More info needed') {
@@ -98,13 +101,32 @@ async function updateCompany(user, id, { name, registrationType, registrationNo,
     throw err;
   }
   if (file) await deleteFile(oldFile);
+  if (company.status === 'More info needed') await tellOfficers(updated);
   return toView(updated, profile);
 }
 
-async function reviewCompany(officer, id, { status, comment, confirmPermanent }) {
+const tellOfficers = (company) =>
+  notifyOfficers(`${company.name} answered your request for more information`, `/officer/companies/${company._id}`);
+
+/** The answer to a request with items. The company goes back to "Pending review". */
+async function replyToRequest(user, id, { registrationNo, ...body }, files) {
+  const { company, profile } = await findForUser(user, id);
+  if (registrationNo) body.registrationNo = normaliseRegistrationNo(registrationNo);
+  try {
+    const updated = await saveReply(user, company, profile, body, files, changeStatus);
+    await tellOfficers(updated);
+    return toView(updated, await findContact(updated._id));
+  } catch (err) {
+    if (err.code === 11000) throw duplicateCompany();
+    throw err;
+  }
+}
+
+async function reviewCompany(officer, id, { status, comment, items, confirmPermanent }) {
   const { company, profile } = await findForUser(officer, id);
   checkTransition('company', company.status, status, 'officer');
-  if (status !== 'Approved' && !comment) {
+  const asked = status === 'More info needed' ? readRequest(items) : undefined;
+  if (!asked && status !== 'Approved' && !comment) {
     throw badRequest('INVALID_INPUT', 'Please give a reason', { comment: 'Please give a reason' });
   }
   if (status === 'Rejected' && confirmPermanent !== true) {
@@ -112,9 +134,11 @@ async function reviewCompany(officer, id, { status, comment, confirmPermanent })
       'Rejection is permanent. For a mistake that can be fixed, choose "More info needed"',
       { confirmPermanent: 'Please confirm the permanent rejection' });
   }
-  const updated = await changeStatus(company, status, { actor: 'officer', by: officer._id, comment });
+  const updated = await changeStatus(company, status, { actor: 'officer', by: officer._id, comment, items: asked });
+  const list = asked?.map(describeItem);
+  if (asked) await notify(profile?.user?._id, `The Internship Office needs more information. ${list.join('; ')}`, '/recruiter/company');
   const emailSent = profile?.user
-    ? await sendCompanyDecision(profile.user.email, company.name, status, comment)
+    ? await sendCompanyDecision(profile.user.email, company.name, status, comment, list)
     : false;
   return { ...toView(updated, profile), emailSent };
 }
@@ -124,5 +148,5 @@ const duplicateCompany = () =>
     { registrationNo: 'This number is already registered' });
 
 module.exports = {
-  normaliseRegistrationNo, changeStatus, listCompanies, getCompany, updateCompany, reviewCompany, duplicateCompany
+  normaliseRegistrationNo, changeStatus, listCompanies, getCompany, updateCompany, replyToRequest, reviewCompany, duplicateCompany
 };

@@ -1,6 +1,8 @@
 const StudentProfile = require('../models/StudentProfile');
 const RecruiterProfile = require('../models/RecruiterProfile');
+const Company = require('../models/Company');
 const { findStudents } = require('./peopleService');
+const { requireUnlocked } = require('./companyRequestService');
 const { saveFile, deleteFile, fileName } = require('./fileService');
 
 /** Removes repeated skills, whatever their capitals. */
@@ -16,8 +18,11 @@ async function getProfile(user) {
 }
 
 async function updateProfile(user, data) {
-  if (user.role === 'recruiter') await RecruiterProfile.updateOne({ user: user._id }, data);
-  else await StudentProfile.updateOne({ user: user._id }, { ...data, skills: uniqueSkills(data.skills) }, { runValidators: true });
+  if (user.role === 'recruiter') {
+    const { company } = await RecruiterProfile.findOne({ user: user._id });
+    requireUnlocked(await Company.findById(company));
+    await RecruiterProfile.updateOne({ user: user._id }, data);
+  } else await StudentProfile.updateOne({ user: user._id }, { ...data, skills: uniqueSkills(data.skills) }, { runValidators: true });
   return getProfile(user);
 }
 

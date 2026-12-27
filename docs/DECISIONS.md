@@ -103,7 +103,7 @@ Answers given after the development guide was written. Where this file and the g
 - **Interviews are optional.** A shortlisted student can still get an offer directly. Each application has at most one coming interview.
 - **Interview clash:** checked for the company and for the student. Back-to-back is allowed. When the student is busy with another company, the message does not say which one.
 - **Moving on cancels:** an offer, a rejection or a withdrawal cancels an interview that has not happened yet.
-- **Notifications** are shown to students, companies and faculty. The officer has a dashboard with everything that waits instead. The last 50 are listed.
+- **Notifications** are shown to every role. The officer gets one when a company answers a request, and has a dashboard with everything else that waits. The last 50 are listed.
 - **Statistics** count approved placements, so requests that wait, were rejected or were cancelled are not included. The term follows the start date: Spring is January to May, Summer June to August, Fall September to December.
 - **Supervisor suggestion:** compares the expertise with the student's preferred field. Full supervisors are not listed.
 - **Password reset:** the link works once and lasts 24 hours. The page gives the same answer for every email. A new password ends all older logins.
@@ -125,3 +125,8 @@ Answers given after the development guide was written. Where this file and the g
 - **Student addresses** cannot be used for a company, a site supervisor, a host contact or a faculty invitation.
 - **Offers** cannot be accepted after their start date.
 - **Documents stay visible:** starting the evaluation moves an internship to Marks and never deletes work. "Document checks" also lists all started internships, so a student does not leave that page. The confirmation shows what is submitted, late or missing. The officer and the faculty supervisor can open every submitted document and log in Marks and in the internship details, also after the result or a cancellation. Drafts stay private to the student, so they count as missing.
+- **Asking a company for more information:** the officer ticks exact items, with an optional note for each. The list of items is in `server/src/config/companyRequests.js`. The company sees them on its dashboard and profile, in a notification and in the email, and answers exactly those. The API refuses a missing answer and anything that was not asked for.
+- **After such a request** the company's other details are locked until the officer decides, also while the answer is being reviewed. The officer can ask again. Before a first request, a company can still correct its details as before.
+- **Contact details** in a request are the name, job title and phone number. The login email cannot change.
+- **Review history** keeps every request and answer, with the old value or document next to the new one. Replaced documents are therefore kept after an answer.
+- **Older requests** have only a message. Those companies see it and can update all details and the document, as before.

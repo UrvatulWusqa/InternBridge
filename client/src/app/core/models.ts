@@ -12,7 +12,12 @@ export interface CurrentUser {
   company?: { id: string; name: string; status: CompanyStatus };
 }
 
-export interface ReviewEntry { from: string; to: string; comment?: string; at: string }
+export type RequestKey = 'document' | 'additionalDocument' | 'registrationNo' | 'name' | 'website' | 'contact' | 'other';
+/** One thing that the officer asked for. In the company's reply it also has the answer, and what it replaced. */
+export interface RequestItem {
+  key: RequestKey; label: string; detail?: string; note?: string; answer?: string; old?: string; file?: string; oldFile?: string;
+}
+export interface ReviewEntry { from: string; to: string; comment?: string; at: string; items?: RequestItem[] }
 
 export interface Company {
   _id: string;

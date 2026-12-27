@@ -77,17 +77,19 @@ async function removeOld(users, companies) {
   const files = [
     ...await Document.distinct('file', { internship: { $in: internships } }),
     ...await StudentProfile.distinct('cvFile', { user: { $in: users } }),
-    ...await Company.distinct('documentFile', { _id: { $in: companies } })
+    ...await Company.distinct('documentFile', { _id: { $in: companies } }),
+    ...await Company.distinct('reviewHistory.items.file', { _id: { $in: companies } }),
+    ...await Company.distinct('reviewHistory.items.oldFile', { _id: { $in: companies } })
   ];
   const own = { user: { $in: users } };
   const ofInternship = { internship: { $in: internships } };
   for (const [model, filter] of [
     [WeeklyLog, ofInternship], [Document, ofInternship], [Evaluation, ofInternship], [Internship, { _id: { $in: internships } }],
     [Interview, { student: { $in: users } }], [Application, { student: { $in: users } }], [Vacancy, { company: { $in: companies } }],
-    [Notification, own], [VerificationToken, own], [StudentProfile, own], [FacultyProfile, own], [RecruiterProfile, own],
+    [Notification, own], [Notification, { link: { $in: companies.map((id) => `/officer/companies/${id}`) } }], [VerificationToken, own], [StudentProfile, own], [FacultyProfile, own], [RecruiterProfile, own],
     [EligibleStudent, { demo: true }], [Company, { demo: true }]
   ]) await model.deleteMany(filter);
-  for (const file of files.filter(Boolean)) await deleteFile(file);
+  for (const file of new Set(files.filter(Boolean).map(String))) await deleteFile(file);
 }
 
 async function createAccounts(password) {

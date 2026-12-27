@@ -17,30 +17,42 @@ const kinds = {
   }
 };
 
-function uploadOne(field, kindName, { required = true } = {}) {
-  const kind = kinds[kindName];
-  const wrongType = () => badRequest('INVALID_FILE', kind.message, { [field]: kind.message });
-
-  const parser = multer({
+function readFiles(kind, files) {
+  return multer({
     storage: multer.memoryStorage(),
     defParamCharset: 'utf8', // Otherwise names in Urdu or with accents arrive garbled.
-    limits: { fileSize: env.maxUploadMb * 1024 * 1024, files: 1, fields: 30, fieldSize: 50 * 1024 },
+    limits: { fileSize: env.maxUploadMb * 1024 * 1024, files, fields: 30, fieldSize: 50 * 1024 },
     fileFilter: (req, file, done) => {
       const ok = path.extname(file.originalname).toLowerCase() === kind.extension;
-      done(ok ? null : wrongType(), ok);
+      done(ok ? null : wrongType(kind, file.fieldname), ok);
     }
-  }).single(field);
+  });
+}
+const wrongType = (kind, field) => badRequest('INVALID_FILE', kind.message, { [field]: kind.message });
 
+function uploadOne(field, kindName, { required = true } = {}) {
+  const kind = kinds[kindName];
   const check = (req, res, next) => {
     if (!req.file) {
       if (required) throw badRequest('FILE_REQUIRED', 'Please choose a file', { [field]: 'Please choose a file' });
       return next();
     }
-    if (!kind.isValid(req.file.buffer)) throw wrongType();
+    if (!kind.isValid(req.file.buffer)) throw wrongType(kind, field);
     next();
   };
 
-  return [parser, check];
+  return [readFiles(kind, 1).single(field), check];
 }
 
-module.exports = { uploadOne };
+/** One optional file for each field. `req.files` becomes { field: file }. */
+function uploadSome(fields, kindName) {
+  const kind = kinds[kindName];
+  const check = (req, res, next) => {
+    req.files = Object.fromEntries(Object.entries(req.files ?? {}).map(([field, [file]]) => [field, file]));
+    for (const [field, file] of Object.entries(req.files)) if (!kind.isValid(file.buffer)) throw wrongType(kind, field);
+    next();
+  };
+  return [readFiles(kind, fields.length).fields(fields.map((name) => ({ name, maxCount: 1 }))), check];
+}
+
+module.exports = { uploadOne, uploadSome };

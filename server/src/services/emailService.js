@@ -7,15 +7,15 @@ const escapeHtml = (text) =>
 
 // Returns true when the email was handed over. A failure must not undo a sign-up,
 // because the person can ask for the email again.
-async function sendEmail({ to, subject, text, link, linkLabel }) {
+async function sendEmail({ to, subject, text, list = [], link, linkLabel }) {
   if (env.isTest) {
-    outbox.push({ to, subject, text, link });
+    outbox.push({ to, subject, text, list, link });
     return true;
   }
   // Demo accounts use ".example", which can never receive email. Failed deliveries would harm the sender address.
   if (to.endsWith('.example')) return true;
   if (!env.brevoApiKey) {
-    console.log(`[email not sent: no BREVO_API_KEY]\n  To: ${to}\n  ${subject}\n  ${text}\n  ${link || ''}`);
+    console.log(`[email not sent: no BREVO_API_KEY]\n  To: ${to}\n  ${subject}\n  ${[text, ...list].join('\n  - ')}\n  ${link || ''}`);
     return true;
   }
 
@@ -23,6 +23,7 @@ async function sendEmail({ to, subject, text, link, linkLabel }) {
   const linkLine = link
     ? `<p>${escapeHtml(linkLabel)}:<br><a href="${escapeHtml(link)}">${escapeHtml(link)}</a></p>`
     : '';
+  const listLines = list.length ? `<ul>${list.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>` : '';
   try {
     const response = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
@@ -31,7 +32,7 @@ async function sendEmail({ to, subject, text, link, linkLabel }) {
         sender: { name: 'InternBridge', email: env.emailFrom },
         to: [{ email: to }],
         subject,
-        htmlContent: `<html><body><p>${escapeHtml(text)}</p>${linkLine}<p>Internship Office<br>COMSATS Department of Computer Science</p></body></html>`
+        htmlContent: `<html><body><p>${escapeHtml(text)}</p>${listLines}${linkLine}<p>Internship Office<br>COMSATS Department of Computer Science</p></body></html>`
       }),
       signal: AbortSignal.timeout(10000)
     });
@@ -73,11 +74,12 @@ const sendInvitation = (to, name, token, companyName) =>
     linkLabel: 'Accept the invitation'
   });
 
-const sendCompanyDecision = (to, companyName, status, comment) =>
+const sendCompanyDecision = (to, companyName, status, comment, list) =>
   sendEmail({
     to,
     subject: `${companyName}: ${status}`,
-    text: `The Internship Office changed the status of ${companyName} to "${status}".${comment ? ` Comment: ${comment}` : ''}`,
+    text: `The Internship Office changed the status of ${companyName} to "${status}".${comment ? ` Comment: ${comment}` : ''}${list ? ' Please sign in and send:' : ''}`,
+    list,
     link: `${env.appUrl}/login`,
     linkLabel: 'Open InternBridge'
   });

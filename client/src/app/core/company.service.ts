@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
-import { Company, CompanyStatus } from './models';
+import { Company, CompanyStatus, RequestItem } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class CompanyService {
@@ -19,7 +19,11 @@ export class CompanyService {
     return this.api.put(`/companies/${id}`, body);
   }
 
-  review(id: string, body: { status: CompanyStatus; comment: string; confirmPermanent?: boolean }): Observable<Company> {
+  reply(id: string, body: FormData): Observable<Company> {
+    return this.api.post(`/companies/${id}/reply`, body);
+  }
+
+  review(id: string, body: { status: CompanyStatus; comment: string; items?: Pick<RequestItem, 'key' | 'detail' | 'note'>[]; confirmPermanent?: boolean }): Observable<Company> {
     return this.api.post(`/companies/${id}/review`, body);
   }
 }

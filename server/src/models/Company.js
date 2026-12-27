@@ -2,12 +2,19 @@ const { Schema, model } = require('mongoose');
 const { REGISTRATION_TYPES } = require('../config/constants');
 const transitions = require('../config/transitions');
 
+// One requested item. The reply of the company repeats it with the answer, and the value or file that it replaced.
+const itemSchema = new Schema(
+  { key: String, label: String, detail: String, note: String, answer: String, old: String, file: Schema.Types.ObjectId, oldFile: Schema.Types.ObjectId },
+  { _id: false }
+);
+
 const reviewSchema = new Schema(
   {
     from: String,
     to: String,
     by: { type: Schema.Types.ObjectId, ref: 'User' },
     comment: String,
+    items: { type: [itemSchema], default: undefined },
     at: { type: Date, default: Date.now }
   },
   { _id: false }

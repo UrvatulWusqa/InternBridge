@@ -10,7 +10,7 @@ h.useDatabase();
 
 const review = (token, id, status, extra = {}) =>
   api.post(`/api/companies/${id}/review`).set(as(token))
-    .send({ status, comment: 'A reason', confirmPermanent: true, ...extra });
+    .send({ status, comment: 'A reason', confirmPermanent: true, items: [{ key: 'website' }], ...extra });
 
 const details = { name: 'Invented Soft', registrationType: 'NTN', registrationNo: '1234567-8', website: 'https://company.example' };
 
@@ -69,10 +69,11 @@ describe('company review', () => {
 });
 
 describe('company details', () => {
-  test('replying to "More info needed" returns the company to review and replaces the document', async () => {
+  test('replying to an old request without items returns the company to review and replaces the document', async () => {
     const officer = await h.officer();
     const { token, company } = await h.recruiter();
-    await review(officer, company._id, 'More info needed').expect(200);
+    // Requests from before the list of items existed have only a message.
+    await Company.updateOne({}, { status: 'More info needed', $push: { reviewHistory: { to: 'More info needed', comment: 'Old message' } } });
     const res = await api.put(`/api/companies/${company._id}`).set(as(token))
       .field({ ...details, name: 'Corrected Name', reply: 'Fixed' }).attach('document', PDF, 'new.pdf').expect(200);
     assert.equal(res.body.data.status, 'Pending review');
@@ -104,6 +105,149 @@ describe('company details', () => {
       await Company.updateOne({}, { status });
       await api.put(`/api/companies/${company._id}`).set(as(token)).send(details).expect(409);
     }
+  });
+});
+
+describe('requested information', () => {
+  const reply = (token, id, fields, files = {}) => {
+    const req = api.post(`/api/companies/${id}/reply`).set(as(token));
+    for (const [key, value] of Object.entries(fields)) req.field(key, value);
+    for (const [key, name] of Object.entries(files)) req.attach(key, PDF, name);
+    return req;
+  };
+  const everything = [
+    { key: 'document', note: 'The stamp is not readable' }, { key: 'additionalDocument', detail: 'Tax certificate' }, { key: 'registrationNo' },
+    { key: 'name' }, { key: 'website' }, { key: 'contact' }, { key: 'other', detail: 'Office address', note: 'With the city' }
+  ];
+  const answers = {
+    registrationType: 'SECP', registrationNo: '99-88776', name: 'New Name', website: 'https://new.example',
+    contactName: 'New Person', designation: 'Director', phone: '0300 1112223', other: 'Street 1, Islamabad', message: 'All done'
+  };
+  async function asked(items) {
+    const officer = await h.officer();
+    const { token, company } = await h.recruiter();
+    await review(officer, company._id, 'More info needed', { items, comment: '' }).expect(200);
+    return { officer, token, id: company._id };
+  }
+  const notifications = async (token) => (await api.get('/api/notifications').set(as(token)).expect(200)).body.data.items;
+
+  test('the officer has to say what is needed', async () => {
+    const officer = await h.officer();
+    const { company } = await h.recruiter();
+    const cases = [
+      [undefined, 'items'], [[], 'items'], [[{ key: 'password' }], 'items'], [[{ key: 'name' }, { key: 'name' }], 'items'], [['name'], 'items'], [[null], 'items'],
+      [[{ key: 'additionalDocument', detail: ' ' }], 'additionalDocument.detail'], [[{ key: 'other' }], 'other.detail'],
+      [[{ key: 'name', note: 'x'.repeat(501) }], 'name.note']
+    ];
+    for (const [items, field] of cases) {
+      const res = await review(officer, company._id, 'More info needed', { items }).expect(400);
+      assert.ok(res.body.error.fields[field], JSON.stringify(items));
+    }
+    assert.equal((await Company.findOne()).status, 'Pending review');
+  });
+
+  test('the company is told what is needed, by notification and email', async () => {
+    const { token } = await asked(everything);
+    const [notice] = await notifications(token);
+    const { subject, list } = h.outbox.at(-1);
+    assert.equal(subject, 'Invented Soft: More info needed');
+    assert.equal(list.length, 7);
+    assert.equal(list[1], 'Additional document: Tax certificate');
+    assert.equal(list[6], 'Other: Office address. Note: With the city');
+    for (const line of list) assert.ok(notice.message.includes(line), line);
+    assert.equal(notice.link, '/recruiter/company');
+  });
+
+  test('a full answer returns the company to review and keeps the old values', async () => {
+    const { officer, token, id } = await asked(everything);
+    const oldFile = (await Company.findOne()).documentFile;
+    const { data } = (await reply(token, id, answers, { document: 'clear.pdf', additionalDocument: 'tax.pdf' }).expect(200)).body;
+    assert.equal(data.status, 'Pending review');
+    assert.deepEqual([data.name, data.registrationType, data.registrationNo, data.website], ['New Name', 'SECP', '9988776', 'https://new.example']);
+    assert.deepEqual([data.contact.name, data.contact.designation, data.contact.phone], ['New Person', 'Director', '0300 1112223']);
+
+    const { reviewHistory } = (await api.get(`/api/companies/${id}`).set(as(officer)).expect(200)).body.data;
+    assert.deepEqual(reviewHistory.map((entry) => entry.to), ['Pending review', 'More info needed', 'Pending review']);
+    assert.equal(reviewHistory[1].items.length, 7); // The request itself stays as it was.
+    const last = reviewHistory[2];
+    const byKey = Object.fromEntries(last.items.map((item) => [item.key, item]));
+    assert.equal(last.comment, 'All done');
+    assert.deepEqual([byKey.name.old, byKey.name.answer], ['Invented Soft', 'New Name']);
+    assert.deepEqual([byKey.registrationNo.old, byKey.registrationNo.answer], ['NTN 12345678', 'SECP 9988776']);
+    assert.deepEqual([byKey.contact.old, byKey.contact.answer], ['Test Recruiter, HR Manager, +92 300 0000000', 'New Person, Director, 0300 1112223']);
+    assert.deepEqual([byKey.other.detail, byKey.other.answer], ['Office address', 'Street 1, Islamabad']);
+    assert.deepEqual([byKey.document.oldFile, byKey.document.file], [String(oldFile), data.documentFile]);
+
+    const files = [byKey.document.oldFile, byKey.document.file, byKey.additionalDocument.file];
+    const other = await h.recruiter({ email: 'hr@other.example', registrationNo: '7654321' });
+    for (const file of files) {
+      await api.get(`/api/files/${file}`).set(as(officer)).expect(200);
+      await api.get(`/api/files/${file}`).set(as(token)).expect(200);
+      await api.get(`/api/files/${file}`).set(as(other.token)).expect(404);
+    }
+    const [notice] = await notifications(officer);
+    assert.match(notice.message, /New Name answered/);
+    assert.equal(notice.link, `/officer/companies/${id}`);
+  });
+
+  test('every requested item is needed, and nothing else is accepted', async () => {
+    const { token, id } = await asked([{ key: 'website' }, { key: 'additionalDocument', detail: 'Tax certificate' }]);
+    const refused = async (fields, files, field) => {
+      const res = await reply(token, id, fields, files).expect(400);
+      assert.ok(res.body.error.fields[field], field);
+    };
+    const website = 'https://new.example';
+    await refused({ website }, {}, 'additionalDocument');
+    await refused({ website: '' }, { additionalDocument: 'tax.pdf' }, 'website');
+    await refused({ website: 'not a site' }, { additionalDocument: 'tax.pdf' }, 'website');
+    await refused({ website, name: 'Sneaky' }, { additionalDocument: 'tax.pdf' }, 'name');
+    await refused({ website }, { additionalDocument: 'tax.pdf', document: 'other.pdf' }, 'document');
+    await refused({ website }, { additionalDocument: 'tax.exe' }, 'additionalDocument');
+    const saved = await Company.findOne();
+    assert.deepEqual([saved.status, saved.name, saved.website], ['More info needed', 'Invented Soft', 'https://company.example']);
+    assert.equal(await mongoose.connection.db.collection('files.files').countDocuments(), 1);
+    await reply(token, id, { website }, { additionalDocument: 'tax.pdf' }).expect(200);
+    await reply(token, id, { website }, { additionalDocument: 'tax.pdf' }).expect(409);
+  });
+
+  test('fields that were not requested stay locked, also after the answer', async () => {
+    const { officer, token, id } = await asked([{ key: 'website' }]);
+    const put = () => api.put(`/api/companies/${id}`).set(as(token)).send({ ...details, name: 'Sneaky' });
+    const contact = () => api.put('/api/profile').set(as(token)).send({ name: 'Sneaky', designation: 'x', phone: '0300 0000000' });
+    await put().expect(409);
+    await contact().expect(409);
+    await reply(token, id, { website: 'https://new.example' }).expect(200);
+    await put().expect(409);
+    await contact().expect(409);
+    // The officer can ask again, and approve after that.
+    await review(officer, id, 'More info needed', { items: [{ key: 'name' }] }).expect(200);
+    await reply(token, id, { name: 'Third Name' }).expect(200);
+    await review(officer, id, 'Approved').expect(200);
+    await contact().expect(200);
+    assert.equal((await Company.findOne()).reviewHistory.length, 6);
+  });
+
+  test('a number that belongs to another company changes nothing', async () => {
+    const { token, id } = await asked([{ key: 'registrationNo' }, { key: 'contact' }]);
+    await h.recruiter({ email: 'hr@other.example', registrationNo: '7654321' });
+    const { contactName, designation, phone } = answers;
+    const res = await reply(token, id, { registrationType: 'NTN', registrationNo: '7654321', contactName, designation, phone }).expect(409);
+    assert.ok(res.body.error.fields.registrationNo);
+    const { data } = (await api.get(`/api/companies/${id}`).set(as(token)).expect(200)).body;
+    assert.deepEqual([data.status, data.registrationNo, data.contact.name], ['More info needed', '12345678', 'Test Recruiter']);
+  });
+
+  test('only the company itself can answer, and only when it was asked', async () => {
+    const { officer, token, id } = await asked([{ key: 'website' }]);
+    const other = await h.recruiter({ email: 'hr@other.example', registrationNo: '7654321' });
+    const body = { website: 'https://new.example' };
+    await reply(other.token, id, body).expect(404);
+    await reply(other.token, other.company._id, body).expect(409);
+    await reply(officer, id, body).expect(403);
+    await api.post(`/api/companies/${id}/reply`).expect(401);
+    // Two clicks at the same moment give one answer.
+    const both = await Promise.all([reply(token, id, body), reply(token, id, body)]);
+    assert.deepEqual(both.map((r) => r.status).sort(), [200, 409]);
   });
 });
 

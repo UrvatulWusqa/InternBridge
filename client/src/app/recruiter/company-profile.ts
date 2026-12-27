@@ -12,12 +12,14 @@ import { fullAddress, showServerErrors, toFormData } from '../shared/form-errors
 import { ListState } from '../shared/list-state';
 import { PageHeader } from '../shared/page-header';
 import { Panel } from '../shared/panel';
+import { RequestNotice, requestedItems } from '../shared/request-notice';
 import { StatusBadge } from '../shared/status-badge';
 import { Steps } from '../shared/steps';
 import { companyStatusText } from './company-status-text';
+import { RequestReply } from './request-reply';
 
 @Component({
-  imports: [ReactiveFormsModule, Field, InputDirective, FileUpload, ListState, PageHeader, Panel, StatusBadge, Steps],
+  imports: [ReactiveFormsModule, Field, InputDirective, FileUpload, ListState, PageHeader, Panel, RequestNotice, RequestReply, StatusBadge, Steps],
   template: `
     <app-page-header heading="Company profile" [intro]="intro()" />
     <app-list-state [loading]="loading()" [error]="loadError()" (retry)="load()" />
@@ -25,11 +27,14 @@ import { companyStatusText } from './company-status-text';
       @if (saved()) { <div class="notice good" role="status">{{ saved() }}</div> }
       @if (error()) { <div class="notice bad" role="alert">{{ error() }}</div> }
 
-      @if (canEditAll()) {
-        <div role="status" class="notice" [class.warn]="needsReply()">
-          <strong>{{ status().title }}</strong> {{ needsReply() ? c.reviewHistory.at(-1)?.comment : status().text }}
-        </div>
+      @if (needsReply()) { <app-request-notice [company]="c" /> }
+      @else if (inReview()) { <div role="status" class="notice"><strong>{{ status().title }}</strong> {{ status().text }}</div> }
+      @if (inReview()) {
         <app-panel heading="Review progress"><app-steps label="Review progress" [steps]="['Email confirmed', 'Office review', 'Approved']" [current]="1" /></app-panel>
+      }
+      @if (asked()) { <app-request-reply [company]="c" (sent)="answered($event)" /> }
+
+      @if (canEditAll()) {
         <app-panel heading="Company details">
           <form class="stack" style="gap: 18px" [formGroup]="form" (ngSubmit)="submit()" novalidate>
             <div class="two">
@@ -59,7 +64,7 @@ import { companyStatusText } from './company-status-text';
           </form>
         </app-panel>
       } @else {
-        @if (c.status !== 'Approved') {
+        @if (c.status !== 'Approved' && !inReview()) {
           <div role="status" class="notice bad"><strong>{{ status().title }}</strong> {{ status().text }}
             @if (c.reviewHistory.at(-1)?.comment; as comment) { <div>{{ comment }}</div> }</div>
         }
@@ -82,12 +87,16 @@ import { companyStatusText } from './company-status-text';
             </div>
           </app-panel>
           <app-panel heading="Need another change?">
-            <p class="muted">Company name and registration details are locked after {{ c.status === 'Approved' ? 'approval' : 'this decision' }}. Contact the Internship Office to correct them.</p>
+            <p class="muted">@if (inReview()) { These details are locked during the review. The Internship Office will ask you if something else has to change. }
+              @else { Company name and registration details are locked after {{ c.status === 'Approved' ? 'approval' : 'this decision' }}. Contact the Internship Office to correct them. }</p>
           </app-panel>
         </div>
       }
 
       <app-panel heading="Your details">
+        @if (locked()) {
+          <dl class="facts"><div><dt>Full name</dt><dd>{{ c.contact?.name }}</dd></div><div><dt>Job title</dt><dd>{{ c.contact?.designation }}</dd></div><div><dt>Phone number</dt><dd>{{ c.contact?.phone }}</dd></div></dl>
+        } @else {
         <form class="stack" style="gap: 18px" [formGroup]="details" (ngSubmit)="saveDetails()" novalidate>
           @if (detailsError()) { <div class="notice bad" role="alert">{{ detailsError() }}</div> }
           @if (detailsSaved()) { <div class="notice good" role="status">Your details were saved.</div> }
@@ -98,6 +107,7 @@ import { companyStatusText } from './company-status-text';
           </div>
           <div class="row"><button class="btn btn-outline" type="submit" [disabled]="savingDetails()">{{ savingDetails() ? 'Saving…' : 'Save your details' }}</button></div>
         </form>
+        }
       </app-panel>
     }
   `,
@@ -116,11 +126,15 @@ export class CompanyProfile implements OnInit {
   protected readonly error = signal('');
   protected readonly status = computed(() => companyStatusText[this.company()!.status]);
   protected readonly needsReply = computed(() => this.company()?.status === 'More info needed');
-  protected readonly canEditAll = computed(() => ['Pending review', 'More info needed'].includes(this.company()?.status ?? ''));
+  protected readonly inReview = computed(() => ['Pending review', 'More info needed'].includes(this.company()?.status ?? ''));
+  /** After a request with items, the details change only through the answers to it. The API checks this too. */
+  protected readonly locked = computed(() => this.inReview() && this.company()!.reviewHistory.some((entry) => entry.items?.length));
+  protected readonly asked = computed(() => requestedItems(this.company()).length > 0);
+  protected readonly canEditAll = computed(() => this.inReview() && !this.locked());
   protected readonly intro = computed(() => {
     const company = this.company();
     if (!company) return '';
-    if (company.status !== 'Approved') return this.canEditAll() ? 'You can post vacancies once your company is approved.' : '';
+    if (company.status !== 'Approved') return this.inReview() ? 'You can post vacancies once your company is approved.' : '';
     return `Approved by the Internship Office on ${this.datePipe.transform(company.reviewHistory.at(-1)?.at, 'd MMMM y')}`;
   });
   protected readonly form = inject(NonNullableFormBuilder).group({
@@ -153,6 +167,15 @@ export class CompanyProfile implements OnInit {
       },
       error: (error: ApiError) => { this.loading.set(false); this.loadError.set(error.message); }
     });
+  }
+
+  protected answered(company: Company): void {
+    this.show(company);
+    const { name = '', designation = '', phone = '' } = company.contact ?? {};
+    this.details.reset({ name, designation, phone });
+    this.error.set('');
+    this.saved.set('Your answer was sent for review.');
+    window.scrollTo({ top: 0 });
   }
 
   private show(company: Company): void {

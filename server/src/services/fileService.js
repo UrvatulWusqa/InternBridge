@@ -22,7 +22,7 @@ function saveFile(file, metadata) {
 async function deleteFile(id) {
   if (!id) return;
   try {
-    await bucket().delete(id);
+    await bucket().delete(new mongoose.Types.ObjectId(String(id)));
   } catch (err) {
     console.error('Could not delete file', String(id), err.message);
   }
@@ -34,7 +34,10 @@ const accessRules = {
     if (user.role === 'officer') return true;
     if (user.role !== 'recruiter') return false;
     const profile = await RecruiterProfile.findOne({ user: user._id });
-    return Boolean(profile && (await Company.exists({ _id: profile.company, documentFile: fileId })));
+    // Earlier documents stay readable, because the review history shows them.
+    return Boolean(profile && (await Company.exists({
+      _id: profile.company, $or: [{ documentFile: fileId }, { 'reviewHistory.items.file': fileId }, { 'reviewHistory.items.oldFile': fileId }]
+    })));
   },
   // The student, their faculty supervisor and the officer. The company does not see the report.
   async 'final-report'(user, fileId) {

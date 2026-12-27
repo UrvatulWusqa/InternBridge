@@ -68,7 +68,7 @@ const areas: Record<Role, Area> = {
           <a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: isHome(item.path) }"
             ariaCurrentWhenActive="page">{{ item.label }}</a>
         }
-        @if (hasNotifications()) {
+        @if (area()) {
           <a [routerLink]="auth.homeUrl() + '/notifications'" routerLinkActive="active" ariaCurrentWhenActive="page">Notifications
             @if (extras.unread()) { <span class="unread">{{ extras.unread() }}<span class="hidden"> unread</span></span> }</a>
         }
@@ -109,13 +109,11 @@ export class Layout {
   });
 
   protected readonly extras = inject(ExtrasService);
-  /** The dashboard of the officer already lists everything that waits. */
-  protected readonly hasNotifications = computed(() => !!this.auth.user() && this.auth.user()!.role !== 'officer');
 
   constructor() {
     // The number is renewed each time another page opens.
     inject(Router).events.pipe(filter((event) => event instanceof NavigationEnd), startWith(null), takeUntilDestroyed()).subscribe(() => {
-      if (this.hasNotifications()) this.extras.notifications().subscribe({ error: () => {} });
+      if (this.area()) this.extras.notifications().subscribe({ error: () => {} });
     });
   }
 

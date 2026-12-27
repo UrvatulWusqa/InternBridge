@@ -11,5 +11,6 @@ export const officerRoutes: Routes = [
   { path: 'marks', title: 'Marks | InternBridge', loadComponent: () => import('../shared/marks-list').then((m) => m.MarksList) },
   { path: 'marks/:id', title: 'Marks | InternBridge', loadComponent: () => import('../shared/marks-form').then((m) => m.MarksForm) },
   { path: 'statistics', title: 'Statistics | InternBridge', loadComponent: () => import('./statistics').then((m) => m.StatisticsPage) },
+  { path: 'notifications', title: 'Notifications | InternBridge', loadComponent: () => import('../shared/notifications').then((m) => m.NotificationsPage) },
   { path: 'invitations', title: 'Invitations | InternBridge', loadComponent: () => import('./invitations').then((m) => m.Invitations) }
 ];

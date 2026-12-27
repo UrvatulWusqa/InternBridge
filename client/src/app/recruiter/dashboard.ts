@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../core/auth.service';
+import { CompanyService } from '../core/company.service';
 import { ExtrasService } from '../core/extras.service';
 import { ApplicationStatus } from '../core/models';
 import { PlacementService } from '../core/placement.service';
@@ -11,15 +12,17 @@ import { Loader } from '../shared/loader';
 import { NextTask } from '../shared/next-task';
 import { PageHeader } from '../shared/page-header';
 import { Panel } from '../shared/panel';
+import { RequestNotice } from '../shared/request-notice';
 import { waitingFor } from '../shared/work';
 import { companyStatusText } from './company-status-text';
 
 @Component({
-  imports: [RouterLink, ListState, NextTask, PageHeader, Panel],
+  imports: [RouterLink, ListState, NextTask, PageHeader, Panel, RequestNotice],
   template: `
     <app-page-header [heading]="heading()" [intro]="company()?.name ?? ''" />
     <app-list-state [loading]="data.loading()" [error]="data.error()" (retry)="data.load()" />
-    @if (task(); as t) { <app-next-task [heading]="t.heading" [text]="t.text" [link]="t.link" [action]="t.action" /> }
+    @if (asked(); as c) { <app-request-notice [company]="c" [link]="true" /> }
+    @else if (task(); as t) { <app-next-task [heading]="t.heading" [text]="t.text" [link]="t.link" [action]="t.action" /> }
     @if (company()?.status === 'Approved' && data.value()) {
       <div class="cards">
         @for (card of cards(); track card.text) {
@@ -35,8 +38,11 @@ export class RecruiterDashboard implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly placements = inject(PlacementService);
   private readonly extras = inject(ExtrasService);
+  private readonly companies = inject(CompanyService);
   protected readonly data = new Loader(() => forkJoin({ vacancies: this.placements.vacancies(), applications: this.placements.applications(), internships: this.placements.internships(),
-    interviews: this.extras.interviews() }));
+    interviews: this.extras.interviews(), companies: this.companies.list() }));
+  /** The company, while the Internship Office waits for more information. */
+  protected readonly asked = computed(() => this.data.value()?.companies.find((c) => c.status === 'More info needed'));
   protected readonly company = computed(() => this.auth.user()?.company);
   protected readonly heading = computed(() => `${greeting()}, ${firstName(this.auth.user()?.name)}`);
 

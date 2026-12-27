@@ -3,6 +3,7 @@ const Notification = require('../models/Notification');
 const RecruiterProfile = require('../models/RecruiterProfile');
 const Company = require('../models/Company');
 const Vacancy = require('../models/Vacancy');
+const User = require('../models/User');
 const { notFound } = require('./errors');
 
 /** Inside a transaction a failure undoes everything. Outside one, a lost notification must not break the action. */
@@ -14,6 +15,11 @@ async function notify(user, message, link, session = null) {
     if (session) throw err;
     console.error('Notification failed:', err.message);
   }
+}
+
+async function notifyOfficers(message, link) {
+  const officers = await User.find({ role: 'officer', active: true }, '_id');
+  await Promise.all(officers.map((officer) => notify(officer._id, message, link)));
 }
 
 const recruiterOf = async (company, session = null) => (await RecruiterProfile.findOne({ company }).session(session))?.user;
@@ -79,4 +85,4 @@ async function markAllRead(user) {
   return listNotifications(user);
 }
 
-module.exports = { notify, recruiterOf, applicationChanged, internshipChanged, supervisorAssigned, listNotifications, markRead, markAllRead };
+module.exports = { notify, notifyOfficers, recruiterOf, applicationChanged, internshipChanged, supervisorAssigned, listNotifications, markRead, markAllRead };
