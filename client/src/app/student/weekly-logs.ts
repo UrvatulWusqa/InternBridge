@@ -38,9 +38,9 @@ import { UploadForm } from './upload-form';
               @for (l of opened(); track l.week) {
                 <tr>
                   <th scope="row">Week {{ l.week }}</th>
-                  <td>{{ l.start | day: 'd MMM' }} to {{ l.end | day: 'd MMM' }}@if (l.late) { <div class="sub">Late{{ l.counts === undefined ? '' : l.counts ? ', counts' : ', does not count' }}</div> }</td>
-                  <td>@if (reviewBadge(l, 'siteReview'); as b) { <app-status-badge [status]="b.text" [tone]="b.tone" /> }</td>
-                  <td>@if (reviewBadge(l, 'facultyReview'); as b) { <app-status-badge [status]="b.text" [tone]="b.tone" /> }</td>
+                  <td data-label="Dates">{{ l.start | day: 'd MMM' }} to {{ l.end | day: 'd MMM' }}@if (l.late) { <div class="sub">Late{{ l.counts === undefined ? '' : l.counts ? ', counts' : ', does not count' }}</div> }</td>
+                  <td data-label="Site supervisor">@if (reviewBadge(l, 'siteReview'); as b) { <app-status-badge [status]="b.text" [tone]="b.tone" /> }</td>
+                  <td data-label="Faculty">@if (reviewBadge(l, 'facultyReview'); as b) { <app-status-badge [status]="b.text" [tone]="b.tone" /> }</td>
                   <td><div class="actions">
                     @if (submitted(l)) { <button class="link" type="button" [attr.aria-label]="'View week ' + l.week" (click)="viewer.open(l)">View</button> }
                     @if (l.week === week()) { <span class="small">Open above</span> }
@@ -54,7 +54,7 @@ import { UploadForm } from './upload-form';
       }
     }
   `,
-  styles: `.actions { display: flex; gap: 18px; align-items: center; }`
+  styles: `.actions { display: flex; flex-wrap: wrap; gap: 0 18px; align-items: center; }`
 })
 export class WeeklyLogs implements OnInit {
   private readonly placements = inject(PlacementService);

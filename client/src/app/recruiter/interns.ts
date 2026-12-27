@@ -19,15 +19,15 @@ import { logsDone } from '../shared/work';
       <app-list-state [loading]="!list.value() && list.loading()" [error]="list.error()" [empty]="!interns().length" emptyText="Interns appear here after a student accepts your offer." (retry)="list.load()" />
       @if (interns().length) {
         <table class="table">
-          <thead><tr><th style="width: 26%">Intern</th><th style="width: 24%">Dates</th><th style="width: 18%">Status</th><th class="number" style="width: 10%">Logs</th><th>Evaluation</th></tr></thead>
+          <thead><tr><th style="width: 26%">Intern</th><th style="width: 21%">Dates</th><th style="width: 21%">Status</th><th class="number" style="width: 10%">Logs</th><th>Evaluation</th></tr></thead>
           <tbody>
             @for (i of interns(); track i.id) {
               <tr>
                 <th scope="row"><a [routerLink]="i.id">{{ i.student.name }}</a><div class="sub">{{ i.role }}</div></th>
-                <td>{{ i.startDate | day: 'd MMM' }} to {{ i.endDate | day }}</td>
-                <td><app-status-badge [status]="i.status" /></td>
-                <td class="number">{{ logsDone(i) }} of {{ i.logs.length }}</td>
-                <td>
+                <td data-label="Dates">{{ i.startDate | day: 'd MMM' }} to {{ i.endDate | day }}</td>
+                <td data-label="Status"><app-status-badge [status]="i.status" /></td>
+                <td data-label="Logs" class="number">{{ logsDone(i) }} of {{ i.logs.length }}</td>
+                <td data-label="Evaluation">
                   @if (i.evaluations.company; as e) {
                     @if (e.submitted) { <app-status-badge [status]="e.total + ' / ' + e.max" tone="good" /> }
                     @else if (e.open) { <a class="link" [routerLink]="[i.id, 'evaluate']" [attr.aria-label]="'Evaluate ' + i.student.name">Evaluate</a>

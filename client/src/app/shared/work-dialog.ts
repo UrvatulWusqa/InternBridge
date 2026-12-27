@@ -14,7 +14,7 @@ import { titleOf } from './work';
     </div>
   `,
   // Only the content scrolls, so the title and the Close button always stay on the screen.
-  styles: `.dialog { max-height: 94vh; } .dialog > * { flex-shrink: 0; } app-work-content { flex: 0 1 auto !important; min-height: 0; overflow-y: auto; }`
+  styles: `.dialog { max-height: 94dvh; } .dialog > * { flex-shrink: 0; } app-work-content { flex: 0 1 auto !important; min-height: 0; overflow-y: auto; }`
 })
 export class WorkDialog {
   protected readonly item = inject<WeeklyLog | WorkDocument>(MAT_DIALOG_DATA);

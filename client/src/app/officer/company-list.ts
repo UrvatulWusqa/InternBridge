@@ -36,9 +36,9 @@ import { StatusBadge } from '../shared/status-badge';
             @for (c of shown(); track c._id) {
               <tr>
                 <th scope="row"><div>{{ c.name }}</div><div class="sub">{{ c.contact?.freeEmail ? 'Personal email used' : c.website?.replace(scheme, '') }}</div></th>
-                <td>{{ c.registrationType }} {{ c.registrationNo }}</td>
-                <td>{{ c.createdAt | date: 'd MMM y' }}</td>
-                <td><app-status-badge [status]="c.status" /></td>
+                <td data-label="Number">{{ c.registrationType }} {{ c.registrationNo }}</td>
+                <td data-label="Registered">{{ c.createdAt | date: 'd MMM y' }}</td>
+                <td data-label="Status"><app-status-badge [status]="c.status" /></td>
                 <td><a class="link" [routerLink]="['/officer/companies', c._id]" [attr.aria-label]="action(c) + ' ' + c.name">{{ action(c) }}</a></td>
               </tr>
             }
@@ -50,6 +50,7 @@ import { StatusBadge } from '../shared/status-badge';
   styles: `
     .filters { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
     .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    @media (max-width: 767px) { .filters { grid-template-columns: minmax(0, 1fr); } }
   `
 })
 export class CompanyList implements OnInit {

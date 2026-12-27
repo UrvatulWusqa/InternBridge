@@ -19,8 +19,8 @@ import { WorkViewer } from './work-dialog';
             @for (log of internship().logs; track log.week) {
               <tr>
                 <th scope="row">@if (submitted(log)) { <button class="link" type="button" (click)="viewer.open(log)">Week {{ log.week }}</button> } @else { Week {{ log.week }} }</th>
-                <td>@if (reviewBadge(log, 'siteReview'); as b) { <app-status-badge [status]="b.text" [tone]="b.tone" /> }</td>
-                <td>@if (reviewBadge(log, 'facultyReview'); as b) { <app-status-badge [status]="b.text" [tone]="b.tone" /> }</td>
+                <td data-label="Site supervisor">@if (reviewBadge(log, 'siteReview'); as b) { <app-status-badge [status]="b.text" [tone]="b.tone" /> }</td>
+                <td data-label="Faculty">@if (reviewBadge(log, 'facultyReview'); as b) { <app-status-badge [status]="b.text" [tone]="b.tone" /> }</td>
               </tr>
             }
           </tbody>

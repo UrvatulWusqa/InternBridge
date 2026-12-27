@@ -45,7 +45,7 @@ const RATINGS = [{ value: 4, label: 'Excellent' }, { value: 3, label: 'Very good
               <tr>
                 <th scope="row">{{ c.label }}@if (tried() && !scores()[c.key]) { <div class="field-error">Choose a rating</div> }</th>
                 @for (r of ratings; track r.value) {
-                  <td><input class="rating" type="radio" [name]="c.key" [disabled]="!open()" [checked]="scores()[c.key] === r.value" (change)="rate(c.key, r.value)" [attr.aria-label]="c.label + ': ' + r.label" /></td>
+                  <td [attr.data-label]="r.label"><input class="rating" type="radio" [name]="c.key" [disabled]="!open()" [checked]="scores()[c.key] === r.value" (change)="rate(c.key, r.value)" [attr.aria-label]="c.label + ': ' + r.label" /></td>
                 }
               </tr>
             }
@@ -74,7 +74,15 @@ const RATINGS = [{ value: 4, label: 'Excellent' }, { value: 3, label: 'Very good
       </app-panel>
     }
   `,
-  styles: `.rating { width: 22px; height: 22px; accent-color: var(--primary); }`
+  styles: `
+    .rating { width: 22px; height: 22px; accent-color: var(--primary); }
+    /* Phones: the ratings are below the criterion, two in a row, with their names. */
+    @media (max-width: 767px) {
+      tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+      tbody th { grid-column: 1 / -1; }
+      td, td[data-label] { min-height: 44px; display: flex; flex-direction: row-reverse; align-items: center; justify-content: flex-end; gap: 10px; }
+    }
+  `
 })
 export class EvaluationForm implements OnInit {
   private readonly placements = inject(PlacementService);

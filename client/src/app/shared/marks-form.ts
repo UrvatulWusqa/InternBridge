@@ -96,7 +96,10 @@ const ROWS = {
       </div>
     }
   `,
-  styles: `.mark { display: grid; grid-template-columns: 1fr 170px; gap: 16px; align-items: end; padding-bottom: 18px; border-bottom: 1px solid var(--line); }`
+  styles: `
+    .mark { display: grid; grid-template-columns: 1fr 170px; gap: 16px; align-items: end; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+    @media (max-width: 767px) { .mark { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
+  `
 })
 export class MarksForm implements OnInit {
   private readonly placements = inject(PlacementService);

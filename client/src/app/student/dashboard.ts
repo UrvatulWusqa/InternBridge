@@ -47,7 +47,7 @@ import { internshipText } from './internship-text';
             @if (comingUp().length) {
               <table class="table">
                 <thead><tr><th>What</th><th style="width: 28%">Due</th><th style="width: 30%">Status</th></tr></thead>
-                <tbody>@for (w of comingUp(); track w.title) { <tr><th scope="row">{{ w.title }}</th><td>{{ w.item.due | day }}</td><td><app-status-badge [status]="w.item.status" [tone]="w.item.overdue ? 'bad' : undefined" /></td></tr> }</tbody>
+                <tbody>@for (w of comingUp(); track w.title) { <tr><th scope="row">{{ w.title }}</th><td data-label="Due">{{ w.item.due | day }}</td><td data-label="Status"><app-status-badge [status]="w.item.status" [tone]="w.item.overdue ? 'bad' : undefined" /></td></tr> }</tbody>
               </table>
             } @else { <p class="muted" style="padding: 20px">Nothing to submit now.</p> }
           </app-panel>

@@ -50,8 +50,8 @@ const decisions: Partial<Record<CompanyStatus, { status: CompanyStatus; label: s
                   @for (item of a.items; track item.key) {
                     <tr>
                       <th scope="row">{{ title(item) }}@if (item.note) { <div class="sub">{{ item.note }}</div> }</th>
-                      <td>@if (item.oldFile) { <button class="link" type="button" (click)="open(item.oldFile, c.name + ', earlier')">Open earlier PDF</button> } @else { {{ item.old }} }</td>
-                      <td>@if (item.file) { <button class="link" type="button" [attr.aria-label]="'Open ' + title(item)" (click)="open(item.file, title(item))">Open PDF</button> }
+                      <td data-label="Before">@if (item.oldFile) { <button class="link" type="button" (click)="open(item.oldFile, c.name + ', earlier')">Open earlier PDF</button> } @else { {{ item.old }} }</td>
+                      <td data-label="Answer">@if (item.file) { <button class="link" type="button" [attr.aria-label]="'Open ' + title(item)" (click)="open(item.file, title(item))">Open PDF</button> }
                         @else { <span class="text">{{ item.answer }}</span> @if (item.answer === item.old) { <div class="sub">Not changed</div> } }</td>
                     </tr>
                   }

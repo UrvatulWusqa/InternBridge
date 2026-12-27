@@ -59,8 +59,8 @@ const OPEN = ['Applied', 'Shortlisted', 'Interview'];
             @for (a of list.value(); track a.id) {
               <tr>
                 <th scope="row"><a class="plain" [routerLink]="['/student/vacancies', a.vacancy.id]">{{ a.vacancy.title }}</a><div class="sub">{{ a.companyName }}</div></th>
-                <td>{{ a.appliedAt | date: 'd MMM y' }}</td>
-                <td><app-status-badge [status]="a.status" [tone]="tone(a)" /></td>
+                <td data-label="Applied">{{ a.appliedAt | date: 'd MMM y' }}</td>
+                <td data-label="Status"><app-status-badge [status]="a.status" [tone]="tone(a)" /></td>
                 <td>@if (canWithdraw(a)) { <button class="link" type="button" [disabled]="saving()" [attr.aria-label]="'Withdraw from ' + a.vacancy.title" (click)="withdraw(a)">Withdraw</button> }</td>
               </tr>
             }

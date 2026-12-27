@@ -23,7 +23,7 @@ import { NoWork } from './no-work';
       <app-panel heading="How your marks add up" [flush]="true">
         <table class="table">
           <thead><tr><th style="width: 28%">Evaluator</th><th>Based on</th><th class="number" style="width: 16%">Marks</th></tr></thead>
-          <tbody>@for (row of rows(); track row.who) { <tr><th scope="row">{{ row.who }}</th><td>{{ row.basis }}</td><td class="number">{{ row.marks }}</td></tr> }</tbody>
+          <tbody>@for (row of rows(); track row.who) { <tr><th scope="row">{{ row.who }}</th><td data-label="Based on">{{ row.basis }}</td><td data-label="Marks" class="number">{{ row.marks }}</td></tr> }</tbody>
         </table>
       </app-panel>
       @if (comments().length) {

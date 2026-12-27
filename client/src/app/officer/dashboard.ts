@@ -36,7 +36,7 @@ import { lateWork } from './document-checks';
           <thead><tr><th style="width: 36%">Task</th><th style="width: 34%">Who</th><th>Waiting since</th></tr></thead>
           <tbody>
             @for (task of tasks(); track task.link) {
-              <tr><td><a class="link" [routerLink]="task.link">{{ task.label }}</a></td><td>{{ task.who }}</td><td>{{ task.since | date: 'd MMM y' }}</td></tr>
+              <tr><td><a class="link" [routerLink]="task.link">{{ task.label }}</a></td><td data-label="Who">{{ task.who }}</td><td data-label="Waiting since">{{ task.since | date: 'd MMM y' }}</td></tr>
             }
           </tbody>
         </table>
@@ -50,7 +50,7 @@ import { lateWork } from './document-checks';
             @for (i of overdue(); track i.id) {
               <tr><td><app-status-badge status="Evaluation overdue" tone="warn" /></td>
                 <th scope="row"><a [routerLink]="['/officer/marks', i.id]">{{ i.companyName }}</a><div class="sub">{{ i.student.name }}</div></th>
-                <td>Was due {{ i.evaluations.company?.due | day }}</td></tr>
+                <td data-label="Details">Was due {{ i.evaluations.company?.due | day }}</td></tr>
             }
           </tbody>
         </table>

@@ -83,8 +83,8 @@ const BEFORE_START = ['Pending approval', 'Awaiting supervisor', 'Awaiting agree
                       @for (s of supervisors.value(); track s.id) {
                         <tr>
                           <td><label class="choice"><input type="radio" name="supervisor" [checked]="s.id === supervisor()" (change)="supervisor.set(s.id)" />{{ s.name }}</label></td>
-                          <td>{{ s.expertise.join(', ') }}</td>
-                          <td><div>{{ s.interns }} of {{ s.maxInterns }}</div>@if (s.match) { <div class="sub">Fits the preferred field</div> }</td>
+                          <td data-label="Expertise">{{ s.expertise.join(', ') }}</td>
+                          <td data-label="Interns"><div>{{ s.interns }} of {{ s.maxInterns }}</div>@if (s.match) { <div class="sub">Fits the preferred field</div> }</td>
                         </tr>
                       }
                     </tbody>

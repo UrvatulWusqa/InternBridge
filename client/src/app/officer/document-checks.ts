@@ -37,8 +37,8 @@ export const lateWork = (internships: Internship[]) => internships
             @for (l of late(); track l.item.id) {
               <tr>
                 <th scope="row"><div>{{ l.internship.student.name }}</div><div class="sub">{{ l.internship.student.registrationNo }}</div></th>
-                <td><button class="link" type="button" (click)="open(l.internship, l.item)">{{ l.title }}</button></td>
-                <td>{{ lateBy(l.item) }}</td>
+                <td data-label="Document"><button class="link" type="button" (click)="open(l.internship, l.item)">{{ l.title }}</button></td>
+                <td data-label="Late by">{{ lateBy(l.item) }}</td>
                 <td><div class="row" style="gap: 8px">
                   <button class="btn btn-outline" type="button" [disabled]="saving()" (click)="decide(l.item, true)">Counts</button>
                   <button class="btn btn-outline" type="button" [disabled]="saving()" (click)="decide(l.item, false)">Does not count</button>
@@ -57,7 +57,7 @@ export const lateWork = (internships: Internship[]) => internships
             @for (m of missing(); track m.internship.id) {
               <tr>
                 <th scope="row"><div>{{ m.internship.student.name }}</div><div class="sub">{{ m.internship.student.registrationNo }}</div></th>
-                <td>{{ m.titles }}</td><td>{{ m.due | day }}</td>
+                <td data-label="Missing">{{ m.titles }}</td><td data-label="Due">{{ m.due | day }}</td>
                 <td><button class="btn btn-outline" type="button" [disabled]="saving()" [attr.aria-label]="'Start evaluation of ' + m.internship.student.name" (click)="start(m.internship)">Start evaluation</button></td>
               </tr>
             }
@@ -73,8 +73,8 @@ export const lateWork = (internships: Internship[]) => internships
             @for (i of all(); track i.id) {
               <tr>
                 <th scope="row"><div>{{ i.student.name }}</div><div class="sub">{{ i.student.registrationNo }}</div></th>
-                <td>{{ submittedText(i) }}</td>
-                <td><app-status-badge [status]="i.status" /></td>
+                <td data-label="Submitted">{{ submittedText(i) }}</td>
+                <td data-label="Status"><app-status-badge [status]="i.status" /></td>
                 <td><div class="row" style="gap: 0 16px">
                   <a class="link" [routerLink]="['/officer/placements', i.id]" [attr.aria-label]="'View the documents of ' + i.student.name">View documents</a>
                   @if (['Under evaluation', 'Passed', 'Failed'].includes(i.status)) { <a class="link" [routerLink]="['/officer/marks', i.id]" [attr.aria-label]="'Open the marks of ' + i.student.name">Open marks</a> }

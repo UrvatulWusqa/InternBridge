@@ -33,9 +33,9 @@ import { NoWork, canUploadForm, hasStarted } from './no-work';
             @for (key of formKeys; track key) {
               <tr>
                 <th scope="row">{{ formTitles[key] }}<div class="sub">Optional copy</div></th>
-                <td><app-template-link [template]="template(key)" /></td>
-                <td>{{ i.startDate | day }}</td>
-                <td>@if (i.forms?.[key]; as form) { <app-status-badge [status]="'Uploaded ' + (form.at | date: 'd MMM')" tone="good" /> } @else { <app-status-badge status="Not uploaded" tone="neutral" /> }</td>
+                <td data-label="Template"><app-template-link [template]="template(key)" /></td>
+                <td data-label="Due">{{ i.startDate | day }}</td>
+                <td data-label="Status">@if (i.forms?.[key]; as form) { <app-status-badge [status]="'Uploaded ' + (form.at | date: 'd MMM')" tone="good" /> } @else { <app-status-badge status="Not uploaded" tone="neutral" /> }</td>
                 <td><div class="actions">
                   @if (i.forms?.[key]; as form) { <button class="link" type="button" [attr.aria-label]="'View ' + formTitles[key]" (click)="open(form.file, key)">View</button> }
                   @if (canUpload(i, key)) { <a class="link" [routerLink]="key" [attr.aria-label]="(i.forms?.[key] ? 'Replace ' : 'Upload ') + formTitles[key]">{{ i.forms?.[key] ? 'Replace' : 'Upload' }}</a> }
@@ -46,9 +46,9 @@ import { NoWork, canUploadForm, hasStarted } from './no-work';
               @for (d of i.documents; track d.title) {
                 <tr>
                   <th scope="row">{{ d.title }}</th>
-                  <td>@if (d.type === 'progress') { <span class="small">Written online</span> } @else { <app-template-link [template]="template(d.type)" /> }</td>
-                  <td>{{ d.due | day }}</td>
-                  <td><app-status-badge [status]="d.status" [tone]="d.overdue ? 'bad' : undefined" />
+                  <td data-label="Template">@if (d.type === 'progress') { <span class="small">Written online</span> } @else { <app-template-link [template]="template(d.type)" /> }</td>
+                  <td data-label="Due">{{ d.due | day }}</td>
+                  <td data-label="Status"><app-status-badge [status]="d.status" [tone]="d.overdue ? 'bad' : undefined" />
                     @if (d.late) { <div class="sub">Late{{ d.counts === undefined ? '' : d.counts ? ', counts' : ', does not count' }}</div> }</td>
                   <td><div class="actions">
                     @if (submitted(d)) { <button class="link" type="button" [attr.aria-label]="'View ' + d.title" (click)="viewer.open(d)">View</button> }
@@ -64,7 +64,7 @@ import { NoWork, canUploadForm, hasStarted } from './no-work';
       @if (!started()) { <app-no-work text="The other documents open when your internship starts." /> }
     }
   `,
-  styles: `.actions { display: flex; gap: 18px; align-items: center; }`
+  styles: `.actions { display: flex; flex-wrap: wrap; gap: 0 18px; align-items: center; }`
 })
 export class Documents implements OnInit {
   private readonly placements = inject(PlacementService);

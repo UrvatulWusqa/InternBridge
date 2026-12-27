@@ -22,10 +22,10 @@ import { logsDone, waitingFor } from '../shared/work';
             @for (i of list.value(); track i.id) {
               <tr>
                 <th scope="row"><a [routerLink]="['/faculty/interns', i.id]">{{ i.student.name }}</a><div class="sub">{{ i.student.registrationNo }}</div></th>
-                <td><div>{{ i.companyName }}</div><div class="sub">{{ i.role }}</div></td>
-                <td class="number">{{ logsDone(i) }} of {{ i.logs.length }}</td>
-                <td><app-status-badge [status]="i.status" /></td>
-                <td>
+                <td data-label="Company"><div>{{ i.companyName }}</div><div class="sub">{{ i.role }}</div></td>
+                <td data-label="Logs" class="number">{{ logsDone(i) }} of {{ i.logs.length }}</td>
+                <td data-label="Status"><app-status-badge [status]="i.status" /></td>
+                <td data-label="To do">
                   @if (i.evaluations.faculty?.open) { <a class="link" [routerLink]="['/faculty/marks', i.id]">Enter marks</a> }
                   @else if (waitingFor('faculty', [i])[0]; as item) { <a class="link" routerLink="/faculty/reviews" [queryParams]="{ item: item.id }">{{ item.title }}</a> }
                 </td>

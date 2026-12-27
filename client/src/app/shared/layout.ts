@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, startWith } from 'rxjs';
@@ -62,9 +62,15 @@ const areas: Record<Role, Area> = {
   selector: 'app-layout',
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
   template: `
-    <aside>
-      <div class="top"><div class="brand">InternBridge</div><div class="area">{{ area()?.name }}</div></div>
-      <nav aria-label="Main">
+    <aside [class.open]="menuOpen()" (document:keydown.escape)="menuOpen() && closeMenu(toggle)">
+      <div class="top">
+        <div><div class="brand">InternBridge</div><div class="area">{{ area()?.name }}</div></div>
+        <button #toggle class="toggle" type="button" aria-controls="menu" [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())">
+          {{ menuOpen() ? 'Close' : 'Menu' }}
+          @if (extras.unread() && !menuOpen()) { <span class="unread">{{ extras.unread() }}<span class="hidden"> unread</span></span> }
+        </button>
+      </div>
+      <nav id="menu" aria-label="Main" (click)="menuOpen.set(false)">
         @for (item of area()?.menu; track item.path) {
           <a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: isHome(item.path) }"
             ariaCurrentWhenActive="page">{{ item.label }}</a>
@@ -93,11 +99,34 @@ const areas: Record<Role, Area> = {
     .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .account { margin-top: auto; padding: 16px 14px 0; border-top: 1px solid var(--dark-line); }
     .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+    .toggle { display: none; }
     .account button { min-height: 44px; padding: 0; border: 0; background: none; color: #fff; font: inherit; text-decoration: underline; cursor: pointer; }
     aside :focus-visible { outline-color: #fff; }
     main { min-width: 0; padding: 36px 40px 48px; }
     /* Every page is a column of sections with the same gap. */
-    main ::ng-deep > router-outlet + * { display: flex; flex-direction: column; gap: 24px; }
+    main ::ng-deep > router-outlet + * { display: flex; flex-direction: column; gap: 24px; max-width: 1440px; margin: 0 auto; }
+
+    /* Tablets and phones: the side menu becomes a bar at the top. The Menu button opens it over the whole screen. */
+    @media (max-width: 1023px) {
+      :host { display: block; padding-top: 68px; }
+      aside { position: fixed; z-index: 10; inset: 0 0 auto; height: auto; padding: 0 24px; gap: 16px; }
+      .top { min-height: 68px; flex: none; padding: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+      .brand { font-size: 20px; line-height: 1.3; }
+      .toggle { min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--dark-line); border-radius: 8px;
+        background: none; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+      nav, .account { display: none; }
+      aside.open { bottom: 0; overscroll-behavior: contain; }
+      .open nav { display: flex; }
+      .open nav a { min-height: 48px; flex: none; }
+      .open .account { display: block; padding-bottom: 20px; }
+      .open + main { visibility: hidden; }
+      main { padding: 28px 24px 40px; }
+    }
+    @media (max-width: 767px) {
+      aside { padding: 0 16px; }
+      main { padding: 24px 16px 40px; }
+      main ::ng-deep > router-outlet + * { gap: 20px; }
+    }
   `
 })
 export class Layout {
@@ -110,12 +139,20 @@ export class Layout {
   });
 
   protected readonly extras = inject(ExtrasService);
+  /** Only small screens have the Menu button. */
+  protected readonly menuOpen = signal(false);
 
   constructor() {
-    // The number is renewed each time another page opens.
+    // The number is renewed and the menu closes each time another page opens.
     inject(Router).events.pipe(filter((event) => event instanceof NavigationEnd), startWith(null), takeUntilDestroyed()).subscribe(() => {
+      this.menuOpen.set(false);
       if (this.area()) this.extras.notifications().subscribe({ error: () => {} });
     });
+  }
+
+  protected closeMenu(button: HTMLElement): void {
+    this.menuOpen.set(false);
+    button.focus();
   }
 
   /** "/officer" also starts every other officer address, so the dashboard link needs an exact match. */

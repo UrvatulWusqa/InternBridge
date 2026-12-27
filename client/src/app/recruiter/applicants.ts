@@ -41,10 +41,10 @@ import { StatusBadge, Tone } from '../shared/status-badge';
               <tr>
                 <th scope="row"><div>{{ a.student!.name }}</div><div class="sub">{{ a.student!.program }}</div>
                   @if (!vacancy()) { <div class="sub">{{ a.vacancy.title }}</div> }</th>
-                <td>@if (a.match; as m) { <div>{{ m.score }}%</div><div class="small">{{ missingText(m) }}</div> }@if (a.status !== 'Withdrawn') { <div class="small">{{ a.student!.contact }}</div> }</td>
-                <td>@if (a.status !== 'Withdrawn') { <button class="link" type="button" [attr.aria-label]="'Open the CV of ' + a.student!.name" (click)="openCv(a)">Open</button> }</td>
-                <td><app-status-badge [status]="a.status" [tone]="tone(a)" /></td>
-                <td>
+                <td data-label="Match">@if (a.match; as m) { <div>{{ m.score }}%</div><div class="small">{{ missingText(m) }}</div> }@if (a.status !== 'Withdrawn') { <div class="small">{{ a.student!.contact }}</div> }</td>
+                <td data-label="CV">@if (a.status !== 'Withdrawn') { <button class="link" type="button" [attr.aria-label]="'Open the CV of ' + a.student!.name" (click)="openCv(a)">Open</button> }</td>
+                <td data-label="Status"><app-status-badge [status]="a.status" [tone]="tone(a)" /></td>
+                <td data-label="Next step">
                   <div class="row" style="gap: 0 16px">
                     @if (a.status === 'Applied') { <button class="link" type="button" [disabled]="saving()" (click)="change(a, 'Shortlisted')">Shortlist</button> }
                     @if (a.status === 'Shortlisted' || a.status === 'Interview') { <a class="link" [routerLink]="[a.id, 'offer']">Make offer</a> }
@@ -60,7 +60,10 @@ import { StatusBadge, Tone } from '../shared/status-badge';
       }
     </app-panel>
   `,
-  styles: `.filters { display: grid; grid-template-columns: 1.7fr 1fr; gap: 16px; }`
+  styles: `
+    .filters { display: grid; grid-template-columns: 1.7fr 1fr; gap: 16px; }
+    @media (max-width: 767px) { .filters { grid-template-columns: minmax(0, 1fr); } }
+  `
 })
 export class Applicants implements OnInit {
   private readonly placements = inject(PlacementService);

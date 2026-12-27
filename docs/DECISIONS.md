@@ -46,7 +46,7 @@ Answers given after the development guide was written. Where this file and the g
 
 ## Screen design
 
-- Every screen follows `docs/mockups/`, using the shared styles in `client/src/styles.scss` and the components in `client/src/app/shared/`. Desktop only.
+- Every screen follows `docs/mockups/`, using the shared styles in `client/src/styles.scss` and the components in `client/src/app/shared/`. The mockups show the desktop; "Later changes" below covers smaller screens.
 - Names and numbers in the mockups are sample data. If a mockup conflicts with the guide or this file, the guide and this file win.
 - Menu items, dashboard cards and "Forgot your password?" appear only in the phase that builds them, so no link leads nowhere.
 - The company website stays optional.
@@ -145,3 +145,8 @@ Answers given after the development guide was written. Where this file and the g
 - **Passwords:** a new one needs 8 characters or more with a capital letter, a small letter, a number and a symbol. Common passwords, one character repeated 4 times, and the person's own name, email or registration number are refused. A reset cannot reuse the current password. The API checks all of this for sign-up, invitations and resets, and the form shows the first five rules while typing. The rules are in `server/src/services/passwordService.js`.
 - **Older passwords** that do not follow the rules still work for signing in, so nobody is locked out.
 - **A tab that was open during an update** asks for files of the old version, which are gone. The app then loads the new version by itself and opens the page that was clicked. Without a connection it stays where it is and shows a message.
+- **All screen sizes:** the app now works from 320px phones to large monitors. This replaces the earlier "Desktop only". The look and the content are the same everywhere.
+  - Below 1200px, side columns move under the main content.
+  - Below 1024px, the side menu becomes a bar at the top with a Menu button, and the notes on the sign-in and sign-up pages move below the form.
+  - Below 768px, everything is in one column, and each table row becomes a block. Each cell then shows its column name, taken from its `data-label`. A new table column therefore needs both a heading and a `data-label`.
+- **Browsers without a PDF viewer**, such as many on Android phones, show a message instead of an empty preview. The link to open the PDF works there too.

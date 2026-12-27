@@ -15,6 +15,7 @@ import { RouterLink } from '@angular/router';
     h2 { margin-bottom: 4px; font-size: 21px; }
     p { color: var(--dark-muted); }
     a:focus-visible { outline-color: #fff; }
+    @media (max-width: 767px) { :host { padding: 20px 16px; flex-direction: column; align-items: flex-start; gap: 16px; } }
   `
 })
 export class NextTask {

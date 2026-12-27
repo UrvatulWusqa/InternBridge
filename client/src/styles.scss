@@ -48,11 +48,11 @@ html {
 
 body {
   margin: 0;
-  min-width: 1024px;
   min-height: 100vh;
   background: var(--page);
   color: var(--text);
   font: 400 16px/1.5 Figtree, system-ui, sans-serif;
+  overflow-wrap: break-word;
 }
 
 h1, h2, h3, p, dl, dd, ol, ul { margin: 0; }
@@ -175,5 +175,40 @@ form > .row:last-child { padding-top: 4px; }
 .old { color: var(--muted); text-decoration: line-through; font-weight: 400; }
 .text { white-space: pre-line; overflow-wrap: anywhere; }
 .small { color: var(--muted); font-size: 15px; }
+
+/* Smaller screens. Below 1024px the side menu becomes a bar at the top: see shared/layout.ts. */
+@media (max-width: 1199px) {
+  .with-side { grid-template-columns: minmax(0, 1fr); }
+  .table th, .table td { padding-inline: 12px; }
+  .table .btn { padding: 8px 12px; white-space: normal; }
+}
+
+@media (max-width: 1023px) {
+  html { scroll-padding-top: 84px; } // The bar at the top must not cover a field that gets the focus.
+}
+
+/* Phones */
+@media (max-width: 767px) {
+  h1 { font-size: 26px; }
+  .btn { padding: 8px 16px; white-space: normal; }
+  .two, .three { grid-template-columns: minmax(0, 1fr); }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .facts, .facts.wide { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px 16px; }
+  .facts.single { grid-template-columns: minmax(0, 1fr); }
+  .dialog { padding: 20px 16px; }
+  .count { font-size: 30px; }
+
+  // A table becomes a list. Each row is a block, and each cell shows the name of its column from data-label.
+  .table, .table tbody, .table tbody tr, .table tbody th, .table tbody td { display: block; }
+  .table thead { display: none; }
+  .table tbody tr { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .table tbody tr:last-child { border-bottom: 0; }
+  .table tbody :is(th, td) { padding: 3px 0; border: 0; }
+  .table tbody td:is(:empty, :has(> .row:empty)) { display: none; }
+  .table .number { text-align: left; }
+  .table tbody [data-label] { display: grid; grid-template-columns: 110px minmax(0, 1fr); column-gap: 12px; align-items: baseline; justify-items: start; }
+  .table tbody [data-label]::before { content: attr(data-label); grid-row: 1 / span 5; color: var(--muted); font-size: 15px; font-weight: 400; }
+}
+
 /* The short message at the bottom, from core/page-load-errors.ts. */
 .mat-mdc-snack-bar-container .mat-mdc-button { font: 600 14px Figtree, sans-serif; --mat-snack-bar-button-color: #fff; }

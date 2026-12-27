@@ -17,6 +17,7 @@ import { RouterLink } from '@angular/router';
     :host { display: flex; gap: 16px; align-items: flex-end; justify-content: space-between; }
     .text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
     .back { min-height: 32px; display: inline-flex; align-items: center; align-self: flex-start; font-weight: 600; }
+    @media (max-width: 767px) { :host { flex-direction: column; align-items: flex-start; } }
   `
 })
 export class PageHeader {

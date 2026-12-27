@@ -11,8 +11,9 @@ import { Component, input } from '@angular/core';
   `,
   styles: `
     :host { display: block; background: #fff; border: 1px solid var(--line); border-radius: 10px; min-width: 0; overflow: hidden; }
-    .head { padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); }
+    .head { padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid var(--line); }
     .body { padding: 20px; }
+    @media (max-width: 767px) { .head { padding: 14px 16px; } .body { padding: 16px; } }
   `
 })
 export class Panel {

@@ -24,7 +24,7 @@ import { StatusBadge } from './status-badge';
             @for (n of list.value()!.items; track n.id) {
               <tr>
                 <td><button class="link" [style.font-weight]="n.read ? 400 : 600" [class.old]="n.outdated" type="button" (click)="open(n)">{{ n.message }}</button></td>
-                <td>{{ n.createdAt | date: 'd MMM y, h:mm a' }}</td>
+                <td data-label="When">{{ n.createdAt | date: 'd MMM y, h:mm a' }}</td>
                 <td>@if (n.outdated) { <app-status-badge [status]="n.outdated" tone="neutral" /> } @else if (!n.read) { <app-status-badge status="New" tone="info" /> }</td>
               </tr>
             }

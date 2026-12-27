@@ -27,8 +27,8 @@ import { TemplateLink } from '../shared/template-link';
             @for (t of all; track t.key) {
               <tr>
                 <th scope="row">{{ t.title }}</th>
-                <td>@if (t.file) { <div class="text">{{ t.name }}</div><div class="sub">Updated {{ t.updatedAt | date: 'd MMM y' }}</div> } @else { <span class="small">No file yet</span> }</td>
-                <td>@if (t.file) { <app-template-link [template]="t" /> }</td>
+                <td data-label="Current file">@if (t.file) { <div class="text">{{ t.name }}</div><div class="sub">Updated {{ t.updatedAt | date: 'd MMM y' }}</div> } @else { <span class="small">No file yet</span> }</td>
+                <td data-label="Download">@if (t.file) { <app-template-link [template]="t" /> }</td>
                 <td><div class="upload">
                   <app-file-upload [compact]="true" [linkText]="t.file ? 'Replace file' : 'Choose file'" accept=".docx" [label]="'Word file for ' + t.title" [formControl]="control(t.key)" />
                   @if (control(t.key).value) { <button class="btn" type="button" [disabled]="!!saving()" (click)="save(t)">{{ saving() === t.key ? 'Saving…' : 'Save' }}</button> }
@@ -40,7 +40,7 @@ import { TemplateLink } from '../shared/template-link';
       </app-panel>
     }
   `,
-  styles: `.upload { display: flex; align-items: center; justify-content: space-between; gap: 16px; }`
+  styles: `.upload { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }`
 })
 export class TemplatesPage implements OnInit {
   private readonly service = inject(TemplateService);

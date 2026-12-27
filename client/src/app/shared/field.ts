@@ -91,7 +91,8 @@ export class InputDirective {
       background: transparent; color: var(--primary); font: inherit; font-weight: 600; cursor: pointer; }
     .help, li { color: var(--muted); font-size: 15px; }
     ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; }
-    li [aria-hidden] { display: inline-block; width: 14px; }
+    li { padding-left: 18px; text-indent: -18px; }
+    li [aria-hidden] { display: inline-block; width: 14px; text-indent: 0; }
     .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .good { color: var(--good); }
     .help.error, li.error { color: var(--error); }

@@ -23,14 +23,14 @@ import { submittedText } from './work';
             @for (i of shown(); track i.id) {
               <tr>
                 <th scope="row"><div>{{ i.student.name }}</div><div class="sub">{{ i.student.registrationNo }}</div></th>
-                <td><div>{{ i.companyName }}</div><div class="sub">{{ i.role }}</div></td>
-                <td><a class="link" [routerLink]="i.id" [attr.aria-label]="'View the submitted work of ' + i.student.name">{{ submittedText(i) }}</a></td>
-                <td>
+                <td data-label="Company"><div>{{ i.companyName }}</div><div class="sub">{{ i.role }}</div></td>
+                <td data-label="Submitted work"><a class="link" [routerLink]="i.id" [attr.aria-label]="'View the submitted work of ' + i.student.name">{{ submittedText(i) }}</a></td>
+                <td data-label="Your marks">
                   @if (i.evaluations[type()]; as e) {
                     <a class="link" [routerLink]="i.id" [attr.aria-label]="(e.submitted ? 'View the marks of ' : 'Enter marks for ') + i.student.name">{{ e.submitted ? e.total + ' / ' + e.max : 'Enter marks' }}</a>
                   }
                 </td>
-                <td><app-status-badge [status]="i.status" />@if (i.result) { <div class="sub">{{ i.result.total }} of 100</div> }</td>
+                <td [attr.data-label]="isOfficer() ? 'Result' : 'Status'"><app-status-badge [status]="i.status" />@if (i.result) { <div class="sub">{{ i.result.total }} of 100</div> }</td>
               </tr>
             }
           </tbody>

@@ -35,10 +35,10 @@ const EXAMPLE = 'Registration no.,Name,University email,Program,Completed semest
                 <thead><tr><th style="width: 12%">Row</th><th style="width: 30%">Registration no.</th><th>Problem</th></tr></thead>
                 <tbody>
                   @for (row of r.problems; track row.line) {
-                    <tr><th scope="row">{{ row.line }}</th><td>{{ row.registrationNo }}</td><td>{{ sentence(row.message) }}</td></tr>
+                    <tr><th data-label="Row" scope="row">{{ row.line }}</th><td data-label="Registration no.">{{ row.registrationNo }}</td><td data-label="Problem">{{ sentence(row.message) }}</td></tr>
                   }
                   @for (row of r.warnings; track row.line) {
-                    <tr><th scope="row">{{ row.line }}</th><td>{{ row.registrationNo }}</td><td>{{ sentence(row.message) }}</td></tr>
+                    <tr><th data-label="Row" scope="row">{{ row.line }}</th><td data-label="Registration no.">{{ row.registrationNo }}</td><td data-label="Problem">{{ sentence(row.message) }}</td></tr>
                   }
                 </tbody>
               </table>
@@ -68,7 +68,7 @@ const EXAMPLE = 'Registration no.,Name,University email,Program,Completed semest
     </div>
 
     <app-panel heading="Students" [flush]="true">
-      <app-field panelAction style="width: 260px" label="Find a student"><input appInput type="search" [formControl]="search" /></app-field>
+      <app-field panelAction style="width: 260px; max-width: 100%" label="Find a student"><input appInput type="search" [formControl]="search" /></app-field>
       <app-list-state [loading]="loading()" [error]="error()" [empty]="!list()?.students?.length"
         [emptyText]="search.value ? 'No student matches this search.' : 'No students yet. Import the list above.'" (retry)="reload.next(1)" />
       @if (list(); as l) {
@@ -80,8 +80,8 @@ const EXAMPLE = 'Registration no.,Name,University email,Program,Completed semest
               @for (s of l.students; track s.id) {
                 <tr>
                   <th scope="row"><div>{{ s.name }}</div><div class="sub">{{ s.registrationNo }}</div></th>
-                  <td>{{ s.program }}</td><td class="number">{{ s.completedSemesters }}</td><td class="number">{{ s.cgpa }}</td>
-                  <td><app-status-badge [status]="account(s)" /></td>
+                  <td data-label="Program">{{ s.program }}</td><td data-label="Semesters" class="number">{{ s.completedSemesters }}</td><td data-label="CGPA" class="number">{{ s.cgpa }}</td>
+                  <td data-label="Account"><app-status-badge [status]="account(s)" /></td>
                 </tr>
               }
             </tbody>

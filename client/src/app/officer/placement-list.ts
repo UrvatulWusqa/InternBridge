@@ -20,8 +20,8 @@ import { StatusBadge } from '../shared/status-badge';
             @for (i of waiting(); track i.id) {
               <tr>
                 <th scope="row"><div>{{ i.student.name }}</div><div class="sub">{{ i.student.registrationNo }}</div></th>
-                <td><div>{{ i.companyName }}</div><div class="sub">{{ i.role }}</div></td>
-                <td><app-status-badge [status]="i.source" /></td>
+                <td data-label="Company and role"><div>{{ i.companyName }}</div><div class="sub">{{ i.role }}</div></td>
+                <td data-label="Route"><app-status-badge [status]="i.source" /></td>
                 <td><a class="link" [routerLink]="i.id" [attr.aria-label]="'Review the placement of ' + i.student.name">Review</a></td>
               </tr>
             }
@@ -37,9 +37,9 @@ import { StatusBadge } from '../shared/status-badge';
             @for (i of others(); track i.id) {
               <tr>
                 <th scope="row"><a [routerLink]="i.id">{{ i.student.name }}</a><div class="sub">{{ i.student.registrationNo }}</div></th>
-                <td>{{ i.companyName }}</td>
-                <td>{{ i.facultySupervisor?.name ?? 'Not assigned' }}</td>
-                <td><app-status-badge [status]="i.status" /></td>
+                <td data-label="Company">{{ i.companyName }}</td>
+                <td data-label="Faculty supervisor">{{ i.facultySupervisor?.name ?? 'Not assigned' }}</td>
+                <td data-label="Status"><app-status-badge [status]="i.status" /></td>
               </tr>
             }
           </tbody>

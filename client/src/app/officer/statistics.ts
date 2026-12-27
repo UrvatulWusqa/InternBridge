@@ -11,7 +11,7 @@ import { Panel } from '../shared/panel';
   imports: [BarChart, Field, InputDirective, ListState, PageHeader, Panel],
   template: `
     <app-page-header heading="Statistics" [intro]="intro()">
-      <app-field label="Term" style="width: 220px">
+      <app-field label="Term" style="width: 220px; max-width: 100%">
         <select appInput #chosen (change)="choose(chosen.value)">
           <option value="">All terms</option>
           @for (t of stats.value()?.terms; track t) { <option [value]="t" [selected]="t === term()">{{ t }}</option> }

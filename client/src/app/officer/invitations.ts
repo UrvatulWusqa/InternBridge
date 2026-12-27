@@ -26,8 +26,8 @@ import { StatusBadge } from '../shared/status-badge';
               @for (i of invitations(); track i.email) {
                 <tr>
                   <th scope="row"><div>{{ i.name }}</div><div class="sub">{{ i.email }}</div></th>
-                  <td><div>{{ i.role }}</div>@if (i.companyName) { <div class="sub">{{ i.companyName }}</div> }</td>
-                  <td><app-status-badge [status]="i.status === 'Invited' ? 'Waiting' : i.status" /></td>
+                  <td data-label="Role"><div>{{ i.role }}</div>@if (i.companyName) { <div class="sub">{{ i.companyName }}</div> }</td>
+                  <td data-label="Status"><app-status-badge [status]="i.status === 'Invited' ? 'Waiting' : i.status" /></td>
                   <td>
                     @if (i.status === 'Invited') {
                       <button class="link" type="button" [disabled]="saving()" [attr.aria-label]="'Resend invitation to ' + i.name" (click)="invite(i)">Resend</button>

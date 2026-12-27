@@ -26,10 +26,10 @@ import { StatusBadge } from '../shared/status-badge';
             @for (v of list.value(); track v._id) {
               <tr>
                 <td><a class="link" [routerLink]="v._id">{{ v.title }}</a></td>
-                <td>{{ v.deadline | day }}</td>
-                <td class="number">{{ v.filledSeats }} of {{ v.seats }}</td>
-                <td class="number">@if (v.applicants) { <a routerLink="/recruiter/applicants" [queryParams]="{ vacancy: v._id }">{{ v.applicants }}</a> } @else { 0 }</td>
-                <td><app-status-badge [status]="v.shownStatus" /></td>
+                <td data-label="Apply by">{{ v.deadline | day }}</td>
+                <td data-label="Seats filled" class="number">{{ v.filledSeats }} of {{ v.seats }}</td>
+                <td data-label="Applicants" class="number">@if (v.applicants) { <a routerLink="/recruiter/applicants" [queryParams]="{ vacancy: v._id }">{{ v.applicants }}</a> } @else { 0 }</td>
+                <td data-label="Status"><app-status-badge [status]="v.shownStatus" /></td>
               </tr>
             }
           </tbody>

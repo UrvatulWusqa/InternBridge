@@ -57,7 +57,10 @@ import { matchTone } from '../shared/work';
       @if (list.value()) { <app-panel><p class="muted">No open vacancy matches. Try other words, or check again later.</p></app-panel> }
     }
   `,
-  styles: `.filters { display: grid; grid-template-columns: 1.75fr 1fr 1fr; gap: 16px; } .title { font-size: 20px; }`
+  styles: `
+    .filters { display: grid; grid-template-columns: 1.75fr 1fr 1fr; gap: 16px; } .title { font-size: 20px; }
+    @media (max-width: 767px) { .filters { grid-template-columns: minmax(0, 1fr); } }
+  `
 })
 export class VacancyList implements OnInit {
   private readonly placements = inject(PlacementService);
