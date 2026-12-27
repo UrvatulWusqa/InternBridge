@@ -11,6 +11,7 @@ const RecruiterProfile = require('../models/RecruiterProfile');
 const Company = require('../models/Company');
 const VerificationToken = require('../models/VerificationToken');
 const { createToken, useToken, findToken } = require('./tokenService');
+const { requireNotPersonal } = require('./passwordService');
 const { sendVerification, sendPasswordReset } = require('./emailService');
 const { saveFile, deleteFile } = require('./fileService');
 const companyService = require('./companyService');
@@ -41,6 +42,7 @@ async function registerStudent({ registrationNo, email, password }) {
       `You need at least ${eligibility.minSemesters} completed semesters and a CGPA of ${eligibility.minCgpa.toFixed(1)}`);
   }
   if (await User.exists({ email, _id: { $ne: existing?._id } })) throw emailTaken();
+  requireNotPersonal(password, listed);
 
   const passwordHash = await hashPassword(password);
   if (existing) {
@@ -86,6 +88,7 @@ async function removeExpiredRecruiterSignups(email, company) {
 
 async function registerRecruiter(data, file) {
   const { email, password, name, designation, phone, companyName, registrationType, website } = data;
+  requireNotPersonal(password, { email, name });
   const registration = { registrationType, registrationNo: companyService.normaliseRegistrationNo(data.registrationNo) };
 
   await removeExpiredRecruiterSignups(email, registration);
@@ -172,6 +175,12 @@ async function resetPassword({ token, password }) {
   const passwordHash = await hashPassword(password);
   return mongoose.connection.transaction(async (session) => {
     const userId = await useToken(token, 'reset-password', session);
+    // A refusal here also gives the link back.
+    const user = await User.findById(userId).select('+passwordHash').session(session);
+    requireNotPersonal(password, { email: user.email, name: (await describeUser(user)).name });
+    if (user.passwordHash && (await bcrypt.compare(password, user.passwordHash))) {
+      throw badRequest('INVALID_INPUT', 'Please check the highlighted fields', { password: 'This is your current password. Choose a new one' });
+    }
     await User.updateOne({ _id: userId }, { passwordHash, passwordChangedAt: Math.floor(Date.now() / 1000) }, { session });
     await confirmEmail(userId, session); // The link reached this inbox, so the email is verified too.
     return { changed: true };
@@ -185,6 +194,7 @@ async function acceptInvite({ token, password, designation, expertise, maxIntern
     // The link reached this inbox, so the email is verified too.
     const user = await User.findByIdAndUpdate(userId, { passwordHash, emailVerified: true },
       { session, returnDocument: 'after' });
+    requireNotPersonal(password, { email: user.email, name: (await describeUser(user)).name });
     // The two kinds of invited people fill in different fields. An error here also gives the link back.
     const required = user.role === 'faculty'
       ? { expertise: [expertise, 'Add at least one area of expertise'], maxInterns: [maxInterns, 'Enter a number from 1 to 50'] }

@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const { env } = require('../src/config/env');
 const { connectDatabase } = require('../src/config/database');
 const User = require('../src/models/User');
+const { passwordProblem } = require('../src/services/passwordService');
 const { hashPassword } = require('../src/services/authService');
 
 async function createOfficer() {
@@ -10,9 +11,8 @@ async function createOfficer() {
   const password = process.env.FIRST_OFFICER_PASSWORD || '';
   if (!env.mongoUri) throw new Error('MONGODB_URI is missing');
   if (!email.includes('@')) throw new Error('FIRST_OFFICER_EMAIL is missing');
-  if (password.length < 8 || Buffer.byteLength(password) > 72) {
-    throw new Error('FIRST_OFFICER_PASSWORD needs 8 to 72 characters');
-  }
+  const problem = passwordProblem(password);
+  if (problem) throw new Error(`FIRST_OFFICER_PASSWORD is not strong enough: ${problem}`);
 
   await connectDatabase(env.mongoUri);
   console.log(`Database: ${mongoose.connection.name}`);

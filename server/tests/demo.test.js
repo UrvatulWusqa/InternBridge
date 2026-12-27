@@ -21,13 +21,13 @@ test('demo data can be loaded again and leaves real records alone', async () => 
   await seedDemo(h.PASSWORD);
   const first = await countAll();
   const id = (await model('User').findOne({ email: 'usman@demo.example' })).id;
-  await seedDemo('another-password');
+  await seedDemo('Another-one-1');
   assert.deepEqual(await countAll(), first);
   assert.equal((await model('User').findOne({ email: 'usman@demo.example' })).id, id);
   assert.equal(await model('User').countDocuments({ demo: { $ne: true } }), real.User);
   assert.equal(await model('Application').countDocuments({ status: 'Applied' }), 2);
 
-  const student = await h.login('usman@demo.example', 'another-password');
+  const student = await h.login('usman@demo.example', 'Another-one-1');
   const [internship] = (await h.api.get('/api/internships').set(h.as(student)).expect(200)).body.data;
   assert.equal(internship.status, 'Documents due');
   assert.equal(internship.endDate, addDays(today(), -1));

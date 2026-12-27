@@ -5,6 +5,7 @@
 const mongoose = require('mongoose');
 const { env } = require('../src/config/env');
 const { connectDatabase } = require('../src/config/database');
+const { passwordProblem } = require('../src/services/passwordService');
 const { hashPassword } = require('../src/services/authService');
 const { saveFile, deleteFile } = require('../src/services/fileService');
 const { schedule } = require('../src/services/scheduleService');
@@ -164,7 +165,8 @@ async function createInternship({ officer, student, company, faculty, title, cat
 }
 
 async function seedDemo(password) {
-  if (!password || password.length < 8 || Buffer.byteLength(password) > 72) throw new Error('DEMO_PASSWORD needs 8 to 72 characters');
+  const problem = passwordProblem(password ?? '');
+  if (problem) throw new Error(`DEMO_PASSWORD is not strong enough: ${problem}`);
   const [users, companyIds] = [await User.distinct('_id', { demo: true }), await Company.distinct('_id', { demo: true })];
   await checkNothingReal(users, companyIds);
   await removeOld(users, companyIds);

@@ -7,7 +7,7 @@ import { AuthService } from '../core/auth.service';
 import { SentEmail } from '../core/models';
 import { AsideNote, AsideNotes } from '../shared/aside-notes';
 import { Field, InputDirective, PasswordField } from '../shared/field';
-import { fixFieldsText, fullEmail, registrationNumber, showServerErrors, STUDENT_EMAIL_DOMAIN, studentEmail } from '../shared/form-errors';
+import { fixFieldsText, fullEmail, registrationNumber, showServerErrors, STUDENT_EMAIL_DOMAIN, studentEmail, strongPassword } from '../shared/form-errors';
 import { PublicPage } from '../shared/public-page';
 import { CheckEmail } from './check-email';
 
@@ -56,7 +56,7 @@ export class StudentSignUp {
   protected readonly form = inject(NonNullableFormBuilder).group({
     registrationNo: ['', [Validators.required, registrationNumber]],
     email: ['', [Validators.required, fullEmail, studentEmail]],
-    password: ['', [Validators.required, Validators.minLength(8)]]
+    password: ['', strongPassword]
   });
 
   constructor() {

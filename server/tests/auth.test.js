@@ -124,14 +124,14 @@ describe('email links', () => {
 
   test('someone who signs up with the number of a classmate gets nothing', async () => {
     await h.listStudent();
-    await signUp({ password: 'attacker-password' });
+    await signUp({ password: 'Attacker-secret-9' });
     const first = h.lastToken();
     // The classmate can still sign up, which ends the first link and password.
     await signUp().expect(201);
-    await api.post('/api/auth/verify-email').send({ token: first, password: 'attacker-password' }).expect(400);
-    await api.post('/api/auth/verify-email').send({ token: h.lastToken(), password: 'attacker-password' }).expect(400);
+    await api.post('/api/auth/verify-email').send({ token: first, password: 'Attacker-secret-9' }).expect(400);
+    await api.post('/api/auth/verify-email').send({ token: h.lastToken(), password: 'Attacker-secret-9' }).expect(400);
     await api.post('/api/auth/verify-email').send({ token: h.lastToken(), password: PASSWORD }).expect(200);
-    await signUp({ password: 'attacker-password' }).expect(409);
+    await signUp({ password: 'Attacker-secret-9' }).expect(409);
   });
 
   test('an old link is renewed only for its own account', async () => {
@@ -150,14 +150,14 @@ describe('email links', () => {
 
   test('a password reset also confirms the email, for a student and for a company', async () => {
     await h.listStudent();
-    await signUp({ password: 'forgotten-one' });
+    await signUp({ password: 'Forgotten-one-1' });
     await h.registerRecruiter().expect(201);
     for (const email of ['fa23-bcs-001@isbstudent.comsats.edu.pk', 'hr@company.example']) {
       const before = h.outbox.length;
       await api.post('/api/auth/forgot-password').send({ email }).expect(200);
       await h.mails(before + 1);
-      await api.post('/api/auth/reset-password').send({ token: h.lastToken(), password: PASSWORD }).expect(200);
-      await h.login(email);
+      await api.post('/api/auth/reset-password').send({ token: h.lastToken(), password: 'Blue-horse-7' }).expect(200);
+      await h.login(email, 'Blue-horse-7');
     }
     assert.equal((await Company.findOne()).status, 'Pending review');
   });

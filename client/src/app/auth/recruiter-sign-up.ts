@@ -7,7 +7,7 @@ import { SentEmail } from '../core/models';
 import { AsideNote, AsideNotes } from '../shared/aside-notes';
 import { Field, InputDirective, PasswordField } from '../shared/field';
 import { FileUpload } from '../shared/file-upload';
-import { fixFieldsText, fullAddress, fullEmail, showServerErrors, toFormData } from '../shared/form-errors';
+import { fixFieldsText, fullAddress, fullEmail, showServerErrors, toFormData, strongPassword } from '../shared/form-errors';
 import { PublicPage } from '../shared/public-page';
 import { Steps } from '../shared/steps';
 import { CheckEmail } from './check-email';
@@ -101,7 +101,7 @@ export class RecruiterSignUp {
     designation: ['', Validators.required],
     email: ['', [Validators.required, fullEmail]],
     phone: ['', [Validators.required, Validators.pattern(/^\s*\+?[0-9 ()-]{7,20}\s*$/)]],
-    password: ['', [Validators.required, Validators.minLength(8)]]
+    password: ['', strongPassword]
   });
   protected readonly company = this.builder.group({
     companyName: ['', Validators.required],

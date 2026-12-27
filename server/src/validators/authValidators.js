@@ -1,5 +1,6 @@
 const { body } = require('express-validator');
 const { REGISTRATION_TYPES, TOKEN_PURPOSES } = require('../config/constants');
+const { passwordProblem } = require('../services/passwordService');
 const { cleanRegistrationNo, isRegistrationNo, emailOf, isStudentEmail, usesStudentDomain } = require('../services/studentIdService');
 
 const text = (field, label, max = 100) =>
@@ -13,11 +14,14 @@ const email = () =>
 /** For companies and supervisors. */
 const notStudent = (chain) => chain.bail().custom((value) => !usesStudentDomain(value)).withMessage('This is a student email. Use a work email');
 
+/** For a new password. Signing in accepts any text, so that older passwords keep working. */
 const password = () =>
   body('password').isString().withMessage('Password is required').bail()
-    .isLength({ min: 8 }).withMessage('Use at least 8 characters').bail()
-    // bcrypt ignores everything after 72 bytes
-    .custom((value) => Buffer.byteLength(value) <= 72).withMessage('The password is too long');
+    .custom((value) => {
+      const problem = passwordProblem(value);
+      if (problem) throw new Error(problem);
+      return true;
+    });
 
 const phone = (field = 'phone') =>
   body(field).isString().withMessage('Phone is required').bail().trim()

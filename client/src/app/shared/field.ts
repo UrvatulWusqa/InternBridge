@@ -1,6 +1,6 @@
-import { Component, Directive, computed, inject, input } from '@angular/core';
+import { Component, Directive, inject, input } from '@angular/core';
 import { NgControl } from '@angular/forms';
-import { errorText } from './form-errors';
+import { errorText, passwordRules } from './form-errors';
 
 let nextId = 0;
 
@@ -58,7 +58,7 @@ export class InputDirective {
   }
 }
 
-/** A password input with a Show button. A new password also counts the characters that are still needed. */
+/** A password input with a Show button. A new password also shows the rules, and which ones are met. */
 @Component({
   selector: 'app-password-field',
   template: `
@@ -69,7 +69,18 @@ export class InputDirective {
         [attr.aria-describedby]="id + '-help'" />
       <button type="button" (click)="shown = !shown" [attr.aria-label]="shown ? 'Hide password' : 'Show password'">{{ shown ? 'Hide' : 'Show' }}</button>
     </div>
-    <div class="help" [id]="id + '-help'" aria-live="polite" [class.error]="failed" [class.good]="isNew() && !control.invalid">{{ help }}</div>
+    <div [id]="id + '-help'">
+      @if (help) { <div class="help error" role="alert">{{ help }}</div> }
+      @if (isNew()) {
+        <ul>
+          @for (rule of rules; track rule.text) {
+            <li [class.good]="rule.isRight(value)" [class.error]="failed && !rule.isRight(value)">
+              <span aria-hidden="true">{{ rule.isRight(value) ? '✓' : '•' }}</span> {{ rule.text }}<span class="hidden">{{ rule.isRight(value) ? ', done' : ', still needed' }}</span></li>
+          }
+        </ul>
+        <div class="help">Do not use your name, email or registration number.</div>
+      }
+    </div>
   `,
   styles: `
     :host { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -78,17 +89,19 @@ export class InputDirective {
     .box input { padding-right: 84px; }
     button { position: absolute; right: 2px; top: 2px; height: 44px; padding: 0 14px; border: 0; border-radius: 6px;
       background: transparent; color: var(--primary); font: inherit; font-weight: 600; cursor: pointer; }
-    .help { color: var(--muted); font-size: 15px; }
-    .help:empty { display: none; }
+    .help, li { color: var(--muted); font-size: 15px; }
+    ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; }
+    li [aria-hidden] { display: inline-block; width: 14px; }
+    .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .good { color: var(--good); }
-    .error { color: var(--error); }
+    .help.error, li.error { color: var(--error); }
   `
 })
 export class PasswordField {
   readonly label = input('Password');
   readonly isNew = input(false);
   protected readonly id = `field-${++nextId}`;
-  protected readonly minLength = computed(() => (this.isNew() ? 8 : 0));
+  protected readonly rules = passwordRules;
   protected readonly control = inject(NgControl, { self: true });
   protected shown = false;
   protected value = '';
@@ -109,10 +122,7 @@ export class PasswordField {
 
   protected get help(): string {
     if (this.control.errors?.['server']) return this.control.errors['server'];
-    if (!this.isNew()) return this.failed ? 'Enter your password.' : '';
-    const left = this.minLength() - this.value.length;
-    if (left <= 0) return 'Long enough';
-    return this.value ? `${left} more ${left === 1 ? 'character' : 'characters'} needed` : `Use at least ${this.minLength()} characters.`;
+    return !this.isNew() && this.failed ? 'Enter your password.' : '';
   }
 
   protected change(event: Event): void {

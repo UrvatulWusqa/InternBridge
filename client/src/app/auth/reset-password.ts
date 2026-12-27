@@ -1,12 +1,12 @@
 import { Component, OnInit, inject, input, signal } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { ApiError } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { AsideNote, AsideNotes } from '../shared/aside-notes';
 import { PasswordField } from '../shared/field';
-import { showServerErrors } from '../shared/form-errors';
+import { showServerErrors, strongPassword } from '../shared/form-errors';
 import { PublicPage } from '../shared/public-page';
 
 @Component({
@@ -39,7 +39,7 @@ export class ResetPassword implements OnInit {
   protected readonly state = signal<'checking' | 'form' | 'done' | 'expired'>('checking');
   protected readonly saving = signal(false);
   protected readonly error = signal('');
-  protected readonly form = inject(NonNullableFormBuilder).group({ password: ['', [Validators.required, Validators.minLength(8)]] });
+  protected readonly form = inject(NonNullableFormBuilder).group({ password: ['', strongPassword] });
 
   ngOnInit(): void {
     this.auth.checkLink(this.token() ?? '', 'reset-password').subscribe(({ status }) => this.state.set(status === 'open' ? 'form' : 'expired'));

@@ -23,6 +23,17 @@ export function studentEmail(control: AbstractControl): ValidationErrors | null 
   return !email || right ? null : { studentEmail: true };
 }
 
+/** What a new password needs. The API checks the same rules, and also refuses common and personal passwords. */
+export const passwordRules = [
+  { text: '8 characters or more', isRight: (p: string) => p.length >= 8 },
+  { text: 'A capital letter', isRight: (p: string) => /\p{Lu}/u.test(p) },
+  { text: 'A small letter', isRight: (p: string) => /\p{Ll}/u.test(p) },
+  { text: 'A number', isRight: (p: string) => /\p{N}/u.test(p) },
+  { text: 'A symbol, such as ! or #', isRight: (p: string) => /[^\p{L}\p{N}\s]/u.test(p) }
+];
+export const strongPassword = (control: AbstractControl): ValidationErrors | null =>
+  passwordRules.every((rule) => rule.isRight(control.value ?? '')) ? null : { password: true };
+
 /** Text to show under a field. It says how to fix the problem. */
 export function errorText(control: AbstractControl | null, messages: Record<string, string> = {}): string {
   const errors = control?.errors;

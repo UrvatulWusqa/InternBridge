@@ -190,7 +190,7 @@ test('supervisors with fitting expertise come first, and full ones are left out'
 
 describe('password reset', () => {
   const forgot = (email) => api.post('/api/auth/forgot-password').send({ email });
-  const reset = (token, password = 'a-new-password') => api.post('/api/auth/reset-password').send({ token, password });
+  const reset = (token, password = 'A-brand-new-1') => api.post('/api/auth/reset-password').send({ token, password });
   /** The email is sent after the reply, so that the reply time reveals nothing. */
   async function resetToken(before) {
     for (let n = 0; n < 50 && h.outbox.length === before; n += 1) await new Promise((done) => setTimeout(done, 20));
@@ -209,7 +209,7 @@ describe('password reset', () => {
     await reset(token).expect(400);
     await api.get('/api/auth/me').set(as(old)).expect(401);
     await api.post('/api/auth/login').send({ email: 'officer@test.example', password: h.PASSWORD }).expect(401);
-    const login = await data(api.post('/api/auth/login').send({ email: 'officer@test.example', password: 'a-new-password' }));
+    const login = await data(api.post('/api/auth/login').send({ email: 'officer@test.example', password: 'A-brand-new-1' }));
     await api.get('/api/auth/me').set(as(login.token)).expect(200);
     assert.equal(h.outbox.length, before + 1);
   });

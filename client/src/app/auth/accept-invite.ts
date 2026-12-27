@@ -6,7 +6,7 @@ import { ApiError } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { AsideNote, AsideNotes } from '../shared/aside-notes';
 import { Field, InputDirective, PasswordField } from '../shared/field';
-import { fixFieldsText, showServerErrors, splitList } from '../shared/form-errors';
+import { fixFieldsText, showServerErrors, splitList, strongPassword } from '../shared/form-errors';
 import { PublicPage } from '../shared/public-page';
 
 @Component({
@@ -71,7 +71,7 @@ export class AcceptInvite implements OnInit {
     expertise: ['', [Validators.required, Validators.pattern(/.*[^\s,].*/)]],
     maxInterns: [5, [Validators.required, Validators.min(1), Validators.max(50)]],
     phone: ['', Validators.required],
-    password: ['', [Validators.required, Validators.minLength(8)]]
+    password: ['', strongPassword]
   });
 
   ngOnInit(): void {
