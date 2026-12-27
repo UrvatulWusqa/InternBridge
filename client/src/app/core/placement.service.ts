@@ -38,13 +38,19 @@ export class PlacementService {
     return this.internships().pipe(switchMap(([newest]) => (newest ? this.internship(newest.id) : of(null))));
   }
 
-  saveDocument(id: string, body: unknown): Observable<Internship> { return this.api.post(`/internships/${id}/documents`, body); }
-  saveFinalReport(id: string, file: File): Observable<Internship> {
+  /** Progress reports only. */
+  saveProgress(id: string, body: unknown): Observable<Internship> { return this.api.post(`/internships/${id}/documents`, body); }
+  /** `type` is a document such as "proposal", or the form "agreement" or "registration". */
+  uploadDocument(id: string, type: string, file: File): Observable<Internship> {
     const body = new FormData();
     body.append('file', file);
-    return this.api.post(`/internships/${id}/final-report`, body);
+    return this.api.post(`/internships/${id}/uploads/${type}`, body);
   }
-  saveLog(id: string, log: string | undefined, body: unknown): Observable<Internship> {
+  /** A log that already exists is replaced. */
+  uploadLog(id: string, log: string | undefined, week: number, file: File): Observable<Internship> {
+    const body = new FormData();
+    body.append('week', String(week)); // Before the file, so that the server reads it first.
+    body.append('file', file);
     return log ? this.api.put(`/logs/${log}`, body) : this.api.post(`/internships/${id}/logs`, body);
   }
   reviewWork(kind: 'logs' | 'documents', id: string, decision: string, comment: string): Observable<Internship> {

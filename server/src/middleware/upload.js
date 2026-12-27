@@ -10,6 +10,12 @@ const kinds = {
     // The extension can be faked, so check that the content starts like a PDF.
     isValid: (buffer) => buffer.subarray(0, 5).toString('latin1') === '%PDF-'
   },
+  docx: {
+    extension: '.docx',
+    message: 'Only Word files (.docx) are accepted',
+    // A Word file is a ZIP archive with this part inside.
+    isValid: (buffer) => buffer.subarray(0, 4).toString('latin1') === 'PK\x03\x04' && buffer.includes('word/document.xml')
+  },
   csv: {
     extension: '.csv',
     message: 'Only CSV files are accepted',

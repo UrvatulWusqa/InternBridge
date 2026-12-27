@@ -51,6 +51,7 @@ const areas: Record<Role, Area> = {
       { label: 'Placements', path: '/officer/placements' },
       { label: 'Document checks', path: '/officer/documents' },
       { label: 'Marks', path: '/officer/marks' },
+      { label: 'Templates', path: '/officer/templates' },
       { label: 'Invitations', path: '/officer/invitations' },
       { label: 'Statistics', path: '/officer/statistics' }
     ]

@@ -7,6 +7,9 @@ const placementFields = require('./placementFields');
 // Who accepted the agreement, and when. This replaces a signature.
 const acceptance = new Schema({ by: { type: Schema.Types.ObjectId, ref: 'User' }, name: String, at: Date }, { _id: false });
 
+// A PDF copy of a form that the student uploaded.
+const formCopy = new Schema({ file: Schema.Types.ObjectId, at: Date }, { _id: false });
+
 const internshipSchema = new Schema(
   {
     student: { type: Schema.Types.ObjectId, ref: 'User', required: true },
@@ -36,6 +39,7 @@ const internshipSchema = new Schema(
       // The student's declaration for a summer internship.
       notEnrolled: Boolean
     },
+    forms: { agreement: formCopy, registration: formCopy },
     consentReceived: { type: Boolean, default: false },
     registrationReceived: { type: Boolean, default: false },
     // Set once, when all three evaluations are in.

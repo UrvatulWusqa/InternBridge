@@ -4,6 +4,8 @@ const RecruiterProfile = require('../models/RecruiterProfile');
 const StudentProfile = require('../models/StudentProfile');
 const Application = require('../models/Application');
 const Document = require('../models/Document');
+const WeeklyLog = require('../models/WeeklyLog');
+const Template = require('../models/Template');
 const Internship = require('../models/Internship');
 const { notFound } = require('./errors');
 
@@ -28,6 +30,20 @@ async function deleteFile(id) {
   }
 }
 
+/** The student, the faculty supervisor and the officer. The company opens only the proposal and the logs of its own interns. */
+async function canOpenWork(user, fileId) {
+  const document = await Document.findOne({ file: fileId });
+  const work = document ?? (await WeeklyLog.findOne({ file: fileId }));
+  if (!work) return false;
+  if (user.role === 'officer') return true;
+  if (user.role !== 'recruiter') return isOwnInternship(user, { _id: work.internship });
+  if (document && document.type !== 'proposal') return false;
+  const profile = await RecruiterProfile.findOne({ user: user._id });
+  return Boolean(await Internship.exists({ _id: work.internship, company: profile?.company ?? null }));
+}
+const isOwnInternship = async (user, filter) =>
+  Boolean(await Internship.exists({ ...filter, $or: [{ student: user._id }, { facultySupervisor: user._id }] }));
+
 // One rule for each kind of file. A kind without a rule is refused.
 const accessRules = {
   async 'company-document'(user, fileId) {
@@ -39,13 +55,16 @@ const accessRules = {
       _id: profile.company, $or: [{ documentFile: fileId }, { 'reviewHistory.items.file': fileId }, { 'reviewHistory.items.oldFile': fileId }]
     })));
   },
-  // The student, their faculty supervisor and the officer. The company does not see the report.
-  async 'final-report'(user, fileId) {
-    const document = await Document.findOne({ file: fileId });
-    if (!document || user.role === 'recruiter') return false;
-    if (user.role === 'officer') return true;
-    return Boolean(await Internship.exists({ _id: document.internship, $or: [{ student: user._id }, { facultySupervisor: user._id }] }));
+  work: canOpenWork,
+  'final-report': canOpenWork, // The kind of reports from before the other uploads
+  // The agreement and the registration form. They show the CGPA, so the company does not see them.
+  async form(user, fileId) {
+    const internship = await Internship.findOne({ $or: [{ 'forms.agreement.file': fileId }, { 'forms.registration.file': fileId }] });
+    if (!internship || user.role === 'recruiter') return false;
+    return user.role === 'officer' || isOwnInternship(user, { _id: internship._id });
   },
+  // Blank forms are for everyone who is signed in.
+  template: async (user, fileId) => Boolean(await Template.exists({ file: fileId })),
   // The student, the officer, and companies that the student has applied to.
   async cv(user, fileId) {
     const profile = await StudentProfile.findOne({ cvFile: fileId });

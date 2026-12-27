@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Document = require('../models/Document');
+const Internship = require('../models/Internship');
 const WeeklyLog = require('../models/WeeklyLog');
 const { schedule, isLate } = require('./scheduleService');
 const { today, clock } = require('./dateService');
@@ -10,6 +11,7 @@ const { badRequest, conflict, forbidden, notFound } = require('./errors');
 
 // The student can submit work in these statuses, late or not.
 const SUBMITTING = ['Active', 'Documents due'];
+const BEFORE_START = ['Pending approval', 'Awaiting supervisor', 'Awaiting agreement'];
 const now = () => new Date(clock.now());
 
 /** An approved log is final, unless the other supervisor asked for changes. */
@@ -58,7 +60,7 @@ async function workOf(user, internships, full) {
       logs: plan.logs.map((l) => toItem(user, internship, l, logBy.get(`${internship._id}/${l.week}`), {
         locked: isLogLocked,
         details: (found) => ({
-          hours: found.hours, siteReview: shownReview(found.siteReview), facultyReview: shownReview(found.facultyReview),
+          file: found.file, hours: found.hours, siteReview: shownReview(found.siteReview), facultyReview: shownReview(found.facultyReview),
           ...(full && { tasks: found.tasks })
         })
       }))
@@ -83,69 +85,86 @@ function requireOpen(internship, planned) {
   }
   if (planned.opens > today()) throw conflict('NOT_OPEN', `You can submit this from ${planned.opens}`);
 }
-const alreadySubmitted = () => conflict('ALREADY_SUBMITTED', 'This was already submitted, so it cannot become a draft again');
 const locked = () => conflict('LOCKED', 'A supervisor already approved this, so it cannot change');
 
-/** Creates or replaces a document. The unique index refuses the change when the document is already reviewed. */
+/** Creates or replaces a document and returns the old one. The unique index refuses the change when it is already reviewed. */
 async function saveDocument(internship, { type, number = 1, draft = false, content, file }) {
   requireOpen(internship, schedule(internship).documents.find((d) => d.type === type && d.number === number));
   const key = { internship: internship._id, type, number };
   const existing = await Document.findOne(key);
-  if (draft && existing?.submittedAt) throw alreadySubmitted();
-  const set = { status: draft ? 'Draft' : 'Submitted', content, file };
+  if (draft && existing?.submittedAt) throw conflict('ALREADY_SUBMITTED', 'This was already submitted, so it cannot become a draft again');
+  // Text from before the uploads stays in the record when a file takes its place.
+  const set = { status: draft ? 'Draft' : 'Submitted', ...(file ? { file } : { content }) };
   if (!draft) set.submittedAt = existing?.submittedAt ?? now();
   try {
-    await Document.findOneAndUpdate({ ...key, status: { $ne: 'Reviewed' } }, { $set: set, $unset: { review: 1 } }, { upsert: true });
+    return await Document.findOneAndUpdate({ ...key, status: { $ne: 'Reviewed' } }, { $set: set, $unset: { review: 1 } }, { upsert: true });
   } catch (err) {
     if (err.code === 11000) throw locked();
     throw err;
   }
-  return existing;
 }
 
-async function saveFinalReport(internship, file) {
-  if (!file) throw badRequest('INVALID_INPUT', 'Choose your final report', { file: 'Choose your final report as a PDF' });
-  requireOpen(internship, schedule(internship).documents.find((d) => d.type === 'finalReport'));
-  const id = await saveFile(file, { kind: 'final-report', internship: internship._id });
+/** Stores the PDF, then runs `save`, which returns the old record. Removes the file that is no longer used. */
+async function withFile(internship, upload, kind, save) {
+  const file = await saveFile(upload, { kind, internship: internship._id });
+  let previous;
   try {
-    const previous = await saveDocument(internship, { type: 'finalReport', file: id });
-    await deleteFile(previous?.file);
+    previous = await save(file);
   } catch (err) {
-    await deleteFile(id);
+    await deleteFile(file);
     throw err;
   }
+  await deleteFile(previous?.file);
 }
 
-async function createLog(internship, { week, tasks, hours, draft = false }) {
+const uploadDocument = (internship, type, upload) =>
+  withFile(internship, upload, 'work', (file) => saveDocument(internship, { type, file }));
+
+/** A copy of the agreement or the registration form. After the start, a missing one can be added but not replaced. */
+function uploadForm(internship, type, upload) {
+  const field = `forms.${type}`;
+  const started = SUBMITTING.includes(internship.status);
+  if (!started && !BEFORE_START.includes(internship.status)) throw conflict('NOT_OPEN', 'Forms can no longer be uploaded for this internship');
+  return withFile(internship, upload, 'form', async (file) => {
+    const old = await Internship.findOneAndUpdate(
+      { _id: internship._id, status: internship.status, ...(started && { [field]: { $exists: false } }) },
+      { $set: { [field]: { file, at: now() } } });
+    if (!old) throw conflict('LOCKED', 'This form cannot change after the internship has started');
+    return old.forms?.[type];
+  });
+}
+
+function createLog(internship, week, upload) {
   requireOpen(internship, schedule(internship).logs.find((l) => l.week === week));
-  try {
-    await WeeklyLog.create({
-      internship: internship._id, week, tasks, hours,
-      ...(draft ? { status: 'Draft' } : { status: 'Submitted', submittedAt: now() })
-    });
-  } catch (err) {
-    if (err.code === 11000) throw conflict('DUPLICATE_LOG', `There is already a log for week ${week}`);
-    throw err;
-  }
+  return withFile(internship, upload, 'work', async (file) => {
+    try {
+      await WeeklyLog.create({ internship: internship._id, week, file, status: 'Submitted', submittedAt: now() });
+    } catch (err) {
+      if (err.code === 11000) throw conflict('DUPLICATE_LOG', `There is already a log for week ${week}`);
+      throw err;
+    }
+  });
 }
 
-async function updateLog(internship, log, { tasks, hours, draft = false }) {
+function updateLog(internship, log, upload) {
   requireOpen(internship, schedule(internship).logs.find((l) => l.week === log.week));
-  if (draft && log.submittedAt) throw alreadySubmitted();
-  const asked = { decision: 'Changes asked' };
-  const updated = await WeeklyLog.findOneAndUpdate(
-    {
-      _id: log._id,
-      $or: [
-        { 'siteReview.decision': asked.decision }, { 'facultyReview.decision': asked.decision },
-        { 'siteReview.decision': { $ne: 'Approved' }, 'facultyReview.decision': { $ne: 'Approved' } }
-      ]
-    },
-    {
-      $set: { tasks, hours, ...(draft ? {} : { status: 'Submitted', submittedAt: log.submittedAt ?? now() }) },
-      $unset: { siteReview: 1, facultyReview: 1 } // The text changed, so both read it again.
-    });
-  if (!updated) throw locked();
+  const asked = 'Changes asked';
+  return withFile(internship, upload, 'work', async (file) => {
+    const old = await WeeklyLog.findOneAndUpdate(
+      {
+        _id: log._id,
+        $or: [
+          { 'siteReview.decision': asked }, { 'facultyReview.decision': asked },
+          { 'siteReview.decision': { $ne: 'Approved' }, 'facultyReview.decision': { $ne: 'Approved' } }
+        ]
+      },
+      {
+        $set: { file, status: 'Submitted', submittedAt: log.submittedAt ?? now() },
+        $unset: { siteReview: 1, facultyReview: 1 } // The log changed, so both read it again.
+      });
+    if (!old) throw locked();
+    return old;
+  });
 }
 
 const models = { documents: Document, logs: WeeklyLog };
@@ -188,5 +207,5 @@ const notifyChanges = (view, kind, record, comment) =>
   sendUpdate(view.student.email, `${nameOf(kind, record)}: changes asked`, `Your supervisor asks you to change this and submit it again: ${comment}`);
 
 module.exports = {
-  workOf, submittedKinds, saveDocument, saveFinalReport, createLog, updateLog, findRecord, review, setCounts, notifyChanges, nameOf
+  workOf, submittedKinds, saveDocument, uploadDocument, uploadForm, createLog, updateLog, findRecord, review, setCounts, notifyChanges, nameOf
 };

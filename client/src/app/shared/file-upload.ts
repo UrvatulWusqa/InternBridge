@@ -5,14 +5,14 @@ import { errorText } from './form-errors';
 const MAX_MB = 10;
 let nextId = 0;
 
-/** A file picker that works as a reactive form control. `compact` shows only a link, for replacing a file. */
+/** A file picker that works as a reactive form control. `compact` shows only a link, such as "Replace file". */
 @Component({
   selector: 'app-file-upload',
   template: `
     <input #picker type="file" [id]="id" [accept]="accept()" (change)="choose()" (blur)="onTouched()"
       [attr.aria-label]="label()" [attr.aria-describedby]="id + '-error'" />
     @if (compact()) {
-      <label class="replace" [for]="id">{{ file() ? 'Change file' : 'Replace file' }}</label>
+      <label class="replace" [for]="id">{{ file() ? 'Change file' : linkText() }}</label>
       @if (file()) { <span class="name">{{ file()!.name }}</span> }
     } @else {
       <div class="label">{{ label() }}</div>
@@ -43,6 +43,7 @@ export class FileUpload implements ControlValueAccessor {
   readonly label = input('File');
   readonly accept = input('.pdf');
   readonly compact = input(false);
+  readonly linkText = input('Replace file');
   readonly requiredText = input('Choose a file.');
   protected readonly id = `file-${++nextId}`;
   protected readonly maxMb = MAX_MB;
@@ -56,7 +57,7 @@ export class FileUpload implements ControlValueAccessor {
     this.control.valueAccessor = this;
   }
 
-  protected get typeName(): string { return this.accept().slice(1).toUpperCase(); }
+  protected get typeName(): string { return this.accept() === '.docx' ? 'Word file (.docx)' : this.accept().slice(1).toUpperCase(); }
 
   protected get error(): string {
     return this.control.touched && this.control.invalid ? errorText(this.control.control, { required: this.requiredText() }) : '';
@@ -69,7 +70,7 @@ export class FileUpload implements ControlValueAccessor {
     picker.value = ''; // Lets the person choose the same file again after correcting it.
     if (!file) return;
     const problem = !file.name.toLowerCase().endsWith(this.accept())
-      ? `This file is not a ${this.typeName}. Choose a ${this.typeName} file.`
+      ? `This is not a ${this.typeName}. Choose another file.`
       : file.size > MAX_MB * 1024 * 1024 ? `This file is over ${MAX_MB} MB. Choose a smaller file.` : '';
     this.file.set(problem ? null : file);
     this.onTouched();

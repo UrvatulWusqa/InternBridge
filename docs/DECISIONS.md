@@ -133,3 +133,11 @@ Answers given after the development guide was written. Where this file and the g
 - **Coming interview:** the student's dashboard shows the next one at the top, before any other task. The page loads again when the student returns to it.
 - **Old interview times:** a notification is fixed text, so a message whose time no longer holds is crossed out and marked "Changed" or "Cancelled". This is worked out from the interview when the list is read, so older notifications are covered without changing stored data.
 - **Interview times** are shown with am and pm, in Pakistan time. The API still uses the 24-hour clock, because time inputs need it.
+- **Templates and uploads:** students download the university's Word form, fill it in and upload it as a PDF. This replaces the online forms for the design proposal, the weekly logs and the reflective summary, which the guide describes. The final report was already an upload.
+- **Progress reports** are still written online, because the university has no template for them.
+- **Weekly logs:** the activity log template has one row for each week, so the student uploads the same growing file every week. Each week keeps its own due date and its own two reviews. Hours are now only inside the PDF.
+- **Drafts** exist only for progress reports. An upload is submitted at once and can be replaced until a supervisor approves it or the evaluation starts.
+- **Agreement and registration form:** the student can upload a copy, but it is optional. The three online acceptances and the two ticks of the officer still decide the start. After the start a missing copy can be added, but not replaced. The company never sees these copies, because they show the CGPA.
+- **Who opens an uploaded file:** the student, their faculty supervisor and the officer. The company opens only the proposal and the logs of its own interns.
+- **Template files** are uploaded by the officer and stored in the database, not in Git. Only .docx is accepted. Everyone who is signed in can download them.
+- **Earlier online text** is never deleted. It is shown until a PDF takes its place, and stays in the database after that.

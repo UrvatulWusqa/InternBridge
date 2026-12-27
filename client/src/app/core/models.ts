@@ -78,8 +78,12 @@ export interface WorkDocument extends WorkItem {
   type: DocumentType; number: number; title: string; content?: Record<string, string | string[]>; file?: string; review?: Review;
 }
 export interface WeeklyLog extends WorkItem {
-  week: number; start: string; end: string; tasks?: string; hours?: number; siteReview?: Review; facultyReview?: Review;
+  week: number; start: string; end: string; file?: string; tasks?: string; hours?: number; siteReview?: Review; facultyReview?: Review;
 }
+/** The forms from before the start, of which the student can upload a copy. */
+export type FormKey = 'agreement' | 'registration';
+/** A blank Word form. Without a file, the office has not added it yet. */
+export interface Template { key: string; title: string; file?: string; name?: string; updatedAt?: string }
 export interface Evaluation {
   submitted: boolean; open: boolean; max: number; due?: string; overdue?: boolean; scores?: Record<string, number>; total?: number; comments?: string;
 }
@@ -112,6 +116,7 @@ export interface Internship extends Offer {
   id: string; status: InternshipStatus; source: 'Platform' | 'Self-arranged'; role: string; description?: string; companyName: string;
   days: number; student: StudentDetails; facultySupervisor?: { id: string; name: string; designation?: string; email: string };
   agreement: Partial<Record<'student' | 'faculty' | 'officer', { name: string; at: string }>>;
+  forms?: Partial<Record<FormKey, { file: string; at: string }>>;
   documents: WorkDocument[]; logs: WeeklyLog[]; evaluations: Partial<Record<EvaluationType, Evaluation>>;
   result?: Record<EvaluationType | 'total', number>; remindedOn?: string;
   isSummer: boolean; consentReceived: boolean; registrationReceived: boolean; statusHistory: ReviewEntry[]; createdAt: string;

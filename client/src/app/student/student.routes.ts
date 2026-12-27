@@ -10,7 +10,8 @@ export const studentRoutes: Routes = [
   { path: 'internship', title: 'My internship | InternBridge', loadComponent: () => import('./my-internship').then((m) => m.MyInternship) },
   { path: 'logs', title: 'Weekly logs | InternBridge', loadComponent: () => import('./weekly-logs').then((m) => m.WeeklyLogs) },
   { path: 'documents', title: 'Documents | InternBridge', loadComponent: () => import('./documents').then((m) => m.Documents) },
-  { path: 'documents/:type/:number', title: 'Document | InternBridge', loadComponent: () => import('./document-form').then((m) => m.DocumentForm) },
+  { path: 'documents/progress/:number', title: 'Progress report | InternBridge', loadComponent: () => import('./progress-form').then((m) => m.ProgressForm) },
+  { path: 'documents/:type', title: 'Document | InternBridge', loadComponent: () => import('./document-upload').then((m) => m.DocumentUpload) },
   { path: 'result', title: 'Result | InternBridge', loadComponent: () => import('./result').then((m) => m.Result) },
   { path: 'notifications', title: 'Notifications | InternBridge', loadComponent: () => import('../shared/notifications').then((m) => m.NotificationsPage) },
   { path: 'profile', title: 'Profile | InternBridge', loadComponent: () => import('./profile').then((m) => m.StudentProfile) }

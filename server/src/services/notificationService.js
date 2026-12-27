@@ -50,7 +50,7 @@ async function internshipChanged(internship, to, session) {
     case 'Awaiting agreement':
       await student('Your faculty supervisor was assigned. Accept the agreement next');
       return supervisorAssigned(internship, session);
-    case 'Active': return student('Your internship has started. Write a log every week', '/student/logs');
+    case 'Active': return student('Your internship has started. Upload a log every week', '/student/logs');
     case 'Documents due':
       await student('Your internship has ended. Submit your final documents', '/student/documents');
       return notify(await recruiterOf(internship.company, session), 'An internship has ended. Evaluate the intern', '/recruiter/interns', session);

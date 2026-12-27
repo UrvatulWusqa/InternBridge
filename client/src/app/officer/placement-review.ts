@@ -9,6 +9,7 @@ import { ConfirmService } from '../shared/confirm-dialog';
 import { DayPipe, lengthText } from '../shared/day';
 import { Field, InputDirective } from '../shared/field';
 import { showServerErrors } from '../shared/form-errors';
+import { FormCopies } from '../shared/form-copies';
 import { ListState } from '../shared/list-state';
 import { Loader } from '../shared/loader';
 import { PageHeader } from '../shared/page-header';
@@ -21,7 +22,7 @@ import { WorkPanels } from '../shared/work-panels';
 const BEFORE_START = ['Pending approval', 'Awaiting supervisor', 'Awaiting agreement'];
 
 @Component({
-  imports: [Agreement, WorkPanels, ReactiveFormsModule, DayPipe, Field, InputDirective, ListState, PageHeader, Panel, ReviewHistory, StatusBadge],
+  imports: [Agreement, FormCopies, WorkPanels, ReactiveFormsModule, DayPipe, Field, InputDirective, ListState, PageHeader, Panel, ReviewHistory, StatusBadge],
   template: `
     <app-page-header [heading]="'Placement: ' + (placement()?.student?.name ?? '')" backLink="/officer/placements" backText="Placements"
       [intro]="placement() ? placement()!.student.registrationNo + ' · ' + placement()!.student.program : ''">
@@ -120,6 +121,7 @@ const BEFORE_START = ['Pending approval', 'Awaiting supervisor', 'Awaiting agree
               <label class="choice"><input type="checkbox" [disabled]="!beforeStart()" [checked]="p.consentReceived" (change)="check('consentReceived', !p.consentReceived)" />Consent form received</label>
               <label class="choice"><input type="checkbox" [disabled]="!beforeStart()" [checked]="p.registrationReceived" (change)="check('registrationReceived', !p.registrationReceived)" />Course registration form received</label>
               <p class="small">The internship cannot start until both are received.</p>
+              @if (beforeStart()) { <div><strong>Copies from the student</strong><app-form-copies [internship]="p" /></div> }
             </div>
           </app-panel>
           <app-panel heading="History"><app-review-history [entries]="p.statusHistory" /></app-panel>

@@ -30,7 +30,7 @@ test('no malformed request can crash the server', async () => {
   const i = await h.running();
   const records = { applications: 'Application', vacancies: 'Vacancy', companies: 'Company' };
   for (const [key, name] of Object.entries(records)) records[key] = (await mongoose.model(name).findOne()).id;
-  await api.post(`${i.url}/logs`).set(as(i.student)).send({ week: 1, tasks: 'Work', hours: 10 }).expect(201);
+  await h.sendLog(i, 1).expect(201);
   const log = (await mongoose.model('WeeklyLog').findOne()).id;
   const routes = [
     'get auth/me', 'post auth/login', 'post auth/register/student', 'post auth/register/recruiter', 'post auth/verify-email', 'post auth/check-link',
@@ -38,7 +38,7 @@ test('no malformed request can crash the server', async () => {
     'get companies', 'get companies/:id', 'put companies/:id', 'post companies/:id/review', 'get eligible-students', 'post eligible-students/import',
     'get faculty', 'get files/:id', 'get internships', 'post internships/self-arranged', 'get internships/:id', 'post internships/:id/review',
     'patch internships/:id/supervisor', 'patch internships/:id/office-checks', 'post internships/:id/agreement/accept', 'patch internships/:id/status',
-    'post internships/:id/documents', 'post internships/:id/final-report', 'post internships/:id/logs', 'post internships/:id/evaluations', 'post internships/:id/reminder',
+    'post internships/:id/documents', 'post internships/:id/uploads/summary', 'post internships/:id/uploads/constructor', 'get templates', 'post templates/:id', 'post internships/:id/logs', 'post internships/:id/evaluations', 'post internships/:id/reminder',
     'put logs/:id', 'post logs/:id/review', 'patch logs/:id/counts', 'post documents/:id/review', 'patch documents/:id/counts',
     'get interviews', 'post interviews', 'patch interviews/:id', 'get invitations', 'post invitations', 'get notifications', 'patch notifications/:id/read',
     'get profile', 'put profile', 'post profile/cv', 'get stats/overview', 'get vacancies', 'post vacancies', 'get vacancies/:id', 'put vacancies/:id', 'delete vacancies/:id',
@@ -77,7 +77,7 @@ test('broken addresses, JSON and headers get a clear 4xx answer', async () => {
 test('double clicks save everything once', async () => {
   const i = await h.running();
   const twice = async (send, ok) => assert.equal((await Promise.all([send(), send()])).filter((r) => r.status === ok).length, 1);
-  await twice(() => api.post(`${i.url}/logs`).set(as(i.student)).send({ week: 1, tasks: 'Work', hours: 10 }), 201);
+  await twice(() => h.sendLog(i, 1), 201);
   const log = (await mongoose.model('WeeklyLog').findOne()).id;
   await twice(() => api.post(`/api/logs/${log}/review`).set(as(i.faculty)).send({ decision: 'Approved' }), 200);
   const stop = () => api.patch(`${i.url}/status`).set(as(i.officer)).send({ status: 'Cancelled', comment: 'The company closed' });
@@ -104,7 +104,7 @@ test('a cancelled or refused placement lets the student start again', async () =
   const second = await h.vacancy(i.recruiter, { title: 'Second' });
   const application = await h.offered(i.student, i.recruiter, second._id);
   await h.setStatus(i.student, application, 'Accepted').expect(200);
-  await api.post(`${i.url}/logs`).set(as(i.student)).send({ week: 1, tasks: 'Late', hours: 1 }).expect(409);
+  await h.sendLog(i, 1).expect(409);
 });
 
 test('an offer cannot be accepted after its start date', async () => {

@@ -9,7 +9,7 @@ const { hashPassword } = require('../src/services/authService');
 const { saveFile, deleteFile } = require('../src/services/fileService');
 const { schedule } = require('../src/services/scheduleService');
 const { today, addDays } = require('../src/services/dateService');
-const { fields } = require('../src/config/documents');
+const { progressFields, titles } = require('../src/config/documents');
 
 const load = (name) => require(`../src/models/${name}`);
 const [User, EligibleStudent, StudentProfile, FacultyProfile, RecruiterProfile, Company, Vacancy, Application, Interview, Internship,
@@ -76,6 +76,9 @@ async function removeOld(users, companies) {
   const internships = await Internship.distinct('_id', { student: { $in: users } });
   const files = [
     ...await Document.distinct('file', { internship: { $in: internships } }),
+    ...await WeeklyLog.distinct('file', { internship: { $in: internships } }),
+    ...await Internship.distinct('forms.agreement.file', { _id: { $in: internships } }),
+    ...await Internship.distinct('forms.registration.file', { _id: { $in: internships } }),
     ...await StudentProfile.distinct('cvFile', { user: { $in: users } }),
     ...await Company.distinct('documentFile', { _id: { $in: companies } }),
     ...await Company.distinct('reviewHistory.items.file', { _id: { $in: companies } }),
@@ -142,18 +145,21 @@ async function createInternship({ officer, student, company, faculty, title, cat
 
   const plan = schedule(internship);
   const approved = (by, day) => ({ by, decision: 'Approved', at: at(day) });
-  await WeeklyLog.create(logs.map(({ tasks, reviewed }, i) => {
+  const upload = (name, text) => saveFile(pdf(`${name}.pdf`, `${student.name}: ${text}`), { kind: 'work', internship: internship._id });
+  await WeeklyLog.create(await Promise.all(logs.map(async ({ tasks, reviewed }, i) => {
     const { week, end } = plan.logs[i];
-    return { internship: internship._id, week, tasks, hours: 40, status: 'Submitted', submittedAt: at(end),
+    return { internship: internship._id, week, file: await upload(`week-${week}-log`, `Week ${week}. ${tasks}. 40 hours.`), status: 'Submitted', submittedAt: at(end),
       ...(reviewed && { siteReview: approved(company.user._id, end), facultyReview: approved(faculty.user._id, end) }) };
-  }));
-  const text = (type) => Object.fromEntries(fields[type].map((field) => [field, 'Invented demo text.']));
-  const save = (type, number, status, more = {}) => {
-    const day = addDays(plan.documents.find((d) => d.type === type && d.number === number).due, -1);
-    return Document.create({ internship: internship._id, type, number, status, content: { ...text(type), ...more.content },
-      ...(status !== 'Draft' && { submittedAt: at(day < today() ? day : addDays(today(), -1)) }), ...(more.by && { review: approved(more.by, day) }) });
+  })));
+  const text = Object.fromEntries(progressFields.map((field) => [field, 'Invented demo text.']));
+  const save = async (type, number, reviewedBy) => {
+    const { due } = plan.documents.find((d) => d.type === type && d.number === number);
+    const day = [addDays(due, -1), today()].sort()[0];
+    return Document.create({ internship: internship._id, type, number, status: reviewedBy ? 'Reviewed' : 'Submitted',
+      ...(type === 'progress' ? { content: text } : { file: await upload(type, `invented ${titles[type].toLowerCase()}`) }),
+      submittedAt: new Date(Math.min(at(day), Date.now())), ...(reviewedBy && { review: approved(reviewedBy, day) }) });
   };
-  await save('proposal', 1, 'Reviewed', { by: company.user._id, content: { activities: ['Coding', 'Testing'] } });
+  await save('proposal', 1, company.user._id);
   return { internship, save };
 }
 
@@ -166,16 +172,14 @@ async function seedDemo(password) {
   const { officer, faculty, companies: [northline, bluepeak], students: [, usman, hira, zain] } = await createAccounts(password);
   const [sana, bilal] = faculty.map((user, i) => ({ user, name: FACULTY[i].name }));
 
-  // Ended yesterday. The last weekly log is missing and the summary is still a draft, so the evaluation has not started.
+  // Ended yesterday. The last weekly log and the summary are missing, so the evaluation has not started.
   const near = await createInternship({ officer, student: usman, company: northline, faculty: sana, title: 'Web Development Intern', category: 'Web development',
     startDate: addDays(today(), -42),
     logs: ['Set up the project and met the team', 'Built the order form', 'Connected the form to the API', 'Fixed interface bugs', 'Built the search screen']
       .map((tasks) => ({ tasks, reviewed: true })) });
-  await near.save('progress', 1, 'Reviewed', { by: sana.user._id });
-  await near.save('progress', 2, 'Reviewed', { by: sana.user._id });
-  await near.save('summary', 1, 'Draft');
-  const file = await saveFile(pdf('final-report.pdf', 'Usman Farooq: invented final report'), { kind: 'final-report', internship: near.internship._id });
-  await Document.create({ internship: near.internship._id, type: 'finalReport', number: 1, file, status: 'Submitted', submittedAt: new Date() });
+  await near.save('progress', 1, sana.user._id);
+  await near.save('progress', 2, sana.user._id);
+  await near.save('finalReport', 1);
 
   // In its third week, with one log waiting for both reviews.
   await createInternship({ officer, student: zain, company: bluepeak, faculty: bilal, title: 'Software Testing Intern', category: 'Software testing',

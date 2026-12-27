@@ -4,7 +4,7 @@ import { ApiError } from '../core/api.service';
 import { FileService } from '../core/file.service';
 import { Review, WeeklyLog, WorkDocument } from '../core/models';
 import { DayPipe } from './day';
-import { documentSections, isLog, titleOf } from './work';
+import { isLog, textLabels, titleOf } from './work';
 
 /** Shows what the student wrote in a log or document, and what the supervisors answered. */
 @Component({
@@ -16,11 +16,11 @@ import { documentSections, isLog, titleOf } from './work';
         <p class="small">Submitted on {{ item().submittedAt | date: 'd MMMM y' }}, {{ item().late ? 'late' : 'on time' }}{{ countsText() }}</p>
       }
       @if (log(); as l) {
-        <dl class="facts"><div><dt>Dates</dt><dd>{{ l.start | day: 'd MMMM' }} to {{ l.end | day: 'd MMMM y' }}</dd></div><div><dt>Hours</dt><dd>{{ l.hours }}</dd></div></dl>
-        <p class="text">{{ l.tasks }}</p>
+        <dl class="facts"><div><dt>Dates</dt><dd>{{ l.start | day: 'd MMMM' }} to {{ l.end | day: 'd MMMM y' }}</dd></div>@if (l.hours !== undefined && !l.file) { <div><dt>Hours</dt><dd>{{ l.hours }}</dd></div> }</dl>
+        @if (!l.file) { <p class="text">{{ l.tasks }}</p> }
       }
       @for (part of parts(); track part.label) { <div><strong>{{ part.label }}</strong><p class="text">{{ part.text }}</p></div> }
-      @if (document()?.file; as file) { <div class="row"><button class="link" type="button" (click)="open(file)">Open PDF</button></div> }
+      @if (item().file; as file) { <div class="row"><button class="link" type="button" (click)="open(file)">Open PDF</button></div> }
       @if (error()) { <div class="notice bad" role="alert">{{ error() }}</div> }
       @for (r of reviews(); track r.who) {
         <div class="notice" [class.good]="r.review.decision === 'Approved'" [class.warn]="r.review.decision !== 'Approved'">
@@ -39,9 +39,9 @@ export class WorkContent {
   protected readonly document = computed(() => { const item = this.item(); return isLog(item) ? null : item; });
   protected readonly parts = computed(() => {
     const document = this.document();
-    if (!document?.content || document.type === 'finalReport') return [];
-    return documentSections[document.type].flatMap((s) => s.fields)
-      .map(({ key, label }) => ({ label: label.replace(' (optional)', ''), text: [document.content![key] ?? ''].flat().join(', ') }))
+    if (!document?.content || document.file || document.type === 'finalReport') return []; // A file replaces older text.
+    return textLabels[document.type]
+      .map(({ key, label }) => ({ label, text: [document.content![key] ?? ''].flat().join(', ') }))
       .filter((part) => part.text);
   });
   protected readonly reviews = computed(() => {

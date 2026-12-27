@@ -1,34 +1,27 @@
 import { formatDate } from '@angular/common';
-import { DocumentType, Internship, Role, WeeklyLog, WorkDocument, WorkItem } from '../core/models';
+import { DocumentType, FormKey, Internship, Role, WeeklyLog, WorkDocument, WorkItem } from '../core/models';
 import { today } from './day';
 import { Tone } from './status-badge';
 
-export interface FieldInfo { key: string; label: string; hint?: string; optional?: boolean; kind?: 'activities' | 'short' }
-
-/** The text fields of each document, in the order of the university templates. */
-export const documentSections: Record<Exclude<DocumentType, 'finalReport'>, { heading: string; fields: FieldInfo[] }[]> = {
+/** The parts of a progress report, which is the only document that is written online. */
+export const progressFields = [
+  { key: 'workDone', label: 'Work done' }, { key: 'problems', label: 'Problems faced' }, { key: 'plan', label: 'Plan for the next period' }
+];
+/** Labels for the text of documents, also of those that were written online before the uploads. */
+export const textLabels: Record<Exclude<DocumentType, 'finalReport'>, { key: string; label: string }[]> = {
   proposal: [
-    { heading: 'Goals', fields: [
-      { key: 'careerGoal', label: 'Career goal', hint: 'For example, software engineering or data science.' },
-      { key: 'learningObjectives', label: 'Learning objectives', hint: 'What do you want to learn during this internship?' }
-    ] },
-    { heading: 'Scope of work', fields: [
-      { key: 'tasks', label: 'Tasks and responsibilities' }, { key: 'activities', label: 'Key activities', kind: 'activities' },
-      { key: 'tools', label: 'Tools and technologies', kind: 'short' }, { key: 'deliverables', label: 'Expected deliverables', kind: 'short' }
-    ] },
-    { heading: 'Background', fields: [
-      { key: 'coursework', label: 'Relevant courses and projects' }, { key: 'comments', label: 'Additional comments (optional)', optional: true }
-    ] }
+    { key: 'careerGoal', label: 'Career goal' }, { key: 'learningObjectives', label: 'Learning objectives' },
+    { key: 'tasks', label: 'Tasks and responsibilities' }, { key: 'activities', label: 'Key activities' },
+    { key: 'tools', label: 'Tools and technologies' }, { key: 'deliverables', label: 'Expected deliverables' },
+    { key: 'coursework', label: 'Relevant courses and projects' }, { key: 'comments', label: 'Additional comments' }
   ],
-  progress: [{ heading: 'Your progress', fields: [
-    { key: 'workDone', label: 'Work done' }, { key: 'problems', label: 'Problems faced' }, { key: 'plan', label: 'Plan for the next period' }
-  ] }],
-  summary: [{ heading: 'Your reflection', fields: [
-    { key: 'evaluation', label: 'Personal evaluation', hint: 'What went well, and what did you learn?' },
-    { key: 'relevance', label: 'Relevance to your goals' }, { key: 'suggestions', label: 'Suggestions for improvement' }
-  ] }]
+  progress: progressFields,
+  summary: [
+    { key: 'evaluation', label: 'Personal evaluation' }, { key: 'relevance', label: 'Relevance to your goals' },
+    { key: 'suggestions', label: 'Suggestions for improvement' }
+  ]
 };
-export const ACTIVITIES = ['Coding', 'Testing', 'Documentation', 'Data analysis', 'Research', 'Technical support', 'Dashboards', 'Other'];
+export const formTitles: Record<FormKey, string> = { agreement: 'Internship agreement', registration: 'Course registration form' };
 
 const short = (value: string) => formatDate(value.length === 10 ? `${value}T00:00:00+05:00` : value, 'd MMM', 'en-US', '+0500');
 export const isLog = (item: WorkItem): item is WeeklyLog => 'week' in item;

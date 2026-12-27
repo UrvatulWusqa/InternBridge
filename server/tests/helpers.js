@@ -30,6 +30,8 @@ const EligibleStudent = require('../src/models/EligibleStudent');
 const app = createApp();
 const api = request(app);
 const PASSWORD = 'Correct-horse-1';
+// The start of a real Word file: a ZIP archive that names this part.
+const DOCX = Buffer.from('PK\x03\x04 invented word/document.xml', 'latin1');
 const PDF = Buffer.from('%PDF-1.4\n% invented test file\n%%EOF');
 
 function useDatabase() {
@@ -178,8 +180,13 @@ async function running(days = 42) {
   return { officer: officerToken, recruiter: recruiterToken, student: studentToken, faculty: facultyToken, id, url, start, end: addDays(start, days - 1) };
 }
 
+const upload = (token, url, name = 'work.pdf', file = PDF) => api.post(url).set(as(token)).attach('file', file, name);
+/** Uploads a document or a form of a running internship, such as 'proposal'. */
+const sendFile = (i, type, token = i.student) => upload(token, `${i.url}/uploads/${type}`);
+const sendLog = (i, week, token = i.student) => upload(token, `${i.url}/logs`).field('week', String(week));
+
 module.exports = {
-  mails,  goTo, resetClock, running,
+  upload, sendFile, sendLog, DOCX, mails, goTo, resetClock, running,
   approvedRecruiter, vacancyFields, vacancy, readyStudent, offerFields, apply, setStatus, offered,
   api, as, useDatabase, login, officer, listStudent, student, faculty, recruiter, registerRecruiter,
   recruiterFields, lastToken, outbox, PASSWORD, PDF

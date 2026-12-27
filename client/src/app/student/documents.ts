@@ -1,94 +1,106 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { DatePipe } from '@angular/common';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiError } from '../core/api.service';
-import { WorkDocument } from '../core/models';
+import { FileService } from '../core/file.service';
+import { FormKey, Template, WorkDocument } from '../core/models';
 import { PlacementService } from '../core/placement.service';
+import { TemplateService } from '../core/template.service';
 import { DayPipe } from '../shared/day';
-import { FileUpload } from '../shared/file-upload';
 import { ListState } from '../shared/list-state';
 import { Loader } from '../shared/loader';
 import { PageHeader } from '../shared/page-header';
 import { Panel } from '../shared/panel';
 import { StatusBadge } from '../shared/status-badge';
-import { submitted } from '../shared/work';
+import { TemplateLink } from '../shared/template-link';
+import { formTitles, submitted } from '../shared/work';
 import { WorkViewer } from '../shared/work-dialog';
-import { NoWork, hasStarted } from './no-work';
+import { NoWork, canUploadForm, hasStarted } from './no-work';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, DayPipe, FileUpload, ListState, NoWork, PageHeader, Panel, StatusBadge],
+  imports: [DatePipe, RouterLink, DayPipe, ListState, NoWork, PageHeader, Panel, StatusBadge, TemplateLink],
   template: `
-    <app-page-header heading="Documents" intro="Everything you need to submit, in date order." />
+    <app-page-header heading="Documents" intro="Download each template, fill it in, and upload it as a PDF." />
     <app-list-state [loading]="internship.loading()" [error]="internship.error()" (retry)="internship.load()" />
-    @if (loaded() && !started()) { <app-no-work /> }
-    @if (started() && internship.value(); as i) {
-      @if (saved()) { <div class="notice good" role="status">Your final report was submitted.</div> }
+    @if (sentTitle(); as title) { <div class="notice good" role="status">{{ title }} was submitted.</div> }
+    @if (error() || templates.error()) { <div class="notice bad" role="alert">{{ error() || templates.error() }}</div> }
+    @if (loaded() && !current()) { <app-no-work /> }
+    @if (current(); as i) {
       <app-panel [flush]="true">
         <table class="table">
-          <thead><tr><th style="width: 36%">Document</th><th style="width: 20%">Due</th><th style="width: 24%">Status</th><th></th></tr></thead>
+          <thead><tr><th style="width: 24%">Document</th><th style="width: 19%">Template</th><th style="width: 13%">Due</th><th style="width: 22%">Status</th><th></th></tr></thead>
           <tbody>
-            <tr><th scope="row">Agreement</th><td>{{ i.startDate | day }}</td><td><app-status-badge status="Accepted" /></td><td><a class="link" routerLink="/student/internship">View</a></td></tr>
-            @for (d of i.documents; track d.title) {
+            @for (key of formKeys; track key) {
               <tr>
-                <th scope="row">{{ d.title }}</th><td>{{ d.due | day }}</td>
-                <td><app-status-badge [status]="d.status" [tone]="d.overdue ? 'bad' : undefined" />
-                  @if (d.late) { <div class="sub">Late{{ d.counts === undefined ? '' : d.counts ? ', counts' : ', does not count' }}</div> }</td>
-                <td>
-                  @if (d.type === 'finalReport') { @if (submitted(d)) { <button class="link" type="button" (click)="viewer.open(d)">View</button> } @else if (!d.editable && open(i.status)) { <span class="small">From {{ d.opens | day: 'd MMM' }}</span> } }
-                  @else if (d.editable) { <a class="link" [routerLink]="[d.type, d.number]" [attr.aria-label]="action(d) + ' ' + d.title">{{ action(d) }}</a> }
-                  @else if (submitted(d)) { <button class="link" type="button" [attr.aria-label]="'View ' + d.title" (click)="viewer.open(d)">View</button> }
-                  @else if (open(i.status)) { <span class="small">From {{ d.opens | day: 'd MMM' }}</span> }
-                </td>
+                <th scope="row">{{ formTitles[key] }}<div class="sub">Optional copy</div></th>
+                <td><app-template-link [template]="template(key)" /></td>
+                <td>{{ i.startDate | day }}</td>
+                <td>@if (i.forms?.[key]; as form) { <app-status-badge [status]="'Uploaded ' + (form.at | date: 'd MMM')" tone="good" /> } @else { <app-status-badge status="Not uploaded" tone="neutral" /> }</td>
+                <td><div class="actions">
+                  @if (i.forms?.[key]; as form) { <button class="link" type="button" [attr.aria-label]="'View ' + formTitles[key]" (click)="open(form.file, key)">View</button> }
+                  @if (canUpload(i, key)) { <a class="link" [routerLink]="key" [attr.aria-label]="(i.forms?.[key] ? 'Replace ' : 'Upload ') + formTitles[key]">{{ i.forms?.[key] ? 'Replace' : 'Upload' }}</a> }
+                </div></td>
               </tr>
+            }
+            @if (started()) {
+              @for (d of i.documents; track d.title) {
+                <tr>
+                  <th scope="row">{{ d.title }}</th>
+                  <td>@if (d.type === 'progress') { <span class="small">Written online</span> } @else { <app-template-link [template]="template(d.type)" /> }</td>
+                  <td>{{ d.due | day }}</td>
+                  <td><app-status-badge [status]="d.status" [tone]="d.overdue ? 'bad' : undefined" />
+                    @if (d.late) { <div class="sub">Late{{ d.counts === undefined ? '' : d.counts ? ', counts' : ', does not count' }}</div> }</td>
+                  <td><div class="actions">
+                    @if (submitted(d)) { <button class="link" type="button" [attr.aria-label]="'View ' + d.title" (click)="viewer.open(d)">View</button> }
+                    @if (d.editable) { <a class="link" [routerLink]="d.type === 'progress' ? [d.type, d.number] : [d.type]" [attr.aria-label]="action(d) + ' ' + d.title">{{ action(d) }}</a> }
+                    @else if (!submitted(d) && ['Active', 'Documents due'].includes(i.status)) { <span class="small">From {{ d.opens | day: 'd MMM' }}</span> }
+                  </div></td>
+                </tr>
+              }
             }
           </tbody>
         </table>
       </app-panel>
-      @if (report()?.editable) {
-        <div class="with-side">
-          <app-panel heading="Final report">
-            <form class="stack" [formGroup]="form" (ngSubmit)="submit(i.id)" novalidate>
-              <p>Use the university template: 10 to 15 pages, Times New Roman, 12 pt, 1.5 spacing, justified.</p>
-              <p>Include your offer letter and completion certificate in the same PDF.</p>
-              @if (submitted(report()!)) { <div class="notice">You already submitted a report. A new file replaces it until the evaluation starts.</div> }
-              @if (error()) { <div class="notice bad" role="alert">{{ error() }}</div> }
-              <app-file-upload label="Your report" requiredText="Choose your final report as a PDF." formControlName="file" />
-              <div class="row"><button class="btn" type="submit" [disabled]="saving()">{{ saving() ? 'Submitting…' : submitted(report()!) ? 'Replace report' : 'Submit report' }}</button></div>
-            </form>
-          </app-panel>
-          <app-panel heading="Printed copy"><p class="muted">Also hand a spiral-bound copy to the Internship Office.</p></app-panel>
-        </div>
-      }
+      @if (!started()) { <app-no-work text="The other documents open when your internship starts." /> }
     }
-  `
+  `,
+  styles: `.actions { display: flex; gap: 18px; align-items: center; }`
 })
 export class Documents implements OnInit {
   private readonly placements = inject(PlacementService);
+  private readonly files = inject(FileService);
+  private readonly templateService = inject(TemplateService);
   protected readonly viewer = inject(WorkViewer);
+  /** From the address after an upload: what was just submitted. */
+  readonly justSent = input<string | undefined>(undefined, { alias: 'submitted' });
   protected readonly submitted = submitted;
+  protected readonly canUpload = canUploadForm;
+  protected readonly formTitles = formTitles;
+  protected readonly formKeys = Object.keys(formTitles) as FormKey[];
   protected readonly internship = new Loader(() => this.placements.myInternship());
+  protected readonly templates = new Loader(() => this.templateService.list());
+  protected readonly error = signal('');
   protected readonly loaded = computed(() => !this.internship.loading() && !this.internship.error());
   protected readonly started = computed(() => hasStarted(this.internship.value()));
-  protected readonly report = computed(() => this.internship.value()?.documents.find((d) => d.type === 'finalReport'));
-  protected readonly form = new FormGroup({ file: new FormControl<File | null>(null, Validators.required) });
-  protected readonly saving = signal(false);
-  protected readonly saved = signal(false);
-  protected readonly error = signal('');
+  protected readonly current = computed(() => {
+    const internship = this.internship.value();
+    return internship && !['Rejected', 'Cancelled'].includes(internship.status) ? internship : null;
+  });
+  protected readonly sentTitle = computed(() => {
+    const type = this.justSent();
+    const found = this.current()?.documents.find((d) => d.type === type && submitted(d));
+    return found?.title ?? this.formKeys.filter((key) => key === type && this.current()?.forms?.[key]).map((key) => formTitles[key])[0];
+  });
 
-  ngOnInit(): void { this.internship.load(); }
+  ngOnInit(): void { this.internship.load(); this.templates.load(); }
 
-  protected open(status: string): boolean { return ['Active', 'Documents due'].includes(status); }
-  protected action(d: WorkDocument): string { return submitted(d) ? 'Edit' : d.status === 'Draft' ? 'Continue' : 'Start'; }
-
-  protected submit(id: string): void {
-    this.form.markAllAsTouched();
-    if (this.form.invalid || this.saving()) return;
-    this.saving.set(true);
-    this.saved.set(false);
+  protected template(key: string): Template | undefined { return this.templates.value()?.find((t) => t.key === key); }
+  protected action(d: WorkDocument): string {
+    if (d.type === 'progress') return submitted(d) ? 'Edit' : d.status === 'Draft' ? 'Continue' : 'Start';
+    return submitted(d) ? 'Replace' : 'Upload';
+  }
+  protected open(file: string, key: FormKey): void {
     this.error.set('');
-    this.placements.saveFinalReport(id, this.form.value.file!).subscribe({
-      next: (internship) => { this.saving.set(false); this.saved.set(true); this.form.reset(); this.internship.value.set(internship); },
-      error: (error: ApiError) => { this.saving.set(false); this.error.set(error.message); }
-    });
+    this.files.open(file, `${formTitles[key]}.pdf`).subscribe({ error: (error: ApiError) => this.error.set(error.message) });
   }
 }

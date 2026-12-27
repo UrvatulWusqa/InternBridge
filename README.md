@@ -46,7 +46,7 @@ Run it again on the day of the demo. This resets the demo and moves its dates to
 | Company | `hamza@northline.example` | Hosts Usman |
 | Company | `maria@bluepeak.example` | Hosts Zain, and has an open vacancy with one applicant |
 | Student | `ayesha@demo.example` | Has 4 of the 5 demo skills |
-| Student | `usman@demo.example` | Internship ended yesterday, with the last weekly log missing |
+| Student | `usman@demo.example` | Internship ended yesterday, with the last weekly log and the reflective summary missing |
 | Student | `hira@demo.example` | Has applied to a vacancy |
 | Student | `zain@demo.example` | Internship in its third week |
 
@@ -59,9 +59,13 @@ Use a separate browser profile or private window for each role.
 3. **Ayesha:** open Vacancies. The new one shows an 80% match and one missing skill, MongoDB. Apply.
 4. **Omar:** open Applicants. Shortlist Ayesha, schedule an interview, then make an offer of at least 6 weeks.
 5. **Ayesha:** accept the offer. **Officer:** open the placement, choose Dr. Sana Iqbal, and approve it.
-6. **Usman:** submit the week 6 log **first**. Then open Documents and submit the reflective summary, which is saved as a draft. The evaluation starts at that moment, and the logs lock.
+6. **Usman:** upload a PDF for the week 6 log **first**. Then open Documents and upload a PDF for the reflective summary. Any PDF works. The evaluation starts at that moment, and the logs lock.
 7. **Hamza:** evaluate Usman. **Dr. Sana** and the **officer:** enter their marks.
 8. **Usman:** open Result to see the total and the Pass.
+
+## Templates
+
+The university's Word forms are not in Git. After the first deployment, sign in as the officer, open **Templates**, and upload the six files once. They are stored in the database, and a new upload replaces the old file. Loading the demo data does not remove them.
 
 ## Tests
 
@@ -69,7 +73,7 @@ Use a separate browser profile or private window for each role.
 npm test
 ```
 
-The tests start their own temporary MongoDB, so they never touch your data. They cover permissions for every role, status changes, offer acceptance, duplicate applications, interview clashes, late work, mark calculation, password reset and the demo data.
+The tests start their own temporary MongoDB, so they never touch your data. They cover permissions for every role, status changes, offer acceptance, duplicate applications, interview clashes, late work, mark calculation, password reset, templates and the demo data.
 
 ## Deployment on Render
 

@@ -13,7 +13,7 @@ const Document = require('../models/Document');
 const StudentProfile = require('../models/StudentProfile');
 const { fitsField } = require('./matchService');
 const { internshipChanged, supervisorAssigned, notify } = require('./notificationService');
-const { FINAL } = require('../config/documents');
+const { FINAL, UPLOADED, startForms } = require('../config/documents');
 const work = require('./workService');
 const { saveEvaluation, evaluationsOf, findResult } = require('./evaluationService');
 const { evaluationDue } = require('./scheduleService');
@@ -114,7 +114,7 @@ async function toViews(user, internships, { full = false } = {}) {
   ]);
   const companyById = new Map(companies.map((c) => [String(c._id), c]));
   return internships.map((i) => {
-    const { __v, _id, company, host, agreement, result, remindedOn, ...fields } = i.toObject();
+    const { __v, _id, company, host, agreement, forms, result, remindedOn, ...fields } = i.toObject();
     const student = students.get(String(i.student));
     const found = companyById.get(String(company));
     return {
@@ -131,6 +131,7 @@ async function toViews(user, internships, { full = false } = {}) {
       agreement: Object.fromEntries(['student', 'faculty', 'officer'].filter((party) => agreement?.[party])
         .map((party) => [party, { name: agreement[party].name, at: agreement[party].at }])),
       days: lengthInDays(i.startDate, i.endDate),
+      ...(user.role !== 'recruiter' && { forms: forms ?? {} }), // They show the CGPA.
       // Only the student who wrote the request and the officer who checks it need the host's details.
       ...(['officer', 'student'].includes(user.role) && i.source === 'Self-arranged' && {
         host: { ...host, freeEmail: FREE_EMAIL_DOMAINS.includes(host.contactEmail.split('@')[1]) }
@@ -369,21 +370,24 @@ async function updateStatus(officer, id, { status, comment }) {
 /** The internship as it is after new work or marks, which may have started the evaluation or completed the result. */
 const reload = async (user, internship) => viewOne(user, await updateByDate(await Internship.findById(internship._id)));
 
+/** A progress report. The other documents are uploads. */
 async function submitDocument(user, id, data) {
   const internship = await findForUser(user, id);
   await work.saveDocument(internship, { ...data, content: data.content ?? {} });
   return reload(user, internship);
 }
 
-async function submitFinalReport(user, id, file) {
+async function submitUpload(user, id, type, file) {
   const internship = await findForUser(user, id);
-  await work.saveFinalReport(internship, file);
+  if (Object.hasOwn(startForms, type)) await work.uploadForm(internship, type, file);
+  else if (UPLOADED.includes(type)) await work.uploadDocument(internship, type, file);
+  else throw notFound('This document is not an upload');
   return reload(user, internship);
 }
 
-async function submitLog(user, id, data) {
+async function submitLog(user, id, week, file) {
   const internship = await findForUser(user, id);
-  await work.createLog(internship, data);
+  await work.createLog(internship, week, file);
   return reload(user, internship);
 }
 
@@ -393,9 +397,9 @@ async function findWork(user, kind, id) {
   return { record, internship: await findForUser(user, record.internship) };
 }
 
-async function changeLog(user, id, data) {
+async function changeLog(user, id, file) {
   const { record, internship } = await findWork(user, 'logs', id);
-  await work.updateLog(internship, record, data);
+  await work.updateLog(internship, record, file);
   return reload(user, internship);
 }
 
@@ -437,5 +441,5 @@ async function remindCompany(officer, id) {
 
 module.exports = {
   listInternships, getInternship, requestSelfArranged, suggestSupervisors, refreshAll, reviewPlacement, assignSupervisor, updateOfficeChecks,
-  updateStatus, acceptAgreement, submitDocument, submitFinalReport, submitLog, changeLog, reviewWork, decideLate, evaluate, remindCompany
+  updateStatus, acceptAgreement, submitDocument, submitUpload, submitLog, changeLog, reviewWork, decideLate, evaluate, remindCompany
 };

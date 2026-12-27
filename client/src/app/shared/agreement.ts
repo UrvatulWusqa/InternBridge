@@ -1,15 +1,17 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ApiError } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { Internship } from '../core/models';
 import { PlacementService } from '../core/placement.service';
+import { FormCopies } from './form-copies';
 import { Panel } from './panel';
 import { StatusBadge } from './status-badge';
 
 /** The internship agreement, with who accepted it. The student, faculty supervisor and officer use it. */
 @Component({
   selector: 'app-agreement',
-  imports: [Panel, StatusBadge],
+  imports: [RouterLink, FormCopies, Panel, StatusBadge],
   template: `
     <div [class.with-side]="!stacked()" [class.stack-wide]="stacked()" style="--side: 320px">
       <app-panel heading="Internship agreement">
@@ -45,10 +47,12 @@ import { StatusBadge } from './status-badge';
             <div>{{ item.text }} <app-status-badge [status]="item.done ? item.word : 'To do'" /></div>
           }
         </div>
+        @if (isStudent()) { <p class="extra"><a routerLink="/student/documents"><strong>Download or upload the forms</strong></a></p> }
+        @else if (!isOfficer()) { <div class="extra"><app-form-copies [internship]="internship()" /></div> }
       </app-panel>
     </div>
   `,
-  styles: `ol { padding-left: 24px; display: grid; gap: 8px; margin: 0; }`
+  styles: `ol { padding-left: 24px; display: grid; gap: 8px; margin: 0; } .extra { margin-top: 16px; }`
 })
 export class Agreement {
   private readonly placements = inject(PlacementService);
