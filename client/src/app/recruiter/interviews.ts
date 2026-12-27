@@ -41,8 +41,15 @@ import { Panel } from '../shared/panel';
                 <app-field label="Starts" [messages]="{ required: 'Choose a time.' }"><input appInput type="time" formControlName="start" /></app-field>
                 <app-field label="Ends" [messages]="{ required: 'Choose a time.' }"><input appInput type="time" formControlName="end" /></app-field>
               </div>
-              <app-field label="Mode"><select appInput formControlName="mode"><option>Video call</option><option>In person</option></select></app-field>
-              <app-field label="Meeting link or address" [messages]="{ required: 'Enter the link or address.' }"><input appInput maxlength="300" formControlName="locationOrLink" /></app-field>
+              <app-field label="Mode"><select appInput formControlName="mode" (change)="form.controls.locationOrLink.reset()"><option>Video call</option><option>In person</option></select></app-field>
+              @let video = form.controls.mode.value === 'Video call';
+              <app-field [label]="video ? 'Meeting link' : 'Address'" [messages]="{ required: video ? 'Enter the meeting link.' : 'Enter the address.' }"
+                [hint]="video ? 'From Google Meet, Zoom, Microsoft Teams or Webex.' : 'Building, street or area, and city, such as Office 4, Blue Area, Islamabad.'">
+                <input appInput maxlength="1000" formControlName="locationOrLink" />
+              </app-field>
+              @if (checkLink(); as link) {
+                <a class="link" style="align-self: flex-start" target="_blank" rel="noopener noreferrer" [href]="link">{{ video ? 'Test the link in a new tab' : 'Check the address on Google Maps' }}</a>
+              }
               <div class="row">
                 <button class="btn" type="submit" [disabled]="saving()">{{ moving() ? 'Save new time' : 'Schedule interview' }}</button>
                 @if (moving()) { <button class="btn btn-outline" type="button" (click)="reset()">Keep the old time</button> }
@@ -96,6 +103,16 @@ export class Interviews implements OnInit {
   ngOnInit(): void {
     this.form.controls.application.setValue(this.application() ?? '');
     this.data.load();
+  }
+
+  /** Opens what the company typed, so that a person can see whether it is right. The API checks only its form. */
+  protected checkLink(): string {
+    const { mode, locationOrLink } = this.form.getRawValue();
+    const text = locationOrLink?.trim();
+    if (!text) return '';
+    if (mode === 'In person') return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(text)}`;
+    const link = `https://${text.replace(/^https?:\/\//i, '')}`;
+    return /^https:\/\/[\w-]+(\.[\w-]+)+\/\S+$/.test(link) ? link : '';
   }
 
   protected move(interview: Interview): void {

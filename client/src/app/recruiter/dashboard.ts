@@ -6,6 +6,7 @@ import { CompanyService } from '../core/company.service';
 import { ExtrasService } from '../core/extras.service';
 import { ApplicationStatus } from '../core/models';
 import { PlacementService } from '../core/placement.service';
+import { DayPipe, TimePipe } from '../shared/day';
 import { firstName, greeting } from '../shared/greeting';
 import { ListState } from '../shared/list-state';
 import { Loader } from '../shared/loader';
@@ -13,11 +14,12 @@ import { NextTask } from '../shared/next-task';
 import { PageHeader } from '../shared/page-header';
 import { Panel } from '../shared/panel';
 import { RequestNotice } from '../shared/request-notice';
+import { StatusBadge } from '../shared/status-badge';
 import { waitingFor } from '../shared/work';
 import { companyStatusText } from './company-status-text';
 
 @Component({
-  imports: [RouterLink, ListState, NextTask, PageHeader, Panel, RequestNotice],
+  imports: [RouterLink, DayPipe, TimePipe, ListState, NextTask, PageHeader, Panel, RequestNotice, StatusBadge],
   template: `
     <app-page-header [heading]="heading()" [intro]="company()?.name ?? ''" />
     <app-list-state [loading]="data.loading()" [error]="data.error()" (retry)="data.load()" />
@@ -31,7 +33,63 @@ import { companyStatusText } from './company-status-text';
           </app-panel>
         }
       </div>
+      <div class="with-side" style="--side: 320px">
+        <div class="stack-wide">
+          <app-panel heading="Your interns" [flush]="true">
+            <a panelAction class="link" routerLink="/recruiter/interns" aria-label="View all interns">View all</a>
+            @if (interns().length) {
+              <table class="table">
+                <thead><tr><th style="width: 34%">Intern</th><th style="width: 28%">Dates</th><th>Status</th></tr></thead>
+                <tbody>
+                  @for (i of interns(); track i.id) {
+                    <tr>
+                      <th scope="row"><a [routerLink]="['/recruiter/interns', i.id]">{{ i.student.name }}</a><div class="sub">{{ i.role }}</div></th>
+                      <td data-label="Dates">{{ i.startDate | day: 'd MMM' }} to {{ i.endDate | day }}</td>
+                      <td data-label="Status"><app-status-badge [status]="i.shownStatus" /></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            } @else { <p class="muted empty">Interns appear here after a student accepts your offer.</p> }
+          </app-panel>
+          <app-panel heading="Latest applicants" [flush]="true">
+            <a panelAction class="link" routerLink="/recruiter/applicants" aria-label="View all applicants">View all</a>
+            @if (applicants().length) {
+              <table class="table">
+                <thead><tr><th style="width: 34%">Student</th><th style="width: 28%">Match</th><th>Status</th></tr></thead>
+                <tbody>
+                  @for (a of applicants(); track a.id) {
+                    <tr>
+                      <th scope="row"><div>{{ a.student!.name }}</div><div class="sub">{{ a.vacancy.title }}</div></th>
+                      <td data-label="Match">{{ a.match ? a.match.score + '%' : 'No skills listed' }}</td>
+                      <td data-label="Status"><app-status-badge [status]="a.status" /></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            } @else { <p class="muted empty">Nobody has applied yet.</p> }
+          </app-panel>
+        </div>
+        <app-panel heading="Next interviews">
+          <a panelAction class="link" routerLink="/recruiter/interviews" aria-label="View all interviews">View all</a>
+          <ul>
+            @for (i of interviews(); track i.id) {
+              <li>
+                <strong>{{ i.date | day: 'EEEE, d MMMM' }}</strong>
+                <div>{{ i.start | time }} to {{ i.end | time }}</div>
+                <div>{{ i.student?.name }}, {{ i.mode.toLowerCase() }}</div>
+                <div class="small">{{ i.vacancyTitle }}</div>
+              </li>
+            } @empty { <li class="muted">No interviews are planned.</li> }
+          </ul>
+        </app-panel>
+      </div>
     }
+  `,
+  styles: `
+    ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+    li + li { border-top: 1px solid var(--line); padding-top: 16px; }
+    .empty { padding: 20px; }
   `
 })
 export class RecruiterDashboard implements OnInit {
@@ -77,6 +135,12 @@ export class RecruiterDashboard implements OnInit {
     { count: this.data.value()?.interviews.length ?? 0, text: 'interviews coming up', link: '/recruiter/interviews', action: 'View interviews' },
     { count: this.data.value()?.vacancies.filter((v) => v.shownStatus === 'Open').length ?? 0, text: 'open vacancies', link: '/recruiter/vacancies', action: 'View vacancies' }
   ]);
+
+  /** The newest five of each, and the next three interviews. The API sorts them. */
+  protected readonly interns = computed(() => (this.data.value()?.internships ?? [])
+    .filter((i) => !['Pending approval', 'Rejected', 'Cancelled'].includes(i.status)).slice(0, 5));
+  protected readonly applicants = computed(() => (this.data.value()?.applications ?? []).slice(0, 5));
+  protected readonly interviews = computed(() => (this.data.value()?.interviews ?? []).slice(0, 3));
 
   private count(status: ApplicationStatus): number {
     return this.data.value()?.applications.filter((a) => a.status === status).length ?? 0;

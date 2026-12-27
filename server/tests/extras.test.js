@@ -38,7 +38,7 @@ test('vacancies can be sorted by match, and the company sees the match', async (
 describe('interviews', () => {
   const day = addDays(today(), 3);
   const plan = (token, application, start, end, more = {}) =>
-    api.post('/api/interviews').set(as(token)).send({ application, date: day, start, end, mode: 'Video call', locationOrLink: 'https://meet.example/1', ...more });
+    api.post('/api/interviews').set(as(token)).send({ application, date: day, start, end, mode: 'Video call', locationOrLink: 'https://meet.google.com/abc-defg-hij', ...more });
   async function shortlisted(count, seats = 3) {
     const officer = await h.officer();
     const { token } = await h.approvedRecruiter(officer);
@@ -65,6 +65,31 @@ describe('interviews', () => {
     assert.equal(h.outbox.at(-1).subject, 'Interview scheduled: Web Intern');
   });
 
+  test('a meeting link and an address are checked', async () => {
+    const { token, people: [a] } = await shortlisted(1);
+    const refused = {
+      'Video call': ['x', 'https://meet.example/1', 'https://meet.google.com/', 'https://meet.google.com/new', 'https://meet.google.com.evil.example/abc-defg-hij',
+        'https://meet.google.com@evil.example/abc-defg-hij', 'https://evil.example/?u=https://zoom.us/j/1234567890', 'https://zoom.us/j/12', 'javascript:alert(1)',
+        'Join https://zoom.us/j/1234567890', 'Office 4, Blue Area, Islamabad'],
+      'In person': ['x', 'Office 4', 'Islamabad, Pakistan', 'aaaaaa, aaaaaa, aaaaaa', 'Office 4, Blue Area, 12345', 'https://zoom.us/j/1234567890, Blue Area, Islamabad']
+    };
+    for (const [mode, places] of Object.entries(refused)) {
+      for (const locationOrLink of places) {
+        const res = await plan(token, a.id, '10:00', '10:30', { mode, locationOrLink });
+        assert.equal(res.status, 400, `${mode}: ${locationOrLink}`);
+        assert.ok(res.body.error.fields.locationOrLink);
+      }
+    }
+    const { id, locationOrLink } = await data(plan(token, a.id, '10:00', '10:30', { locationOrLink: ' meet.google.com/abc-defg-hij ' }), 201);
+    assert.equal(locationOrLink, 'https://meet.google.com/abc-defg-hij');
+    for (const [mode, place] of [['Video call', 'https://us05web.zoom.us/j/81234567890?pwd=abc'], ['Video call', 'https://teams.microsoft.com/l/meetup-join/19%3ameeting_x/0?context=1'],
+      ['Video call', 'https://teams.live.com/meet/9312345678901?p=x'], ['Video call', 'https://company.webex.com/meet/hr'],
+      ['In person', 'Arfa Software Technology Park, Ferozepur Road, Lahore'], ['In person', 'Plot 5, I-9/3, Islamabad 44000']]) {
+      const body = { date: day, start: '10:00', end: '10:30', mode, locationOrLink: place };
+      assert.equal((await data(api.patch(`/api/interviews/${id}`).set(as(token)).send(body))).locationOrLink, place);
+    }
+  });
+
   test('a student cannot have two interviews at once, and the company does not learn where', async () => {
     const { officer, token, people: [a] } = await shortlisted(1);
     const other = await h.approvedRecruiter(officer, { email: 'hr@other.example', registrationNo: '7654321', companyName: 'Secret Rival' });
@@ -86,7 +111,7 @@ describe('interviews', () => {
     const first = await data(plan(token, a.id, '10:00', '10:30'), 201);
     await plan(token, a.id, '12:00', '12:30').expect(409); // One at a time.
     const change = (id, body) => api.patch(`/api/interviews/${id}`).set(as(token)).send(body);
-    const times = { date: day, mode: 'In person', locationOrLink: 'Office 4' };
+    const times = { date: day, mode: 'In person', locationOrLink: 'Office 4, Blue Area, Islamabad' };
     // It may overlap its own old time.
     assert.equal((await data(change(first.id, { ...times, start: '10:15', end: '10:45' }))).start, '10:15');
     await change(first.id, { status: 'Cancelled' }).expect(200);
@@ -102,7 +127,7 @@ describe('interviews', () => {
     const shown = async (student) => (await data(api.get('/api/notifications').set(as(student)))).items
       .filter((n) => /your interview for/.test(n.message)).map((n) => [/ (\w+) your interview/.exec(n.message)[1], /, (.+) \(/.exec(n.message)[1], n.outdated]);
     const change = (id, body) => api.patch(`/api/interviews/${id}`).set(as(token)).send(body).expect(200);
-    const place = { mode: 'Video call', locationOrLink: 'https://meet.example/2' };
+    const place = { mode: 'Video call', locationOrLink: 'https://zoom.us/j/1234567890' };
     const first = await data(plan(token, a.id, '11:30', '12:15'), 201);
     assert.deepEqual(await shown(a.student), [['scheduled', '11:30 am to 12:15 pm', undefined]]);
     await change(first.id, { ...place, date: day, start: '14:00', end: '14:30' });
@@ -124,7 +149,7 @@ describe('interviews', () => {
   test('messages from before this change are marked too', async () => {
     const { token, people: [a] } = await shortlisted(1);
     const { id } = await data(plan(token, a.id, '10:30', '11:00'), 201);
-    await api.patch(`/api/interviews/${id}`).set(as(token)).send({ date: day, start: '14:00', end: '14:30', mode: 'Video call', locationOrLink: 'x' }).expect(200);
+    await api.patch(`/api/interviews/${id}`).set(as(token)).send({ date: day, start: '14:00', end: '14:30', mode: 'Video call', locationOrLink: 'https://zoom.us/j/1234567890' }).expect(200);
     const Notification = require('../src/models/Notification');
     const twentyFour = { '10:30 am to 11:00 am': '10:30 to 11:00', '2:00 pm to 2:30 pm': '14:00 to 14:30' };
     for (const n of await Notification.find({ interview: id })) {
